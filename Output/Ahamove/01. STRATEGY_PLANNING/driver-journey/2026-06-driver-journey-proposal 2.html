@@ -1,0 +1,1571 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Driver Journey v4.0 — 5 Phase × 25 Milestones | Ahamove</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0B1120;
+      --bg-card: #111827;
+      --bg-card2: #1a2235;
+      --border: rgba(255,255,255,0.07);
+      --text: #F0F6FC;
+      --text-sec: #94A3B8;
+      --text-muted: #64748B;
+      --blue: #0E4174;
+      --blue-light: #1a5fa8;
+      --blue-glow: rgba(14,65,116,0.3);
+      --orange: #FF7F32;
+      --orange-dim: rgba(255,127,50,0.12);
+      --orange-glow: rgba(255,127,50,0.25);
+      --green: #10B981;
+      --green-dim: rgba(16,185,129,0.12);
+      --red: #EF4444;
+      --red-dim: rgba(239,68,68,0.12);
+      --yellow: #F59E0B;
+      --yellow-dim: rgba(245,158,11,0.12);
+      --purple: #8B5CF6;
+      --purple-dim: rgba(139,92,246,0.12);
+      --teal: #06B6D4;
+      --teal-dim: rgba(6,182,212,0.12);
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Lexend', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      font-size: 15px;
+    }
+
+    /* ── TOP NAV ── */
+    .topnav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      background: rgba(11,17,32,0.85);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 32px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .topnav-brand { display: flex; align-items: center; gap: 12px; }
+    .topnav-logo {
+      width: 32px; height: 32px; border-radius: 8px;
+      background: var(--orange);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 14px; color: white; letter-spacing: -1px;
+    }
+    .topnav-title { font-size: 13px; font-weight: 600; color: var(--text-sec); }
+    .topnav-links { display: flex; gap: 4px; }
+    .topnav-links a {
+      font-size: 12px; font-weight: 500; color: var(--text-muted);
+      text-decoration: none; padding: 5px 12px; border-radius: 6px;
+      transition: all 0.2s;
+    }
+    .topnav-links a:hover { color: var(--text); background: var(--bg-card); }
+
+    /* ── LAYOUT ── */
+    .page { max-width: 960px; margin: 0 auto; padding: 100px 32px 80px; }
+
+    /* ── HERO ── */
+    .hero {
+      text-align: center; padding: 60px 0 48px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 48px;
+    }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--orange-dim); border: 1px solid var(--orange-glow);
+      color: var(--orange); font-size: 11px; font-weight: 700;
+      letter-spacing: 0.08em; text-transform: uppercase;
+      padding: 5px 14px; border-radius: 100px; margin-bottom: 24px;
+    }
+    .hero h1 {
+      font-size: 40px; font-weight: 800; line-height: 1.2;
+      letter-spacing: -0.03em; margin-bottom: 12px;
+    }
+    .hero h1 span { color: var(--orange); }
+    .hero-sub { color: var(--text-sec); font-size: 16px; margin-bottom: 32px; }
+    .hero-meta {
+      display: flex; align-items: center; justify-content: center; gap: 24px;
+      flex-wrap: wrap;
+    }
+    .hero-meta-item { font-size: 12px; color: var(--text-muted); }
+    .hero-meta-item strong { color: var(--text-sec); font-weight: 600; }
+
+    /* ── SECTION ── */
+    .section { margin-bottom: 64px; }
+    .section-label {
+      font-size: 11px; font-weight: 700; letter-spacing: 0.12em;
+      text-transform: uppercase; color: var(--orange);
+      margin-bottom: 8px; display: flex; align-items: center; gap: 8px;
+    }
+    .section-label::after {
+      content: ''; flex: 1; height: 1px; background: var(--border);
+    }
+    h2 {
+      font-size: 26px; font-weight: 700; letter-spacing: -0.02em;
+      margin-bottom: 20px; color: var(--text);
+    }
+    h3 {
+      font-size: 18px; font-weight: 700; margin: 32px 0 12px;
+      color: var(--text);
+    }
+    h4 {
+      font-size: 14px; font-weight: 700; margin: 24px 0 10px;
+      color: var(--orange); text-transform: uppercase; letter-spacing: 0.05em;
+    }
+    p { color: var(--text-sec); margin-bottom: 12px; }
+
+    /* ── CARDS ── */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+    }
+    .card-grid { display: grid; gap: 16px; }
+    .card-grid.cols-2 { grid-template-columns: 1fr 1fr; }
+    .card-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+    .card-grid.cols-4 { grid-template-columns: repeat(4, 1fr); }
+
+    /* ── KPI CARDS ── */
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      transition: border-color 0.2s;
+    }
+    .kpi-card:hover { border-color: var(--orange); }
+    .kpi-label { font-size: 11px; color: var(--text-muted); font-weight: 500; margin-bottom: 6px; }
+    .kpi-current { font-size: 13px; color: var(--text-muted); margin-bottom: 2px; }
+    .kpi-target { font-size: 28px; font-weight: 800; color: var(--orange); letter-spacing: -0.03em; line-height: 1; }
+    .kpi-bench { font-size: 11px; color: var(--green); margin-top: 6px; }
+
+    /* ── TABLES ── */
+    .table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid var(--border); margin: 16px 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      background: var(--bg-card2); color: var(--text-sec);
+      font-weight: 600; font-size: 11px; letter-spacing: 0.05em;
+      text-transform: uppercase; padding: 10px 14px; text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    td {
+      padding: 10px 14px; color: var(--text-sec);
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+    td strong { color: var(--text); }
+    td code {
+      background: rgba(255,255,255,0.06); color: var(--orange);
+      padding: 1px 6px; border-radius: 4px; font-family: monospace; font-size: 12px;
+    }
+
+    /* ── TIMELINE ── */
+    .timeline {
+      position: relative;
+      display: flex; gap: 0;
+      margin: 32px 0;
+      overflow: hidden; border-radius: 16px;
+    }
+    .timeline-phase {
+      flex: 1; padding: 20px 16px;
+      border-right: 1px solid var(--border);
+      position: relative;
+      transition: background 0.2s;
+    }
+    .timeline-phase:last-child { border-right: none; }
+    .timeline-phase:hover { background: rgba(255,255,255,0.02); }
+    .timeline-phase.p1 { background: linear-gradient(135deg, rgba(239,68,68,0.08) 0%, transparent 100%); border-top: 3px solid var(--red); }
+    .timeline-phase.p2 { background: linear-gradient(135deg, rgba(245,158,11,0.08) 0%, transparent 100%); border-top: 3px solid var(--yellow); }
+    .timeline-phase.p3 { background: linear-gradient(135deg, rgba(255,127,50,0.08) 0%, transparent 100%); border-top: 3px solid var(--orange); }
+    .timeline-phase.p4 { background: linear-gradient(135deg, rgba(16,185,129,0.08) 0%, transparent 100%); border-top: 3px solid var(--green); }
+    .timeline-phase.p5 { background: linear-gradient(135deg, rgba(139,92,246,0.08) 0%, transparent 100%); border-top: 3px solid var(--purple); }
+    .phase-num { font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px; }
+    .phase-name { font-size: 13px; font-weight: 700; color: var(--text); line-height: 1.3; margin-bottom: 6px; }
+    .phase-period { font-size: 11px; color: var(--text-muted); margin-bottom: 10px; }
+    .phase-rank {
+      font-size: 11px; font-weight: 700;
+      padding: 3px 8px; border-radius: 100px; display: inline-block;
+    }
+    .phase-rank.unranked { background: var(--red-dim); color: var(--red); }
+    .phase-rank.r3 { background: var(--yellow-dim); color: var(--yellow); }
+    .phase-rank.r2 { background: var(--orange-dim); color: var(--orange); }
+    .phase-rank.r1 { background: var(--purple-dim); color: var(--purple); }
+    .phase-churn {
+      margin-top: 10px; font-size: 11px;
+      padding: 4px 8px; border-radius: 6px; background: var(--bg-card2);
+    }
+    .phase-goal { font-size: 12px; color: var(--text-muted); margin-top: 8px; font-style: italic; }
+
+    /* ── PHASE DETAIL ── */
+    .phase-block {
+      border-radius: 16px; overflow: hidden;
+      border: 1px solid var(--border); margin: 24px 0;
+    }
+    .phase-header {
+      padding: 20px 24px;
+      display: flex; align-items: center; gap: 16px;
+    }
+    .phase-icon {
+      width: 48px; height: 48px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; flex-shrink: 0;
+    }
+    .phase-header-info { flex: 1; }
+    .phase-title { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+    .phase-meta { font-size: 12px; color: var(--text-muted); }
+    .phase-body { padding: 0 24px 24px; }
+    .phase-question {
+      background: var(--bg-card2); border-left: 3px solid var(--orange);
+      padding: 12px 16px; border-radius: 0 8px 8px 0;
+      font-size: 13px; color: var(--text-sec); margin-bottom: 20px;
+      font-style: italic;
+    }
+
+    /* Phase colors */
+    .phase-block.p1 .phase-header { background: linear-gradient(135deg, rgba(239,68,68,0.12) 0%, var(--bg-card) 100%); }
+    .phase-block.p1 .phase-icon { background: var(--red-dim); }
+    .phase-block.p1 .phase-title { color: var(--red); }
+    .phase-block.p2 .phase-header { background: linear-gradient(135deg, rgba(245,158,11,0.12) 0%, var(--bg-card) 100%); }
+    .phase-block.p2 .phase-icon { background: var(--yellow-dim); }
+    .phase-block.p2 .phase-title { color: var(--yellow); }
+    .phase-block.p3 .phase-header { background: linear-gradient(135deg, rgba(255,127,50,0.12) 0%, var(--bg-card) 100%); }
+    .phase-block.p3 .phase-icon { background: var(--orange-dim); }
+    .phase-block.p3 .phase-title { color: var(--orange); }
+    .phase-block.p4 .phase-header { background: linear-gradient(135deg, rgba(16,185,129,0.12) 0%, var(--bg-card) 100%); }
+    .phase-block.p4 .phase-icon { background: var(--green-dim); }
+    .phase-block.p4 .phase-title { color: var(--green); }
+    .phase-block.p5 .phase-header { background: linear-gradient(135deg, rgba(139,92,246,0.12) 0%, var(--bg-card) 100%); }
+    .phase-block.p5 .phase-icon { background: var(--purple-dim); }
+    .phase-block.p5 .phase-title { color: var(--purple); }
+
+    /* ── MILESTONES ── */
+    .milestone-row {
+      display: flex; align-items: flex-start; gap: 14px;
+      padding: 12px 0; border-bottom: 1px solid var(--border);
+    }
+    .milestone-row:last-child { border-bottom: none; }
+    .milestone-num {
+      width: 28px; height: 28px; border-radius: 8px;
+      background: var(--orange-dim); border: 1px solid var(--orange-glow);
+      color: var(--orange); font-size: 11px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .milestone-info { flex: 1; }
+    .milestone-name { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 3px; }
+    .milestone-trigger { font-size: 11px; color: var(--text-muted); }
+    .milestone-reward {
+      font-size: 11px; font-weight: 600; color: var(--green);
+      background: var(--green-dim); padding: 2px 8px; border-radius: 100px;
+    }
+
+    /* ── TENSION CARDS ── */
+    .tension {
+      border: 1px solid var(--border); border-radius: 14px;
+      padding: 20px; margin-bottom: 16px;
+      transition: border-color 0.2s;
+    }
+    .tension:hover { border-color: rgba(255,255,255,0.15); }
+    .tension-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .tension-badge {
+      font-size: 10px; font-weight: 800; padding: 3px 8px;
+      border-radius: 100px; letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .tension-badge.high { background: var(--red-dim); color: var(--red); }
+    .tension-badge.med { background: var(--yellow-dim); color: var(--yellow); }
+    .tension-badge.low { background: var(--green-dim); color: var(--green); }
+    .tension-title { font-size: 14px; font-weight: 700; color: var(--text); }
+    .tension-body { font-size: 13px; color: var(--text-sec); }
+
+    /* ── INSURANCE LADDER ── */
+    .insurance-ladder { display: flex; flex-direction: column; gap: 12px; }
+    .ins-tier {
+      border-radius: 12px; padding: 16px 20px;
+      display: flex; align-items: center; gap: 16px;
+      border: 1px solid var(--border);
+    }
+    .ins-tier.bronze { background: linear-gradient(135deg, rgba(180,107,50,0.1) 0%, transparent 100%); border-color: rgba(180,107,50,0.3); }
+    .ins-tier.silver { background: linear-gradient(135deg, rgba(148,163,184,0.1) 0%, transparent 100%); border-color: rgba(148,163,184,0.3); }
+    .ins-tier.gold { background: linear-gradient(135deg, rgba(245,158,11,0.1) 0%, transparent 100%); border-color: rgba(245,158,11,0.3); }
+    .ins-icon { font-size: 28px; }
+    .ins-info { flex: 1; }
+    .ins-name { font-size: 14px; font-weight: 700; margin-bottom: 2px; }
+    .ins-bronze .ins-name { color: #CD7F32; }
+    .ins-silver .ins-name { color: #94A3B8; }
+    .ins-gold .ins-name { color: var(--yellow); }
+    .ins-tier.bronze .ins-name { color: #CD7F32; }
+    .ins-tier.silver .ins-name { color: #94A3B8; }
+    .ins-tier.gold .ins-name { color: var(--yellow); }
+    .ins-req { font-size: 12px; color: var(--text-muted); }
+    .ins-benefit { font-size: 12px; color: var(--text-sec); }
+    .ins-loss { font-size: 11px; font-weight: 600; color: var(--red); margin-top: 4px; }
+
+    /* ── SWITCHING COST ── */
+    .switching-chain {
+      display: flex; flex-direction: column; gap: 0;
+    }
+    .sw-item {
+      display: flex; align-items: flex-start; gap: 16px;
+      padding: 16px 0;
+    }
+    .sw-line {
+      display: flex; flex-direction: column; align-items: center;
+      flex-shrink: 0; width: 32px;
+    }
+    .sw-dot {
+      width: 12px; height: 12px; border-radius: 50%;
+      border: 2px solid var(--orange); background: var(--bg);
+      flex-shrink: 0;
+    }
+    .sw-connector {
+      width: 2px; flex: 1; min-height: 24px;
+      background: linear-gradient(to bottom, var(--orange), transparent);
+      margin-top: 4px;
+    }
+    .sw-content { flex: 1; padding-top: 0; }
+    .sw-phase { font-size: 11px; font-weight: 700; color: var(--orange); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 4px; }
+    .sw-cost { font-size: 13px; color: var(--text-sec); }
+
+    /* ── ROADMAP ── */
+    .roadmap { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .roadmap-phase {
+      border-radius: 14px; padding: 20px;
+      border: 1px solid var(--border);
+    }
+    .roadmap-phase.a { border-top: 3px solid var(--blue-light); }
+    .roadmap-phase.b { border-top: 3px solid var(--teal); }
+    .roadmap-phase.c { border-top: 3px solid var(--yellow); }
+    .roadmap-phase.d { border-top: 3px solid var(--purple); }
+    .roadmap-label { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 4px; }
+    .roadmap-phase.a .roadmap-label { color: var(--blue-light); }
+    .roadmap-phase.b .roadmap-label { color: var(--teal); }
+    .roadmap-phase.c .roadmap-label { color: var(--yellow); }
+    .roadmap-phase.d .roadmap-label { color: var(--purple); }
+    .roadmap-period { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+    .roadmap-items { list-style: none; }
+    .roadmap-items li {
+      font-size: 12px; color: var(--text-sec);
+      padding: 4px 0; display: flex; gap: 8px;
+    }
+    .roadmap-items li::before { content: '→'; color: var(--text-muted); flex-shrink: 0; }
+    .roadmap-owner {
+      margin-top: 10px; font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* ── RANKING TABLE SPECIAL ── */
+    .rank-r1 td:first-child { color: var(--purple); font-weight: 700; }
+    .rank-r2 td:first-child { color: var(--orange); font-weight: 700; }
+    .rank-r3 td:first-child { color: var(--yellow); font-weight: 700; }
+    .rank-un td:first-child { color: var(--text-muted); font-weight: 600; }
+
+    /* ── ALERT ── */
+    .alert {
+      padding: 14px 18px; border-radius: 10px;
+      margin: 16px 0; font-size: 13px;
+    }
+    .alert.info { background: var(--blue-glow); border: 1px solid rgba(14,65,116,0.5); color: #90CAF9; }
+    .alert.warn { background: var(--yellow-dim); border: 1px solid rgba(245,158,11,0.3); color: var(--yellow); }
+    .alert.success { background: var(--green-dim); border: 1px solid rgba(16,185,129,0.3); color: var(--green); }
+
+    /* ── COMPARE TAG ── */
+    .tag {
+      display: inline-block; font-size: 11px; font-weight: 600;
+      padding: 2px 8px; border-radius: 100px; margin-right: 4px;
+    }
+    .tag.global { background: var(--teal-dim); color: var(--teal); }
+    .tag.aha { background: var(--orange-dim); color: var(--orange); }
+    .tag.gap { background: var(--red-dim); color: var(--red); }
+
+    /* ── QUOTE ── */
+    blockquote {
+      border-left: 3px solid var(--orange); padding: 12px 18px;
+      margin: 16px 0; background: var(--bg-card);
+      border-radius: 0 10px 10px 0; color: var(--text-sec);
+      font-style: italic; font-size: 13px;
+    }
+
+    /* ── FOOTNOTES ── */
+    .ref-list { list-style: none; }
+    .ref-list li {
+      font-size: 12px; color: var(--text-muted); padding: 6px 0;
+      border-bottom: 1px solid var(--border); display: flex; gap: 10px;
+    }
+    .ref-list li::before {
+      content: '↗'; color: var(--orange); flex-shrink: 0;
+    }
+
+    /* ── FOOTER ── */
+    .footer {
+      text-align: center; padding: 40px 0 20px;
+      border-top: 1px solid var(--border); margin-top: 64px;
+      font-size: 12px; color: var(--text-muted);
+    }
+
+    /* ── UTIL ── */
+    .highlight { color: var(--orange); font-weight: 700; }
+    .highlight-green { color: var(--green); font-weight: 700; }
+    .highlight-blue { color: #58A6FF; font-weight: 700; }
+    .divider { border: none; border-top: 1px solid var(--border); margin: 40px 0; }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 720px) {
+      .card-grid.cols-2, .card-grid.cols-3, .card-grid.cols-4 { grid-template-columns: 1fr; }
+      .timeline { flex-direction: column; }
+      .timeline-phase { border-right: none; border-bottom: 1px solid var(--border); }
+      .roadmap { grid-template-columns: 1fr; }
+      h1 { font-size: 28px; }
+      h2 { font-size: 20px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- TOP NAV -->
+<nav class="topnav">
+  <div class="topnav-brand">
+    <div class="topnav-logo">AH</div>
+    <span class="topnav-title">Driver Journey v4.0 — 5 Phase × 25 Milestones</span>
+  </div>
+  <div class="topnav-links">
+    <a href="#situation">Situation</a>
+    <a href="#tensions">Tensions</a>
+    <a href="#journey">Journey</a>
+    <a href="#impact">Impact</a>
+    <a href="#insurance">Insurance</a>
+    <a href="#roadmap">Roadmap</a>
+  </div>
+</nav>
+
+<div class="page">
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-badge">
+      🏍️ Proposal Chính Thức — Driver Management Team
+    </div>
+    <h1>Driver Journey <span>v4.0</span><br>5 Phase × 25 Milestones</h1>
+    <p class="hero-sub">Thiết kế lại lộ trình hành vi tài xế gắn chặt Ranking Params v2.0<br>dựa trên nghiên cứu 15 nền tảng toàn cầu</p>
+    <div class="hero-meta">
+      <span class="hero-meta-item"><strong>Scope:</strong> Tài xế 2 bánh (Bike)</span>
+      <span class="hero-meta-item"><strong>Thị trường:</strong> SGN + HAN</span>
+      <span class="hero-meta-item"><strong>Pool:</strong> ~10.500 weekly actives</span>
+      <span class="hero-meta-item"><strong>Phiên bản:</strong> v4.0 · 02/06/2026</span>
+    </div>
+  </div>
+
+  <!-- EXECUTIVE SUMMARY -->
+  <div class="section" id="exec">
+    <div class="section-label">Executive Summary</div>
+    <h2>Kết Quả Kỳ Vọng</h2>
+    <div class="card-grid cols-3">
+      <div class="kpi-card">
+        <div class="kpi-label">D14 Retention</div>
+        <div class="kpi-current">Hiện trạng ~55%</div>
+        <div class="kpi-target">80%</div>
+        <div class="kpi-bench">↑ Grab w/ Guarantee: 85%</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">D60 Retention (R3 Rate)</div>
+        <div class="kpi-current">Hiện trạng ~25%</div>
+        <div class="kpi-target">55%</div>
+        <div class="kpi-bench">↑ Gojek GoPartner: 60%</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">D150 Retention (R2 Rate)</div>
+        <div class="kpi-current">Hiện trạng ~15%</div>
+        <div class="kpi-target">40%</div>
+        <div class="kpi-bench">↑ Swiggy StepUp: 55%</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">D30 Retention</div>
+        <div class="kpi-current">Hiện trạng ~35%</div>
+        <div class="kpi-target">72%</div>
+        <div class="kpi-bench">↑ Grab 14d: +32pp</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">D365 Retention</div>
+        <div class="kpi-current">Hiện trạng ~8%</div>
+        <div class="kpi-target">35%</div>
+        <div class="kpi-bench">↑ Uber Pro active core: 20%</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Driver LTV Trung Bình</div>
+        <div class="kpi-current">Hiện trạng ~3.5 tháng</div>
+        <div class="kpi-target">~12 tháng</div>
+        <div class="kpi-bench">↑ +240% vs hiện trạng</div>
+      </div>
+    </div>
+
+    <div style="margin-top: 24px;">
+      <p><strong style="color:var(--text)">Vấn đề cốt lõi:</strong> Hệ thống xếp hạng Ahamove (Ranking v2.0) đã có nền tảng tốt — 4 tier, DQS composite, AhaPoints, layer cascade — nhưng <span class="highlight">thiếu lộ trình hành vi</span> hướng dẫn tài xế đi từ ngày đầu tiên đến trở thành core supply.</p>
+      <p><strong style="color:var(--text)">Đề xuất:</strong> Thiết kế <span class="highlight">Driver Journey 5 Phase</span> với <span class="highlight">25 mốc hành vi</span> gắn chặt vào hệ thống ranking hiện tại, tạo <strong style="color:var(--green)">switching cost tích lũy</strong> khiến tài xế càng ở lâu càng khó rời đi.</p>
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <!-- SITUATION -->
+  <div class="section" id="situation">
+    <div class="section-label">Phần 1 — Situation</div>
+    <h2>Ahamove Đã Có Gì</h2>
+
+    <h3>1.1 Ranking Params v2.0 — Nền Tảng Vững</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Rank</th><th>DQS</th><th>DCR</th><th>Prod (stp/tháng)</th>
+            <th>Layer</th><th>AhaPoints</th><th>Earning Target</th><th>Đặc Quyền</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="rank-r1">
+            <td><strong>R1 Kim Cương</strong></td>
+            <td>≥ 80</td><td>≤ 10%</td><td>≥ 280</td>
+            <td>L2 Minizone</td><td>×1.5 +30/ca</td><td>65-70k/h</td>
+            <td>Full-day Guarantee 600-650k, Voucher xăng 50k, BH Mini</td>
+          </tr>
+          <tr class="rank-r2">
+            <td><strong>R2 Vàng</strong></td>
+            <td>≥ 75</td><td>≤ 10%</td><td>≥ 210</td>
+            <td>L3 Mediumzone</td><td>×1.3 +25/ca</td><td>60-65k/h</td>
+            <td>Full-day Guarantee 550-600k, Voucher xăng 30k</td>
+          </tr>
+          <tr class="rank-r3">
+            <td><strong>R3 Bạc</strong></td>
+            <td>≥ 75</td><td>≤ 15%</td><td>≥ 70</td>
+            <td>L4 Bigzone</td><td>×1.1 +20/ca</td><td>55-60k/h</td>
+            <td>Ca 4h structured, Catalog Bạc</td>
+          </tr>
+          <tr class="rank-un">
+            <td><strong>Unranked</strong></td>
+            <td>&lt; 75</td><td>—</td><td>—</td>
+            <td>L6 MASS</td><td>×1.0</td><td>—</td>
+            <td>On-demand, không benefits</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size:12px;color:var(--text-muted)">Fleet target: R1 15% (~1.575) · R2 35% (~3.675) · R3 35% (~3.675) · Unranked 15% (~1.575)</p>
+
+    <div class="alert info" style="margin-top:16px">
+      <strong>Đánh giá vs toàn cầu:</strong> Hệ thống tier + DQS composite + AhaPoints multiplier + layer cascade đặt Ahamove ngang hàng Uber Pro và DoorDash Dasher Rewards về độ phức tạp, vượt trội Deliveroo/Rappi (không tier), tiệm cận Grab/Gojek về benefits structure.
+    </div>
+
+    <h3>1.2 Điều Ahamove Chưa Có: Lộ Trình Hành Vi</h3>
+    <p>Ranking params trả lời câu hỏi <span class="highlight">"tài xế ở đâu?"</span> (tier nào, layer nào) — nhưng chưa trả lời <span class="highlight">"tài xế nên làm gì tiếp theo?"</span></p>
+    <div class="card" style="margin-top:16px">
+      <p style="margin-bottom:10px"><strong style="color:var(--text)">Một tài xế mới đăng ký hôm nay sẽ thấy:</strong></p>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div style="display:flex;gap:10px;font-size:13px"><span style="color:var(--red)">✕</span> <span style="color:var(--text-sec)">Mình là "Unranked" — giống hệt tài xế rớt hạng</span></div>
+        <div style="display:flex;gap:10px;font-size:13px"><span style="color:var(--red)">✕</span> <span style="color:var(--text-sec)">Layer L6 MASS — đơn tràn, không ưu tiên, không structured</span></div>
+        <div style="display:flex;gap:10px;font-size:13px"><span style="color:var(--red)">✕</span> <span style="color:var(--text-sec)">Không benefits, không guarantee, không hướng dẫn cụ thể</span></div>
+        <div style="display:flex;gap:10px;font-size:13px"><span style="color:var(--red)">✕</span> <span style="color:var(--text-sec)">Biết cần DQS ≥ 75 và 70 stp để lên R3, nhưng <strong style="color:var(--orange)">không biết đường đi</strong></span></div>
+      </div>
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <!-- TENSIONS -->
+  <div class="section" id="tensions">
+    <div class="section-label">Phần 2 — Complication</div>
+    <h2>5 Điểm Nghẽn Từ Nghiên Cứu Toàn Cầu</h2>
+
+    <div class="alert success">
+      <strong>Nghiên cứu nền:</strong> Phân tích 15 nền tảng toàn cầu: Meituan (7M riders), Grab (SEA, 5M), Gojek (2.5M), Uber (5M), DoorDash (6M), Deliveroo, Swiggy, Zomato, Rappi, iFood (760K), Be, XanhSM, Bolt Food, Wolt.
+      <br>Chi tiết tại <code style="background:rgba(0,0,0,0.2);padding:1px 6px;border-radius:4px">06. COMPETITIVE_INTEL/2026-06-global-driver-lifecycle-benchmark.md</code>
+    </div>
+
+    <div style="margin: 20px 0;">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Mô hình</th><th>Đại diện</th><th>Churn/năm</th><th>Đặc điểm</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Pure Gig</strong></td><td>DoorDash, Uber, Deliveroo, Bolt</td><td style="color:var(--red)">60-90%</td><td>Linh hoạt tối đa, retention phụ thuộc incentive</td></tr>
+            <tr><td><strong>Structured Gig</strong></td><td style="color:var(--orange)"><strong>Grab, Gojek, Swiggy, Ahamove ✓</strong></td><td style="color:var(--yellow)">30-50%</td><td>Tier system + benefits ladder → switching cost cao</td></tr>
+            <tr><td><strong>Dual-Track</strong></td><td>Meituan, Ele.me, iFood</td><td style="color:var(--green)">20-40%</td><td>Dedicated riders churn thấp, crowdsource cao</td></tr>
+            <tr><td><strong>Employment</strong></td><td>XanhSM, Wolt (DE/FI)</td><td style="color:var(--green)">15-25%</td><td>Retention cao nhất, chi phí cố định cao nhất</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="tension">
+      <div class="tension-header">
+        <span class="tension-badge high">Tension 1 🔴</span>
+        <span class="tension-title">"New Unranked" = "Bad Unranked"</span>
+      </div>
+      <div class="tension-body">
+        <p><strong style="color:var(--text)">Vấn đề:</strong> Hệ thống không phân biệt tài xế vừa đăng ký (chưa có data) với tài xế rớt hạng (performance kém). Cả hai đều ở L6 MASS, không benefits.</p>
+        <p style="margin-top:8px"><strong style="color:var(--text)">Global benchmark:</strong></p>
+        <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">
+          <div style="font-size:12px;color:var(--text-muted)"><span class="tag global">DoorDash</span> "First 50 deliveries" = protected window — perks riêng, chưa đánh giá tier</div>
+          <div style="font-size:12px;color:var(--text-muted)"><span class="tag global">Uber</span> Tài xế mới bắt đầu ở Blue tier (không phải "dưới Blue"), vẫn có gas cashback 6%</div>
+          <div style="font-size:12px;color:var(--text-muted)"><span class="tag global">Gojek</span> GoPartner phân biệt "new" vs "active" vs "dormant"</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tension">
+      <div class="tension-header">
+        <span class="tension-badge high">Tension 2 🔴</span>
+        <span class="tension-title">Vực R3 → R2 (70 → 210 stp = gấp 3x)</span>
+      </div>
+      <div class="tension-body">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Rank</th><th>stp/tháng</th><th>stp/ngày (22 ngày)</th><th>Hành vi thực tế</th></tr></thead>
+            <tbody>
+              <tr><td class="rank-r3"><strong>R3 Bạc</strong></td><td>70</td><td>~3.2</td><td>Part-time: 4-5 đơn/ngày × 4-5 ngày/tuần</td></tr>
+              <tr><td class="rank-r2"><strong>R2 Vàng</strong></td><td>210</td><td>~9.5</td><td>Full-time: ~10 đơn/ngày × 5-6 ngày/tuần</td></tr>
+              <tr><td style="color:var(--red);font-weight:700">Gap</td><td style="color:var(--red);font-weight:700">3x</td><td style="color:var(--red);font-weight:700">3x</td><td style="color:var(--red)">Chuyển hoàn toàn từ part-time → full-time</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="margin-top:10px">Không có nền tảng nào yêu cầu bước nhảy 3x giữa 2 tier liền kề mà không có bậc trung gian. <span class="tag gap">Death Zone</span></p>
+      </div>
+    </div>
+
+    <div class="tension">
+      <div class="tension-header">
+        <span class="tension-badge med">Tension 3 🟠</span>
+        <span class="tension-title">BH Chỉ Cho R1, Trả Bằng Points</span>
+      </div>
+      <div class="tension-body">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Nền tảng</th><th>BH cho ai</th><th>Kết quả</th></tr></thead>
+            <tbody>
+              <tr><td><span class="tag global">Swiggy StepUp</span></td><td>Gold/Silver/Bronze theo weekly points</td><td style="color:var(--green)">Churn giảm 60-70% → <strong>10-15%</strong></td></tr>
+              <tr><td><span class="tag global">Deliveroo</span></td><td>Tất cả riders — BH tai nạn + £35/ngày ốm + £1M liability</td><td style="color:var(--green)">Miễn phí, không tier</td></tr>
+              <tr><td><span class="tag global">XanhSM</span></td><td>Tất cả — BHXH + BHYT + BHTN đầy đủ</td><td style="color:var(--green)">Churn <strong>15-20%/năm</strong> — thấp nhất VN</td></tr>
+              <tr><td><span class="tag aha">Ahamove</span></td><td>Chỉ R1, trả bằng points</td><td style="color:var(--red)"><strong>Gap lớn nhất vs đối thủ</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="tension">
+      <div class="tension-header">
+        <span class="tension-badge med">Tension 4 🟠</span>
+        <span class="tension-title">Không Có Guarantee Cho Tài Xế Mới</span>
+      </div>
+      <div class="tension-body">
+        <p>"Lo lắng về thu nhập" là nguyên nhân #1 khiến tài xế mới rời đi sớm (ILO Gig Economy Report 2024).</p>
+        <div class="table-wrap" style="margin-top:10px">
+          <table>
+            <thead><tr><th>Nền tảng</th><th>Guarantee cho tài xế mới</th><th>Kết quả</th></tr></thead>
+            <tbody>
+              <tr><td><span class="tag global">Grab</span></td><td>14 ngày Guaranteed Earnings</td><td style="color:var(--green)">D30 retention <strong>+32%</strong></td></tr>
+              <tr><td><span class="tag global">Uber</span></td><td>30 ngày guarantee (thị trường chọn lọc)</td><td style="color:var(--green)">Early churn <strong>-15-20%</strong></td></tr>
+              <tr><td><span class="tag aha">Ahamove</span></td><td>Không có</td><td style="color:var(--red)">Tài xế mới = high uncertainty = high churn</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="tension">
+      <div class="tension-header">
+        <span class="tension-badge low">Tension 5 🟡</span>
+        <span class="tension-title">Points Expire Cuối Quý</span>
+      </div>
+      <div class="tension-body">
+        <p>Tài xế đăng ký giữa tháng 3 bị reset points vào 31/3 trước khi tích đủ đổi gì có ý nghĩa.</p>
+        <div class="alert success" style="margin-top:10px">
+          <strong>Giải pháp đơn giản:</strong> Points của tài xế mới (&lt; 60 ngày) không expire trong quý đầu tiên đăng ký. Áp dụng expire bình thường từ quý thứ 2 trở đi.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <!-- JOURNEY OVERVIEW -->
+  <div class="section" id="journey">
+    <div class="section-label">Phần 3 — Resolution</div>
+    <h2>Driver Journey 5 Phase</h2>
+
+    <div class="timeline card">
+      <div class="timeline-phase p1">
+        <div class="phase-num">Phase 1</div>
+        <div class="phase-name">Activation & First Win</div>
+        <div class="phase-period">D0 → D14</div>
+        <div class="phase-rank unranked">Unranked (New)</div>
+        <div class="phase-churn" style="color:var(--red)">Churn: RẤT CAO</div>
+        <div class="phase-goal">"Tôi thử"</div>
+      </div>
+      <div class="timeline-phase p2">
+        <div class="phase-num">Phase 2</div>
+        <div class="phase-name">Habit Building</div>
+        <div class="phase-period">D15 → D60</div>
+        <div class="phase-rank unranked">Unranked → R3</div>
+        <div class="phase-churn" style="color:var(--yellow)">Churn: CAO</div>
+        <div class="phase-goal">"Tôi quen"</div>
+      </div>
+      <div class="timeline-phase p3">
+        <div class="phase-num">Phase 3</div>
+        <div class="phase-name">Ranking Climb</div>
+        <div class="phase-period">D61 → D150</div>
+        <div class="phase-rank r3">R3 → R2 Vàng</div>
+        <div class="phase-churn" style="color:var(--orange)">Churn: TRUNG BÌNH</div>
+        <div class="phase-goal">"Tôi leo"</div>
+      </div>
+      <div class="timeline-phase p4">
+        <div class="phase-num">Phase 4</div>
+        <div class="phase-name">Mastery & Optimization</div>
+        <div class="phase-period">D151 → D365</div>
+        <div class="phase-rank r2">R2 → R1 Kim Cương</div>
+        <div class="phase-churn" style="color:var(--green)">Churn: THẤP</div>
+        <div class="phase-goal">"Tôi tối ưu"</div>
+      </div>
+      <div class="timeline-phase p5">
+        <div class="phase-num">Phase 5</div>
+        <div class="phase-name">Legacy & Influence</div>
+        <div class="phase-period">D365+</div>
+        <div class="phase-rank r1">R1 duy trì</div>
+        <div class="phase-churn" style="color:var(--purple)">Churn: RẤT THẤP</div>
+        <div class="phase-goal">"Tôi dẫn dắt"</div>
+      </div>
+    </div>
+
+    <!-- PHASE 1 -->
+    <div class="phase-block p1">
+      <div class="phase-header">
+        <div class="phase-icon">🚀</div>
+        <div class="phase-header-info">
+          <div class="phase-title">Phase 1: Activation & First Win</div>
+          <div class="phase-meta">D0 → D14 · Unranked (New Driver flag) · L6 MASS + Newbie Priority</div>
+        </div>
+      </div>
+      <div class="phase-body">
+        <div class="phase-question">❝ Liệu app này có đáng để tôi bỏ thời gian không? ❞</div>
+        <p><strong style="color:var(--text)">Mục tiêu:</strong> Hoàn thành ≥ 21 đơn trong 14 ngày</p>
+
+        <h4>4 Cơ Chế Đặc Biệt</h4>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Cơ chế</th><th>Chi tiết</th><th>Benchmark</th><th>Chi phí</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><strong>New Driver Guarantee 14 ngày</strong></td>
+                <td>≥ 3 đơn/ngày → đảm bảo thu nhập tối thiểu. D1-D7 mức cao, D8-D14 mức -20%</td>
+                <td>Grab 14d → +32% D30 retention</td>
+                <td>Budget (ceiling subsidy)</td>
+              </tr>
+              <tr>
+                <td><strong>Newbie Priority Dispatch</strong></td>
+                <td>Ưu tiên đơn &lt; 3km, không yêu cầu đặc biệt</td>
+                <td>Uber: first trip trong 48h → D7 +41%</td>
+                <td>Algorithm tweak, zero cost</td>
+              </tr>
+              <tr>
+                <td><strong>Instant Payout miễn phí</strong></td>
+                <td>Nhận tiền sau mỗi đơn/cuối ngày. Miễn phí 30 ngày đầu</td>
+                <td>44% tài xế rời đi nếu payout chậm/tốn phí</td>
+                <td>Transaction fee minimal</td>
+              </tr>
+              <tr>
+                <td><strong>Buddy System</strong></td>
+                <td>1 tài xế R2+/R1 cùng khu vực làm mentor. Buddy thưởng khi mentee đạt 21 đơn</td>
+                <td>Gojek GoPartner Mentor, Be beAcademy</td>
+                <td>Buddy bonus nhỏ</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h4>Milestones Phase 1 (M1–M4)</h4>
+        <div>
+          <div class="milestone-row">
+            <div class="milestone-num">M1</div>
+            <div class="milestone-info">
+              <div class="milestone-name">First Trip</div>
+              <div class="milestone-trigger">D0-D1 · 1 đơn đầu tiên</div>
+            </div>
+            <div class="milestone-reward">Cash bonus (declining: 24h > 48h > 72h)</div>
+          </div>
+          <div class="milestone-row">
+            <div class="milestone-num">M2</div>
+            <div class="milestone-info">
+              <div class="milestone-name">Quick 5</div>
+              <div class="milestone-trigger">D2-D3 · 5 đơn → Progress bar "5/21"</div>
+            </div>
+            <div class="milestone-reward">Cash nhỏ + Endowed Progress</div>
+          </div>
+          <div class="milestone-row">
+            <div class="milestone-num">M3</div>
+            <div class="milestone-info">
+              <div class="milestone-name">Habit Seed</div>
+              <div class="milestone-trigger">D7 · 10 đơn</div>
+            </div>
+            <div class="milestone-reward">Badge "Tuần Đầu Tiên" + Unlock EPH tracker</div>
+          </div>
+          <div class="milestone-row">
+            <div class="milestone-num">M4</div>
+            <div class="milestone-info">
+              <div class="milestone-name">Activation Complete 🎯</div>
+              <div class="milestone-trigger">D14 · 21 đơn → Gateway vào Phase 2</div>
+            </div>
+            <div class="milestone-reward">Đăng ký ca 4h + Streak system bắt đầu</div>
+          </div>
+        </div>
+
+        <h4>KPIs Phase 1</h4>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Chỉ số</th><th>Target</th><th>Alert</th></tr></thead>
+            <tbody>
+              <tr><td>Activation Rate (≥ 1 đơn trong 72h)</td><td class="highlight-green">≥ 85%</td><td style="color:var(--red)">&lt; 60% 🔴</td></tr>
+              <tr><td>21-Trip Achievement Rate</td><td class="highlight-green">≥ 65%</td><td style="color:var(--red)">&lt; 45% 🔴</td></tr>
+              <tr><td>D14 Retention</td><td class="highlight-green">≥ 80%</td><td style="color:var(--red)">&lt; 65% 🔴</td></tr>
+              <tr><td>Guarantee Utilization (% tự vượt)</td><td class="highlight-green">≥ 55%</td><td style="color:var(--yellow)">&lt; 40% 🟠</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- PHASE 2 -->
+    <div class="phase-block p2">
+      <div class="phase-header">
+        <div class="phase-icon">📈</div>
+        <div class="phase-header-info">
+          <div class="phase-title">Phase 2: Habit Building</div>
+          <div class="phase-meta">D15 → D60 · Unranked → R3 Bạc · L6 → L4 Bigzone</div>
+        </div>
+      </div>
+      <div class="phase-body">
+        <div class="phase-question">❝ Đây có phải nguồn thu nhập ổn định cho tôi không? ❞</div>
+        <p><strong style="color:var(--text)">Mục tiêu:</strong> Tài xế đạt R3 Bạc trước D60 | R3 yêu cầu 70 stp/tháng = ~3.2 stp/ngày — hoàn toàn khả thi với tài xế part-time-to-full-time.</p>
+
+        <h4>Cơ Chế Chính</h4>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Cơ chế</th><th>Chi tiết</th><th>Benchmark</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Weekly Quest</strong></td><td>Cơ Bản: 15 đơn/tuần. Nâng Cao: 25. Siêu Cấp: 35. Progress bar real-time</td><td>Uber Quest + DoorDash Challenges (+23% completion)</td></tr>
+              <tr><td><strong>Progressive Service Unlock</strong></td><td>30 đơn: Siêu Tốc → 50: Ghép Đơn → 70: 4H → 100 (R3): Enterprise</td><td>Uber: cross-platform +19pp retention, zero cost</td></tr>
+              <tr><td><strong>Income Dashboard</strong></td><td>Tích lũy earnings từ D1, so sánh tuần/tuần, đặt mục tiêu cá nhân</td><td>DoorDash Earnings Tracker</td></tr>
+              <tr><td><strong>Cohort Community</strong></td><td>Zalo group 5-10 người cùng batch + Monthly meetup 15-20 người/khu vực</td><td>Gojek GoFleet, Be beAcademy</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h4>Milestones Phase 2 (M5–M9)</h4>
+        <div>
+          <div class="milestone-row">
+            <div class="milestone-num">M5</div>
+            <div class="milestone-info">
+              <div class="milestone-name">Week 3 Quest</div>
+              <div class="milestone-trigger">D15-D21 · 15 đơn/tuần</div>
+            </div>
+            <div class="milestone-reward">Quest reward</div>
+          </div>
+          <div class="milestone-row">
+            <div class="milestone-num">M6</div>
+            <div class="milestone-info">
+              <div class="milestone-name">First Month</div>
+              <div class="milestone-trigger">D30 · 60 đơn tổng</div>
+            </div>
+            <div class="milestone-reward">Báo cáo thu nhập tháng 1</div>
+          </div>
+          <div class="milestone-row">
+            <div class="milestone-num">M7</div>
+            <div class="milestone-info">
+              <div class="milestone-name">Service Unlock</div>
+              <div class="milestone-trigger">~D30 · 30 đơn + DQS ≥ 70</div>
+            </div>
+            <div class="milestone-reward">Siêu Tốc + Ghép Đơn unlock</div>
+          </div>
+          <div class="milestone-row">
+            <div class="milestone-num" style="background:var(--yellow-dim);color:var(--yellow);border-color:var(--yellow)">M8</div>
+            <div class="milestone-info">
+              <div class="milestone-name" style="color:var(--yellow)">R3 Rank Up ⭐</div>
+              <div class="milestone-trigger">D45-D60 · DQS ≥ 75, DCR ≤ 15%, 70 stp</div>
+            </div>
+            <div class="milestone-reward">L4 Bigzone + ×1.1 + Ca 4h + Catalog Bạc</div>
+          </div>
+          <div class="milestone-row">
+            <div class="milestone-num">M9</div>
+            <div class="milestone-info">
+              <div class="milestone-name">Habit Confirm</div>
+              <div class="milestone-trigger">D60 · 4d/tuần × 4 tuần liên tiếp</div>
+            </div>
+            <div class="milestone-reward">Badge "Thói Quen Vàng" + Points +20/ca</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PHASE 3 -->
+    <div class="phase-block p3">
+      <div class="phase-header">
+        <div class="phase-icon">⚡</div>
+        <div class="phase-header-info">
+          <div class="phase-title">Phase 3: Ranking Climb</div>
+          <div class="phase-meta">D61 → D150 · R3 Bạc → R2 Vàng · L4 → L3 Mediumzone</div>
+        </div>
+      </div>
+      <div class="phase-body">
+        <div class="phase-question">❝ Tôi muốn lên hạng — nhưng bước nhảy quá lớn? ❞</div>
+        <p><strong style="color:var(--text)">Phase quan trọng nhất</strong> — nơi Tension 2 (vực 3x) được giải quyết.</p>
+
+        <h4>Giải Pháp: Ramp-Up Ladder 3 Bậc</h4>
+        <div class="card" style="margin-bottom:16px">
+          <div style="display:flex;flex-direction:column;gap:12px">
+            <div style="display:flex;align-items:center;gap:16px">
+              <div style="background:var(--yellow-dim);border:1px solid rgba(245,158,11,0.3);border-radius:10px;padding:10px 16px;text-align:center;min-width:100px">
+                <div style="font-size:20px;font-weight:800;color:var(--yellow)">100</div>
+                <div style="font-size:10px;color:var(--text-muted)">stp/tháng</div>
+              </div>
+              <div>
+                <div style="font-size:13px;font-weight:700;color:var(--text)">Tháng 3 (D61-D90): "R3 Solid"</div>
+                <div style="font-size:12px;color:var(--text-muted)">~4.5 stp/ngày · +43% vs R3 · Badge + Gợi ý tăng ca</div>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:16px">
+              <div style="background:var(--orange-dim);border:1px solid rgba(255,127,50,0.3);border-radius:10px;padding:10px 16px;text-align:center;min-width:100px">
+                <div style="font-size:20px;font-weight:800;color:var(--orange)">150</div>
+                <div style="font-size:10px;color:var(--text-muted)">stp/tháng</div>
+              </div>
+              <div>
+                <div style="font-size:13px;font-weight:700;color:var(--text)">Tháng 4 (D91-D120): "R3 Plus"</div>
+                <div style="font-size:12px;color:var(--text-muted)">~6.8 stp/ngày · +50% vs bậc trước · <span style="color:var(--orange)">Ca Full-day thử 1d/tuần</span></div>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:16px">
+              <div style="background:var(--green-dim);border:1px solid rgba(16,185,129,0.3);border-radius:10px;padding:10px 16px;text-align:center;min-width:100px">
+                <div style="font-size:20px;font-weight:800;color:var(--green)">210</div>
+                <div style="font-size:10px;color:var(--text-muted)">stp/tháng</div>
+              </div>
+              <div>
+                <div style="font-size:13px;font-weight:700;color:var(--text)">Tháng 5 (D121-D150): "R2 Ready"</div>
+                <div style="font-size:12px;color:var(--text-muted)">~9.5 stp/ngày · +40% vs bậc trước · R2 Qualification</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <h4>Milestones Phase 3 (M10–M14)</h4>
+        <div>
+          <div class="milestone-row">
+            <div class="milestone-num">M10</div>
+            <div class="milestone-info"><div class="milestone-name">R3 Solid</div><div class="milestone-trigger">~D90 · 100 stp/tháng</div></div>
+            <div class="milestone-reward">Badge + Gợi ý tăng ca</div>
+          </div>
+          <div class="milestone-row">
+            <div class="milestone-num">M11</div>
+            <div class="milestone-info"><div class="milestone-name">200 Orders</div><div class="milestone-trigger">~D100 · 200 đơn tổng</div></div>
+            <div class="milestone-reward">Badge + Đơn Đặc Biệt unlock</div>
+          </div>
+          <div class="milestone-row">
+            <div class="milestone-num">M12</div>
+            <div class="milestone-info">
+              <div class="milestone-name">R3 Plus — Ca Thử</div>
+              <div class="milestone-trigger">~D120 · 150 stp/tháng</div>
+            </div>
+            <div class="milestone-reward">Ca Full-day thử 1d/tuần (không guarantee)</div>
+          </div>
+          <div class="milestone-row">
+            <div class="milestone-num" style="background:var(--orange-dim);color:var(--orange);border-color:var(--orange)">M13</div>
+            <div class="milestone-info">
+              <div class="milestone-name" style="color:var(--orange)">R2 Rank Up 🏆</div>
+              <div class="milestone-trigger">D120-D150 · DQS ≥ 75, DCR ≤ 10%, 210 stp</div>
+            </div>
+            <div class="milestone-reward">L3 + ×1.3 + Full-day Guarantee + Voucher 30k</div>
+          </div>
+          <div class="milestone-row">
+            <div class="milestone-num">M14</div>
+            <div class="milestone-info">
+              <div class="milestone-name">Insurance Bronze 🛡️</div>
+              <div class="milestone-trigger">R2 ≥ 1 chu kỳ</div>
+            </div>
+            <div class="milestone-reward" style="background:var(--orange-dim);color:var(--orange)">BH tai nạn cá nhân — MIỄN PHÍ</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PHASE 4 -->
+    <div class="phase-block p4">
+      <div class="phase-header">
+        <div class="phase-icon">💎</div>
+        <div class="phase-header-info">
+          <div class="phase-title">Phase 4: Mastery & Optimization</div>
+          <div class="phase-meta">D151 → D365 · R2 Vàng → R1 Kim Cương · L3 → L2 Minizone</div>
+        </div>
+      </div>
+      <div class="phase-body">
+        <div class="phase-question">❝ Làm sao tối ưu thu nhập và ổn định lâu dài? ❞</div>
+        <p>R2 → R1 chỉ tăng <span class="highlight">+33%</span> (210 → 280 stp) — không phải vực 3x. Tài xế đã chạy Ca Full-day, đã ở L3, đã có multi-service. Bước nhảy này là tối ưu, không phải thay đổi lối sống.</p>
+
+        <h4>Milestones Phase 4 (M15–M20)</h4>
+        <div>
+          <div class="milestone-row">
+            <div class="milestone-num">M15</div>
+            <div class="milestone-info"><div class="milestone-name">Insurance Silver 🥈</div><div class="milestone-trigger">~D180 · R2 ≥ 2 chu kỳ</div></div>
+            <div class="milestone-reward">BH mở rộng (nha khoa + khám SK)</div>
+          </div>
+          <div class="milestone-row">
+            <div class="milestone-num">M16</div>
+            <div class="milestone-info"><div class="milestone-name">500 Orders</div><div class="milestone-trigger">~D200 · 500 đơn tổng</div></div>
+            <div class="milestone-reward">Badge + Mời Beta Testing</div>
+          </div>
+          <div class="milestone-row">
+            <div class="milestone-num" style="background:var(--purple-dim);color:var(--purple);border-color:var(--purple)">M17</div>
+            <div class="milestone-info">
+              <div class="milestone-name" style="color:var(--purple)">R1 Rank Up 👑</div>
+              <div class="milestone-trigger">D180-D300 · DQS ≥ 80, DCR ≤ 10%, 280 stp</div>
+            </div>
+            <div class="milestone-reward">L2 + ×1.5 + Guarantee 600-650k + Full catalog + BH Mini</div>
+          </div>
+          <div class="milestone-row">
+            <div class="milestone-num">M18</div>
+            <div class="milestone-info"><div class="milestone-name">Insurance Gold 🥇</div><div class="milestone-trigger">R1 ≥ 2 chu kỳ</div></div>
+            <div class="milestone-reward" style="background:var(--yellow-dim);color:var(--yellow)">BH Premium: cá nhân + 1 người thân</div>
+          </div>
+          <div class="milestone-row">
+            <div class="milestone-num">M19</div>
+            <div class="milestone-info"><div class="milestone-name">1000 Orders — Millennium</div><div class="milestone-trigger">~D300 · 1000 đơn tổng</div></div>
+            <div class="milestone-reward">Badge + Quà vật lý + Feature media</div>
+          </div>
+          <div class="milestone-row">
+            <div class="milestone-num">M20</div>
+            <div class="milestone-info"><div class="milestone-name">Anniversary</div><div class="milestone-trigger">D365 · Active 12 tháng</div></div>
+            <div class="milestone-reward">Celebration + Mời Ambassador Program</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PHASE 5 -->
+    <div class="phase-block p5">
+      <div class="phase-header">
+        <div class="phase-icon">🌟</div>
+        <div class="phase-header-info">
+          <div class="phase-title">Phase 5: Legacy & Influence</div>
+          <div class="phase-meta">D365+ · R1 duy trì (hoặc R2 veteran) · L2 Minizone</div>
+        </div>
+      </div>
+      <div class="phase-body">
+        <div class="phase-question">❝ Tôi còn có thể phát triển gì ở đây? ❞</div>
+        <p>Erikson (1963) — Generativity: người trưởng thành sau khi đạt mastery có nhu cầu <span class="highlight">"truyền lại"</span> cho thế hệ sau. Tài xế &gt; 1 năm cần vai trò và trách nhiệm, không chỉ tiền.</p>
+
+        <h4>Milestones Phase 5 (M21–M25)</h4>
+        <div>
+          <div class="milestone-row">
+            <div class="milestone-num" style="background:var(--purple-dim);color:var(--purple);border-color:var(--purple)">M21</div>
+            <div class="milestone-info"><div class="milestone-name">Ambassador Invite</div><div class="milestone-trigger">D365 + R2+ + Rating ≥ 4.8</div></div>
+            <div class="milestone-reward" style="background:var(--purple-dim);color:var(--purple)">Đại sứ thương hiệu</div>
+          </div>
+          <div class="milestone-row">
+            <div class="milestone-num" style="background:var(--purple-dim);color:var(--purple);border-color:var(--purple)">M22</div>
+            <div class="milestone-info"><div class="milestone-name">Mentor Certified</div><div class="milestone-trigger">5 mentee đạt R3</div></div>
+            <div class="milestone-reward">Thưởng per mentee thành công</div>
+          </div>
+          <div class="milestone-row">
+            <div class="milestone-num" style="background:var(--purple-dim);color:var(--purple);border-color:var(--purple)">M23</div>
+            <div class="milestone-info"><div class="milestone-name">Area Captain</div><div class="milestone-trigger">R1 + NPS nhóm ≥ 40</div></div>
+            <div class="milestone-reward">Quản lý 20-30 tài xế/khu vực + % performance</div>
+          </div>
+          <div class="milestone-row">
+            <div class="milestone-num" style="background:var(--purple-dim);color:var(--purple);border-color:var(--purple)">M24</div>
+            <div class="milestone-info"><div class="milestone-name">Advisory Board</div><div class="milestone-trigger">DM Leadership mời</div></div>
+            <div class="milestone-reward">Policy influence</div>
+          </div>
+          <div class="milestone-row">
+            <div class="milestone-num" style="background:var(--purple-dim);color:var(--purple);border-color:var(--purple)">M25</div>
+            <div class="milestone-info"><div class="milestone-name">Legacy</div><div class="milestone-trigger">18M, 24M, 36M...</div></div>
+            <div class="milestone-reward">Certificate + Quà escalating</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <!-- IMPACT EVIDENCE -->
+  <div class="section" id="impact">
+    <div class="section-label">Phần 3.5 — Impact Evidence</div>
+    <h2>Kỳ Vọng Tác Động Theo Phase — Dẫn Chứng Từ Nền Tảng Toàn Cầu</h2>
+    <p>Nếu triển khai đầy đủ 5 phase, dựa trên benchmark 15+ nền tảng, kỳ vọng cải thiện retention tại mỗi checkpoint như sau:</p>
+
+    <div class="alert success" style="margin-bottom:24px">
+      <strong>Phương pháp:</strong> Mỗi phase có 4 cơ chế can thiệp, mỗi cơ chế dẫn chứng từ ít nhất 1 nền tảng đã đo được kết quả thực tế. Con số delta là ước tính tổng hợp — không phải guarantee.
+    </div>
+
+    <!-- P1 -->
+    <div class="phase-block p1" style="margin-top:0">
+      <div class="phase-header">
+        <div class="phase-icon">🚀</div>
+        <div class="phase-header-info">
+          <div class="phase-title">Phase 1 (D0–D14): Activation &amp; First Win</div>
+          <div class="phase-meta">D14 Retention: ~55% → <strong style="color:#ef4444">80%</strong> · Delta: <strong style="color:#ef4444">+25pp</strong></div>
+        </div>
+      </div>
+      <div class="phase-body">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Cơ chế</th><th>Nền tảng dẫn chứng</th><th>Kết quả đo được</th><th>Ứng dụng Ahamove</th></tr></thead>
+            <tbody>
+              <tr><td><strong>New Driver Guarantee 14 ngày</strong></td><td><span class="tag global">Grab SEA 2022-23</span></td><td><span class="highlight-green">D30 retention +32pp</span> (47%→79%)</td><td style="font-size:12px">+20-25pp D14 retention ước tính</td></tr>
+              <tr><td><strong>Priority Dispatch tài xế mới</strong></td><td><span class="tag global">Uber (first trip &lt;48h)</span></td><td><span class="highlight-green">D7 retention +41%</span></td><td style="font-size:12px">Activation rate 50% → 65-70%</td></tr>
+              <tr><td><strong>Protected Onboarding Window</strong></td><td><span class="tag global">DoorDash (50-trip)</span></td><td><span class="highlight-green">D30 churn 2.3× thấp hơn</span></td><td style="font-size:12px">Giảm D14 dropout 30-40%</td></tr>
+              <tr><td><strong>Instant Payout miễn phí</strong></td><td><span class="tag global">Rappi, iFood 2024</span></td><td><span class="highlight-green">Churn giảm 44%</span> khi payout trễ/phí</td><td style="font-size:12px">Loại bỏ friction payment</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="alert info" style="margin-top:12px;margin-bottom:0">LTV tăng vì phễu acquisition hiệu quả hơn ngay từ đầu. P1 là phase duy nhất mà <strong>cả 4 cơ chế đều có ROI dương trong vòng 30 ngày</strong>.</div>
+      </div>
+    </div>
+
+    <!-- P2 -->
+    <div class="phase-block p2">
+      <div class="phase-header">
+        <div class="phase-icon">🔄</div>
+        <div class="phase-header-info">
+          <div class="phase-title">Phase 2 (D15–D60): Habit Building</div>
+          <div class="phase-meta">D60 Retention: ~25% → <strong style="color:var(--yellow)">55%</strong> · Delta: <strong style="color:var(--yellow)">+30pp</strong> · <em>Phase có ROI can thiệp cao nhất</em></div>
+        </div>
+      </div>
+      <div class="phase-body">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Cơ chế</th><th>Nền tảng dẫn chứng</th><th>Kết quả đo được</th><th>Ứng dụng Ahamove</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Weekly Quest / Progressive Challenge</strong></td><td><span class="tag global">Uber (Selcuk &amp; Gokpinar 2025)</span></td><td><span class="highlight-green">Active weeks +23%</span>, revenue/week +18%</td><td style="font-size:12px">M02 retention +8-12pp</td></tr>
+              <tr><td><strong>Progressive Service Unlock</strong></td><td><span class="tag global">DoorDash 2024 Dasher</span></td><td><span class="highlight-green">Cross-platform retention +19pp</span></td><td style="font-size:12px">Siêu Tốc/Ghép Đơn unlock → EPH tăng</td></tr>
+              <tr><td><strong>Cohort Community (Zalo Group)</strong></td><td><span class="tag global">Gojek GoFleet, Be beAcademy</span></td><td><span class="highlight-green">D60 retention +12%</span> vs solo drivers</td><td style="font-size:12px">Community → accountability loop</td></tr>
+              <tr><td><strong>Income Transparency Dashboard</strong></td><td><span class="tag global">DoorDash Earnings Tracker 2023</span></td><td>Satisfaction +28% → <span class="highlight-green">retention proxy ↑</span></td><td style="font-size:12px">M01→M02 dropout giảm ~15%</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="alert warn" style="margin-top:12px;margin-bottom:0"><strong>Đây là phase có ROI can thiệp cao nhất</strong> — chặn được đỉnh churn M01→M02 (−26.3pp, lớn nhất toàn journey). Cải thiện 1pp D60 retention = ~105 driver/tháng giữ lại tính trên pool 10.500 actives.</div>
+      </div>
+    </div>
+
+    <!-- P3 -->
+    <div class="phase-block p3">
+      <div class="phase-header">
+        <div class="phase-icon">📈</div>
+        <div class="phase-header-info">
+          <div class="phase-title">Phase 3 (D61–D150): Ranking Climb</div>
+          <div class="phase-meta">D150 Retention: ~15% → <strong style="color:var(--orange)">40%</strong> · Delta: <strong style="color:var(--orange)">+25pp</strong> · Giải quyết Tension 2 — vực R3→R2</div>
+        </div>
+      </div>
+      <div class="phase-body">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Cơ chế</th><th>Nền tảng dẫn chứng</th><th>Kết quả đo được</th><th>Ứng dụng Ahamove</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Tiered Insurance Bronze (khi R2)</strong></td><td><span class="tag global">Swiggy StepUp 2023-24</span></td><td>Churn 60-70% → <span class="highlight-green">10-15%/năm</span>; D180 cohort +42%</td><td style="font-size:12px">R3→R2 transition rate +25-30%</td></tr>
+              <tr><td><strong>Ramp-Up Ladder (3 bậc, không cliff)</strong></td><td><span class="tag global">Uber Pro, DoorDash</span></td><td>Không bước nhảy 3× trong hệ thống toàn cầu</td><td style="font-size:12px">15-20% R3 "stuck" → tiếp tục leo</td></tr>
+              <tr><td><strong>Grace Period 14 ngày</strong></td><td><span class="tag global">Kahneman Loss Aversion</span></td><td>Drivers làm extra <span class="highlight-green">2×</span> khi sắp mất tier</td><td style="font-size:12px">Grace recovery rate ≥ 60%</td></tr>
+              <tr><td><strong>Ca Full-day thử cho R3 Plus</strong></td><td><span class="tag aha">Thiết kế nội bộ</span></td><td>"Taste" R2 income → motivation jump</td><td style="font-size:12px">Target: 40% R3 Plus chuyển R2</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="alert info" style="margin-top:12px;margin-bottom:0">Giải quyết trực tiếp Tension 2 — "vực R3→R2" từng là nguyên nhân mất 40-50% active R3 drivers mỗi quý.</div>
+      </div>
+    </div>
+
+    <!-- P4 -->
+    <div class="phase-block p4">
+      <div class="phase-header">
+        <div class="phase-icon">⚡</div>
+        <div class="phase-header-info">
+          <div class="phase-title">Phase 4 (D151–D365): Mastery &amp; Optimization</div>
+          <div class="phase-meta">D365 Retention: ~8% → <strong style="color:var(--green)">25%</strong> · Delta: <strong style="color:var(--green)">+17pp</strong> · Driver LTV: 3.5 tháng → 8-12 tháng</div>
+        </div>
+      </div>
+      <div class="phase-body">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Cơ chế</th><th>Nền tảng dẫn chứng</th><th>Kết quả đo được</th><th>Ứng dụng Ahamove</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Insurance Silver/Gold (tiered, miễn phí)</strong></td><td><span class="tag global">Swiggy StepUp Gold</span></td><td>D180-D365 cohort: <span class="highlight-green">churn thấp nhất lịch sử Swiggy</span></td><td style="font-size:12px">R1+R2 annual churn → 20-25%</td></tr>
+              <tr><td><strong>Family Insurance Coverage (Gold)</strong></td><td><span class="tag global">Uber markets (family benefit)</span></td><td><span class="highlight-green">3.2× lower</span> 6-month quit rate</td><td style="font-size:12px">R1 Gold tier = loss aversion tối đa</td></tr>
+              <tr><td><strong>Full-day Guarantee escalation (R1: 600-650k)</strong></td><td><span class="tag global">Grab Diamond/Sapphire</span></td><td>D365 retention <span class="highlight-green">+18pp</span> vs no-guarantee</td><td style="font-size:12px">R2 duy trì rate +15pp</td></tr>
+              <tr><td><strong>Structured Gig / BH tiệm cận Employment</strong></td><td><span class="tag global">XanhSM VN</span></td><td>Churn <span class="highlight-green">15-20%/năm</span> — thấp nhất VN</td><td style="font-size:12px">Benchmark nội địa gần nhất</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="alert success" style="margin-top:12px;margin-bottom:0">Driver LTV trung bình tăng từ <strong>3.5 tháng → 8-12 tháng (+140-240%)</strong>. Đây là phase mà mỗi driver retained = tiết kiệm 1 CAC tuyển dụng mới.</div>
+      </div>
+    </div>
+
+    <!-- P5 -->
+    <div class="phase-block p5">
+      <div class="phase-header">
+        <div class="phase-icon">👑</div>
+        <div class="phase-header-info">
+          <div class="phase-title">Phase 5 (D365+): Legacy &amp; Influence</div>
+          <div class="phase-meta">Annual Retention: ~50%/năm → <strong style="color:var(--purple)">85%/năm</strong> · Delta: <strong style="color:var(--purple)">+35pp</strong></div>
+        </div>
+      </div>
+      <div class="phase-body">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Cơ chế</th><th>Nền tảng dẫn chứng</th><th>Kết quả đo được</th><th>Ứng dụng Ahamove</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Ambassador Program</strong></td><td><span class="tag global">Gojek GoPartner Ambassador</span></td><td>Annual churn <span class="highlight-green">5× thấp hơn</span> regular R1</td><td style="font-size:12px">R1 veteran churn &lt; 5%/năm</td></tr>
+              <tr><td><strong>Mentor Referral Quality</strong></td><td><span class="tag global">Uber Ambassador referrals</span></td><td>Referred driver D30: <span class="highlight-green">+23%</span> vs organic</td><td style="font-size:12px">Mentee D30 retention ≥ 80%</td></tr>
+              <tr><td><strong>Veteran Badge &amp; Territory Perks</strong></td><td><span class="tag global">Meituan Master tier</span></td><td><span class="highlight-green">8%/năm</span> vs 40%/năm (tài xế mới)</td><td style="font-size:12px">Ambassador churn &lt; 3%/năm</td></tr>
+              <tr><td><strong>Advisory / Policy Influence</strong></td><td><span class="tag global">Deliveroo Driver Advisory Board</span></td><td>NPS +15, churn <span class="highlight-green">−12%</span></td><td style="font-size:12px">Area Captain → policy co-creation</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="alert info" style="margin-top:12px;margin-bottom:0">Network effect: mỗi Ambassador giới thiệu <strong>3+ tài xế mới/quý</strong>, D30 retention của tài xế được giới thiệu cao hơn organic 23% → P5 tự nuôi P1.</div>
+      </div>
+    </div>
+
+    <!-- Summary Funnel -->
+    <div class="card" style="margin-top:28px">
+      <h3 style="margin-bottom:16px">Tổng Hợp — Kỳ Vọng Thay Đổi Funnel Retention</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Checkpoint</th>
+              <th>Baseline Hiện tại</th>
+              <th>Target Post-Journey</th>
+              <th>Delta</th>
+              <th>Nguồn dẫn chứng chính</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style="background:rgba(239,68,68,0.04)">
+              <td><span class="tag" style="background:var(--red-dim);color:var(--red)">D14</span> P1</td>
+              <td style="color:var(--text-muted)">~55%</td>
+              <td class="highlight">80%</td>
+              <td class="highlight">+25pp</td>
+              <td style="font-size:12px;color:var(--text-muted)">Grab +32pp, Uber D7 +41%</td>
+            </tr>
+            <tr style="background:rgba(245,158,11,0.04)">
+              <td><span class="tag" style="background:var(--yellow-dim);color:var(--yellow)">D60</span> P2</td>
+              <td style="color:var(--text-muted)">~25%</td>
+              <td style="color:var(--yellow);font-weight:700">55%</td>
+              <td style="color:var(--yellow);font-weight:800">+30pp</td>
+              <td style="font-size:12px;color:var(--text-muted)">Uber Quest +23%, DoorDash +19pp</td>
+            </tr>
+            <tr style="background:rgba(255,127,50,0.04)">
+              <td><span class="tag" style="background:var(--orange-dim);color:var(--orange)">D150</span> P3</td>
+              <td style="color:var(--text-muted)">~15%</td>
+              <td style="color:var(--orange);font-weight:700">40%</td>
+              <td style="color:var(--orange);font-weight:800">+25pp</td>
+              <td style="font-size:12px;color:var(--text-muted)">Swiggy +42%, Gojek 2.1×</td>
+            </tr>
+            <tr style="background:rgba(16,185,129,0.04)">
+              <td><span class="tag" style="background:var(--green-dim);color:var(--green)">D365</span> P4</td>
+              <td style="color:var(--text-muted)">~8%</td>
+              <td style="color:var(--green);font-weight:700">25%</td>
+              <td style="color:var(--green);font-weight:800">+17pp</td>
+              <td style="font-size:12px;color:var(--text-muted)">XanhSM model, Swiggy 10-15% churn</td>
+            </tr>
+            <tr style="background:rgba(139,92,246,0.04);border-top:2px solid rgba(255,255,255,0.08)">
+              <td><span class="tag" style="background:var(--purple-dim);color:var(--purple)">Annual D365+</span> P5</td>
+              <td style="color:var(--text-muted)">~50%/năm</td>
+              <td style="color:var(--purple);font-weight:700">85%/năm</td>
+              <td style="color:var(--purple);font-weight:800">+35pp</td>
+              <td style="font-size:12px;color:var(--text-muted)">Gojek Ambassador 5×</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="alert warn" style="margin-top:16px">
+      <strong>Lưu ý phương pháp:</strong> Các con số target dựa trên benchmark nền tảng toàn cầu — không phải guarantee. Hiệu quả phụ thuộc vào chất lượng execution, budget insurance, và tốc độ adoption. <strong>Khuyến nghị:</strong> Đo lường KPI từng phase trong 2 cohorts đầu (2 tháng) trước khi scale toàn quốc.
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <!-- INSURANCE -->
+  <div class="section" id="insurance">
+    <div class="section-label">Phần 4 — Insurance Ladder</div>
+    <h2>Bảo Hiểm Phân Tầng — Switching Cost Phi Tài Chính</h2>
+    <p>Benchmark Swiggy: churn giảm từ <span style="color:var(--red)">60-70%</span> xuống <span class="highlight-green">10-15%</span> nhờ tiered insurance. Ahamove nên áp dụng tương tự.</p>
+
+    <div class="insurance-ladder" style="margin-top: 24px;">
+      <div class="ins-tier bronze">
+        <div class="ins-icon">🥉</div>
+        <div class="ins-info">
+          <div class="ins-name">Bronze — R2 mới (1 chu kỳ)</div>
+          <div class="ins-req">BH tai nạn cá nhân cơ bản — <strong style="color:var(--green)">MIỄN PHÍ</strong></div>
+          <div class="ins-loss">Loss aversion: "Rớt R2 = mất BH"</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:11px;color:var(--text-muted)">Từ M14</div>
+          <div style="font-size:11px;color:var(--text-muted)">D120-D150</div>
+        </div>
+      </div>
+      <div class="ins-tier silver">
+        <div class="ins-icon">🥈</div>
+        <div class="ins-info">
+          <div class="ins-name">Silver — R2 ≥ 2 chu kỳ (~D180)</div>
+          <div class="ins-req">BH mở rộng: tai nạn + nha khoa + khám sức khỏe — <strong style="color:var(--green)">MIỄN PHÍ</strong></div>
+          <div class="ins-loss">Loss aversion: "Rớt R2 lâu = mất BH Silver"</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:11px;color:var(--text-muted)">Từ M15</div>
+          <div style="font-size:11px;color:var(--text-muted)">~D180</div>
+        </div>
+      </div>
+      <div class="ins-tier gold">
+        <div class="ins-icon">🥇</div>
+        <div class="ins-info">
+          <div class="ins-name">Gold — R1 ≥ 2 chu kỳ</div>
+          <div class="ins-req">BH Premium: cá nhân + <strong style="color:var(--yellow)">1 người thân</strong> — <strong style="color:var(--green)">MIỄN PHÍ</strong></div>
+          <div class="ins-loss" style="color:var(--red);font-weight:700">Loss aversion CỰC ĐẠI: "Rớt R1 = mất BH cho gia đình"</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:11px;color:var(--text-muted)">Từ M18</div>
+          <div style="font-size:11px;color:var(--text-muted)">R1 × 2 chu kỳ</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="alert warn" style="margin-top:20px">
+      <strong>So sánh:</strong> Params hiện tại = BH chỉ R1, trả bằng points (285-857 pts/tháng). Đề xuất mới = BH miễn phí từ R2, escalate theo thời gian, Ahamove sponsor. → Switching cost từ tài chính chuyển thành <strong>phi tài chính (gia đình, sức khỏe)</strong> — không thể "mang theo" khi chuyển sang Grab/Be.
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <!-- SWITCHING COST -->
+  <div class="section">
+    <div class="section-label">Phần 5 — Driver Moat</div>
+    <h2>Switching Cost Tích Lũy</h2>
+    <p>Tài xế càng ở lâu, càng "mất nhiều" nếu rời đi:</p>
+
+    <div class="switching-chain" style="margin-top:24px">
+      <div class="sw-item">
+        <div class="sw-line"><div class="sw-dot"></div><div class="sw-connector"></div></div>
+        <div class="sw-content">
+          <div class="sw-phase">Phase 1 (D0-D14)</div>
+          <div class="sw-cost">Effort đã bỏ ra (21 đơn, thời gian học app) — sunk cost tâm lý</div>
+        </div>
+      </div>
+      <div class="sw-item">
+        <div class="sw-line"><div class="sw-dot"></div><div class="sw-connector"></div></div>
+        <div class="sw-content">
+          <div class="sw-phase">Phase 2 (D15-D60)</div>
+          <div class="sw-cost">+ Habit hình thành + Points tích lũy + Service unlocked (Siêu Tốc, Ghép Đơn)</div>
+        </div>
+      </div>
+      <div class="sw-item">
+        <div class="sw-line"><div class="sw-dot"></div><div class="sw-connector"></div></div>
+        <div class="sw-content">
+          <div class="sw-phase">Phase 3 (D61-D150)</div>
+          <div class="sw-cost">+ Tier R3/R2 (mất = rớt layer, mất dispatch priority) + BH Bronze (tài chính)</div>
+        </div>
+      </div>
+      <div class="sw-item">
+        <div class="sw-line"><div class="sw-dot"></div><div class="sw-connector"></div></div>
+        <div class="sw-content">
+          <div class="sw-phase">Phase 4 (D151-D365)</div>
+          <div class="sw-cost">+ Full-day Guarantee + Voucher xăng + <span style="color:var(--yellow)">BH Silver/Gold — MẤT = gia đình mất BH</span></div>
+        </div>
+      </div>
+      <div class="sw-item">
+        <div class="sw-line"><div class="sw-dot"></div></div>
+        <div class="sw-content">
+          <div class="sw-phase">Phase 5 (D365+)</div>
+          <div class="sw-cost">+ Identity ("Tôi là tài xế Ahamove") + Community role + Mentor status + Area Captain</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card-grid cols-2" style="margin-top:24px">
+      <div class="card">
+        <div style="font-size:12px;font-weight:700;color:var(--text-muted);margin-bottom:10px">GRAB / BE</div>
+        <div style="font-size:13px;color:var(--text-sec)">Switching cost chủ yếu là <span style="color:var(--red)">tiền (promo, incentive)</span> → tài xế chạy theo nền tảng nào thưởng hơn</div>
+      </div>
+      <div class="card" style="border-color:var(--orange-glow)">
+        <div style="font-size:12px;font-weight:700;color:var(--orange);margin-bottom:10px">AHAMOVE (ĐỀ XUẤT)</div>
+        <div style="font-size:13px;color:var(--text-sec)">Switching cost = <span class="highlight">tier + BH + community + identity</span> → tài xế mất nhiều hơn tiền nếu rời đi</div>
+      </div>
+    </div>
+    <p style="margin-top:16px;color:var(--text-muted);font-size:13px">Đây chính là định nghĩa của <strong style="color:var(--orange)">Driver Moat</strong> — chiến lược #2 trong 2026 Strategy.</p>
+  </div>
+
+  <hr class="divider">
+
+  <!-- RANKING CHANGES -->
+  <div class="section">
+    <div class="section-label">Phần 6 — Đề Xuất Thay Đổi</div>
+    <h2>Thay Đổi Ranking Params — 5 Items</h2>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Thay đổi</th><th>Hiện tại</th><th>Đề xuất</th><th>Owner</th><th>Effort</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>1</td>
+            <td><strong>New Driver flag</strong></td>
+            <td>Unranked = 1 nhóm</td>
+            <td>Tách "New Unranked" (&lt; D60) vs "Performance Unranked"</td>
+            <td>Product</td>
+            <td><span class="tag global">Low</span></td>
+          </tr>
+          <tr>
+            <td>2</td>
+            <td><strong>New Driver Guarantee 14 ngày</strong></td>
+            <td>Không</td>
+            <td>≥ 3 đơn/ngày → đảm bảo tối thiểu (phasing D1-D7 cao, D8-D14 -20%)</td>
+            <td>S&P + Finance</td>
+            <td><span class="tag aha">Medium</span></td>
+          </tr>
+          <tr>
+            <td>3</td>
+            <td><strong>BH mở rộng R2</strong></td>
+            <td>Chỉ R1, trả bằng pts</td>
+            <td>Bronze (R2 mới, free) → Silver (R2 stable, free) → Gold (R1, free, gia đình)</td>
+            <td>DM + HR + BH Partner</td>
+            <td><span class="tag gap">High</span></td>
+          </tr>
+          <tr>
+            <td>4</td>
+            <td><strong>Sub-milestone R3→R2</strong></td>
+            <td>Ngưỡng 70 và 210</td>
+            <td>Thêm 100 stp (R3 Solid) và 150 stp (R3 Plus) làm recognition milestones</td>
+            <td>Product + DM</td>
+            <td><span class="tag global">Low</span></td>
+          </tr>
+          <tr>
+            <td>5</td>
+            <td><strong>Ca Full-day thử cho R3 Plus</strong></td>
+            <td>Full-day chỉ R1+R2</td>
+            <td>R3 đạt 150 stp → 1 ca Full-day/tuần, không guarantee</td>
+            <td>Ops + Product</td>
+            <td><span class="tag aha">Medium</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Giữ Nguyên</h3>
+    <div class="card-grid cols-2" style="margin-top:12px">
+      <div style="display:flex;gap:8px;font-size:13px"><span style="color:var(--green)">✓</span><span style="color:var(--text-sec)">KPI thresholds (DQS, DCR, Productivity) — Align global benchmark</span></div>
+      <div style="display:flex;gap:8px;font-size:13px"><span style="color:var(--green)">✓</span><span style="color:var(--text-sec)">Fleet ratio 15/35/35/15 — Kim tự tháp hợp lý</span></div>
+      <div style="display:flex;gap:8px;font-size:13px"><span style="color:var(--green)">✓</span><span style="color:var(--text-sec)">Layer cascade 80% fill — Dispatch thông minh</span></div>
+      <div style="display:flex;gap:8px;font-size:13px"><span style="color:var(--green)">✓</span><span style="color:var(--text-sec)">AhaPoints formula (GSV÷5000 × multiplier + bonus)</span></div>
+      <div style="display:flex;gap:8px;font-size:13px"><span style="color:var(--green)">✓</span><span style="color:var(--text-sec)">Ca 4h + Full-day structure — Phù hợp thực tế</span></div>
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <!-- ROADMAP -->
+  <div class="section" id="roadmap">
+    <div class="section-label">Phần 7 — Lộ Trình Triển Khai</div>
+    <h2>Implementation Roadmap 2026</h2>
+
+    <div class="roadmap">
+      <div class="roadmap-phase a">
+        <div class="roadmap-label">Giai đoạn A — Quick Wins</div>
+        <div class="roadmap-period">T7/2026</div>
+        <ul class="roadmap-items">
+          <li>New Driver flag (Product)</li>
+          <li>Newbie Priority Dispatch</li>
+          <li>Instant Payout miễn phí 30 ngày</li>
+          <li>Buddy System pilot SGN</li>
+          <li>Sub-milestone badges (100/150 stp)</li>
+        </ul>
+        <div class="roadmap-owner">Owner: Product + DM Ops</div>
+      </div>
+      <div class="roadmap-phase b">
+        <div class="roadmap-label">Giai đoạn B — Foundation</div>
+        <div class="roadmap-period">T7-T8/2026</div>
+        <ul class="roadmap-items">
+          <li>New Driver Guarantee 14 ngày</li>
+          <li>Weekly Quest System</li>
+          <li>Progressive Service Unlock</li>
+          <li>EPH Dashboard + Streak System</li>
+          <li>Community cohort groups</li>
+        </ul>
+        <div class="roadmap-owner">Owner: Product + S&P + Finance</div>
+      </div>
+      <div class="roadmap-phase c">
+        <div class="roadmap-label">Giai đoạn C — Insurance Pilot</div>
+        <div class="roadmap-period">T8-T9/2026</div>
+        <ul class="roadmap-items">
+          <li>BH Bronze (R2) pilot SGN</li>
+          <li>Ca Full-day thử cho R3 Plus</li>
+          <li>Grace Period notifications</li>
+          <li>Churn alert system theo phase</li>
+        </ul>
+        <div class="roadmap-owner">Owner: DM + HR + BH Partner</div>
+      </div>
+      <div class="roadmap-phase d">
+        <div class="roadmap-label">Giai đoạn D — Scale</div>
+        <div class="roadmap-period">T10-T12/2026</div>
+        <ul class="roadmap-items">
+          <li>BH Silver (R2 stable) + Gold (R1) rollout</li>
+          <li>Ambassador & Mentor Program</li>
+          <li>Performance Optimization Tools</li>
+          <li>Churn Prediction ML model</li>
+        </ul>
+        <div class="roadmap-owner">Owner: DM + Product + BI + DS</div>
+      </div>
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <!-- REFERENCES -->
+  <div class="section">
+    <div class="section-label">Tài Liệu Tham Khảo</div>
+    <h2>Nguồn Nghiên Cứu</h2>
+    <h3>15 Nền Tảng Phân Tích</h3>
+    <ul class="ref-list">
+      <li>Meituan — Scoring system thay penalty (2024-2025), 7M riders, Silver/Gold tier</li>
+      <li>Uber Pro — Blue/Gold/Platinum/Diamond, +5% fare, tuition, Costco</li>
+      <li>DoorDash — Dasher Rewards, Overall Rating composite (0-100), 50-trip onboarding</li>
+      <li>Swiggy StepUp — Tiered insurance Bronze/Silver/Gold, churn 60-70% → 10-15%</li>
+      <li>Grab — GrabBenefits 2.0, 14-day Guarantee, Diamond/Sapphire/Ruby/Emerald</li>
+      <li>Gojek — GoalBetter (SG) Classic/Premium/Pro/Elite, GoPartner (ID), fuel rebate 37%</li>
+      <li>Deliveroo — BH tai nạn miễn phí tất cả riders, pay floor £12.30+/h</li>
+      <li>Rappi — RappiPay wallet + credit card + savings + micro-lending</li>
+      <li>iFood — Support Points (trạm nghỉ), 760K riders, 45K e-bikes 2027</li>
+    </ul>
+
+    <h3 style="margin-top:24px">Nghiên Cứu Hàn Lâm</h3>
+    <ul class="ref-list">
+      <li>Zwettler et al. (2024) — Career Learning Cycle of Gig Workers, Journal of Career Assessment, SAGE</li>
+      <li>Selcuk & Gokpinar (2025) — Incentivizing Flexible Workers, M&SOM, SAGE</li>
+      <li>Allon et al. (2019) — Behavioral and Economic Drivers, Wharton/Mack Institute</li>
+      <li>Lally et al. (2010) — How are habits formed, UCL (66-day average)</li>
+      <li>Deci & Ryan — Self-Determination Theory (Autonomy, Competence, Relatedness)</li>
+      <li>Fogg — Tiny Habits (Motivation × Ability × Prompt)</li>
+      <li>Kahneman — Loss Aversion (mất gây đau 2x)</li>
+      <li>Erikson — Generativity in adult development</li>
+    </ul>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="footer">
+    <div style="color:var(--orange);font-weight:700;font-size:14px;margin-bottom:8px">Driver Management Team · Ahamove</div>
+    <div>Driver Journey v4.0 — 5 Phase × 25 Milestones · 02/06/2026</div>
+    <div style="margin-top:8px">Cross-reference: <code style="background:rgba(255,255,255,0.05);padding:2px 8px;border-radius:4px">2026-05-driver-ranking-params.html</code> · <code style="background:rgba(255,255,255,0.05);padding:2px 8px;border-radius:4px">2026-06-global-driver-lifecycle-benchmark.md</code></div>
+  </div>
+
+</div>
+
+</body>
+</html>

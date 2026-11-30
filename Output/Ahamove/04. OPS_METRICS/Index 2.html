@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tag Request Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style><?!= include('Stylesheet'); ?></style>
+</head>
+<body>
+
+  <div id="toast-wrap"></div>
+
+  <div class="app-container">
+
+    
+
+    <header>
+      <div class="brand-title">
+        <div class="brand-icon">🏷️</div>
+        <div class="brand-text">
+          <h1 id="app-title">Tag Request Portal</h1>
+          <p><span id="app-subtitle">Spreadsheet Target:</span> <a id="sheet-link" href="https://docs.google.com/spreadsheets/d/1tsoIAEisTLiIkeqCJ7NMwrpNRhlXRbYrWpN3mb6xrE4/edit?gid=407438001#gid=407438001" target="_blank">Google Sheet Target</a></p>
+        </div>
+      </div>
+      <div class="user-chip">
+        <span class="role-pill role-REQUESTER" id="user-role-pill">Đang tải...</span>
+      </div>
+    </header>
+
+    <div class="stepper-wrap">
+      <div class="stepper-title">🧭 Luồng Phê Duyệt Đa Tầng (Multi-Gate Approval)</div>
+      <div class="stepper">
+        <div class="step step-1"><div class="step-node"><div class="step-circle">1</div><div class="step-label"><b>Requester</b><span>Team tạo request</span></div></div></div>
+        <span class="step-arrow">→</span>
+        <div class="step step-2"><div class="step-node"><div class="step-circle">2</div><div class="step-label"><b>Lead / Head</b><span>Duyệt cấp team</span></div></div></div>
+        <span class="step-arrow">→</span>
+        <div class="step step-3"><div class="step-node"><div class="step-circle">3</div><div class="step-label"><b>DM Review</b><span>Thẩm định tag mới</span></div></div></div>
+        <span class="step-arrow">→</span>
+        <div class="step step-4"><div class="step-node"><div class="step-circle">4</div><div class="step-label"><b>QM Add Tag</b><span>Tạo / gắn tag TX</span></div></div></div>
+      </div>
+      <div class="step-branch">⚡ Add tag có sẵn: Lead duyệt xong → bỏ qua DM → thẳng QM (rút gọn 1 gate)</div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card"><div class="kpi-title">Tổng Yêu Cầu</div><div class="kpi-value" id="kpi-total">0</div><div class="kpi-sub">Ghi nhận trên hệ thống</div></div>
+      <div class="kpi-card pending-lead"><div class="kpi-title">Chờ Lead Duyệt</div><div class="kpi-value" id="kpi-pending-lead">0</div><div class="kpi-sub">SLA: ≤ <span id="sla-lead">4</span>h</div></div>
+      <div class="kpi-card pending-dm"><div class="kpi-title">Chờ DM Review</div><div class="kpi-value" id="kpi-pending-dm">0</div><div class="kpi-sub">SLA: ≤ <span id="sla-dm">8</span>h</div></div>
+      <div class="kpi-card pending-qm"><div class="kpi-title">Chờ QM Add Tags</div><div class="kpi-value" id="kpi-pending-qm">0</div><div class="kpi-sub">SLA: ≤ <span id="sla-qm">24</span>h</div></div>
+      <div class="kpi-card done"><div class="kpi-title">Hoàn Thành (Done)</div><div class="kpi-value" id="kpi-done">0</div><div class="kpi-sub">Đã add tag thành công</div></div>
+    </div>
+
+    <div class="tabs-nav">
+      <button class="tab-btn active" data-tab="tab-request" id="tab-btn-request" onclick="switchTab('tab-request')">📝 Tạo Request</button>
+      <button class="tab-btn" data-tab="tab-master" id="tab-btn-master" onclick="switchTab('tab-master')"><span id="tab-btn-master-label">📊 Master Request Tracker</span> <span class="badge-count" id="badge-open-count">0</span></button>
+    </div>
+
+    <!-- TAB 1: REQUEST -->
+    <div id="tab-request" class="tab-panel active">
+      <div class="panel-card">
+        <div class="card-header"><h2 id="form-title">📝 Biểu Mẫu Tạo Yêu Cầu Tag Tài Xế Cho Phía DM</h2></div>
+        <form id="tag-request-form" onsubmit="handleFormSubmit(event)">
+          <div style="margin-bottom: 20px;">
+            <label style="font-size: 14px; font-weight: 700; color: #F8FAFC; margin-bottom: 10px; display: block;">Select Request Type *</label>
+            <div class="category-toggle-grid">
+              <div class="category-option active" id="btn-cat-create" onclick="selectRequestCategory('Tạo tag mới')">
+                <div class="opt-icon">🏷️</div>
+                <div class="opt-text"><div class="opt-title">CREATE NEW TAGS</div><div class="opt-desc">New tag → Lead approval → DM Review → QM (all 3 gates)</div></div>
+                <div class="opt-check" id="check-cat-create">✓ Selected</div>
+              </div>
+              <div class="category-option" id="btn-cat-add" onclick="selectRequestCategory('Add tag')">
+                <div class="opt-icon">⚡</div>
+                <div class="opt-text"><div class="opt-title">ADD TAGS</div><div class="opt-desc">Existing tag → Lead approval → skip DM → straight to QM</div></div>
+                <div class="opt-check" id="check-cat-add" style="display:none;">✓ Selected</div>
+              </div>
+            </div>
+            <input type="hidden" id="req-category" value="Tạo tag mới">
+          </div>
+
+          <div class="workflow-notice full-width" id="workflow-notice-bar">
+            <span>👔 <strong>Luồng Tạo Tag Mới:</strong> Gửi xong request về <strong>Master</strong> ở trạng thái Chờ Lead duyệt → DM Review → QM.</span>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Requesting Team *</label>
+              <select id="req-team" required>
+                <option value="">-- Select Team --</option>
+                <!-- Options được đổ tự động từ DEMO_CONFIG.TEAM_LIST (xem đầu script) -->
+              </select>
+            </div>
+            <div class="form-group"><label>Requester Full Name *</label><input type="text" id="req-name" placeholder="e.g. Nguyen Van A" required></div>
+            <div class="form-group">
+              <label>Tag Type *</label>
+              <select id="req-type" required>
+                <!-- Options được đổ tự động từ DEMO_CONFIG.TAG_TYPES (xem đầu script) -->
+              </select>
+            </div>
+            <div class="form-group"><label id="lbl-tag-name">Suggested Tag Name / Objective *</label><input type="text" id="req-tag-name" placeholder="e.g. TAG_HUB_SOC_NIGHT_OFFLOAD" required></div>
+            <div class="form-group" id="group-driver-source-type" style="display:none;">
+              <label style="color:#FBBF24;">Driver List Source Method *</label>
+              <select id="req-driver-source-type" onchange="updateDriverSourcePlaceholder()">
+                <option value="Link GoogleSheet">Google Sheet Link</option>
+                <option value="Card Metabase">Metabase Card URL</option>
+              </select>
+            </div>
+            <div class="form-group full-width" id="group-driver-source-url" style="display:none;">
+              <label style="color:#FBBF24;" id="lbl-driver-source-url">Driver List URL (Google Sheet / Metabase) *</label>
+              <input type="text" id="req-driver-source-val" placeholder="https://docs.google.com/spreadsheets/d/...">
+            </div>
+            <div class="form-group">
+              <label>Application Start Date *</label>
+              <input type="date" id="req-apply-from" required>
+            </div>
+            <div class="form-group">
+              <label style="color:#FBBF24;">Deadline *</label>
+              <input type="date" id="req-deadline" required>
+            </div>
+            <div class="form-group full-width"><label>Business Rationale & Driver Selection Criteria *</label><textarea id="req-reason" rows="3" placeholder="State business objective, expected ROI, driver selection criteria..." required></textarea></div>
+          </div>
+          <div style="margin-top: 20px; display:flex; justify-content:flex-end; gap:12px;">
+            <button type="submit" class="btn" id="submit-btn">🚀 Gửi Đề Xuất Tới Lead Duyệt</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- TAB 2: MASTER (hàng đợi thống nhất + approve inline) -->
+    <div id="tab-master" class="tab-panel">
+      <div class="panel-card">
+        <div class="card-header">
+          <h2>📊 Master Request Tracker <span class="muted-note" style="font-weight:400;">— duyệt ngay trên dòng theo lượt của bạn</span></h2>
+          <div class="filter-chips" id="filter-chips">
+            <span class="chip active" data-filter="ALL" onclick="setFilter('ALL')">Tất cả</span>
+            <span class="chip" data-filter="MINE" onclick="setFilter('MINE')">⚡ Cần tôi xử lý</span>
+            <span class="chip" data-filter="PENDING_TEAM_LEAD" onclick="setFilter('PENDING_TEAM_LEAD')">Chờ Lead</span>
+            <span class="chip" data-filter="PENDING_DM" onclick="setFilter('PENDING_DM')">Chờ DM</span>
+            <span class="chip" data-filter="PENDING_QM" onclick="setFilter('PENDING_QM')">Chờ QM</span>
+            <span class="chip" data-filter="DONE" onclick="setFilter('DONE')">Done</span>
+            <span class="chip" data-filter="REJECTED" onclick="setFilter('REJECTED')">Rejected</span>
+          </div>
+        </div>
+        <!-- ===== Flow diagram (state machine, highlight theo request đang chọn) ===== -->
+        <div class="flow-wrap">
+          <div class="flow-head">
+            <h3>🔀 Sơ Đồ Luồng Duyệt</h3>
+            <div class="flow-sel" id="flow-sel">Bấm 1 dòng bên dưới để xem request đang ở bước nào · <strong id="flow-sel-id">—</strong></div>
+          </div>
+          <div id="flow-svg-host"></div>
+          <div class="flow-legend">
+            <span><i style="background:#059669"></i> Đã qua</span>
+            <span><i style="background:#D97706"></i> Đang chờ</span>
+            <span><i style="background:rgba(100,116,139,.5)"></i> Chưa tới</span>
+            <span><i style="background:#4F46E5"></i> Bỏ qua (Add tag)</span>
+            <span><i style="background:#E11D48"></i> Từ chối</span>
+          </div>
+        </div>
+        <div class="table-responsive"><table>
+          <thead><tr>
+            <th style="min-width:110px;">Mã Request</th><th style="min-width:96px;">Hình Thức</th><th style="min-width:120px;">Team / Người Tạo</th><th style="min-width:120px;">Tag</th>
+            <th style="min-width:500px;">Tiến Trình · Hành Động</th><th style="width:190px;">Chi Tiết</th>
+          </tr></thead>
+          <tbody id="master-tbody"></tbody>
+        </table></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- MODAL: DM APPROVE (nhập tag code chuẩn) -->
+  <div class="modal-overlay" id="dm-modal">
+    <div class="modal-card">
+      <div class="modal-header"><h3>🛡️ DM Duyệt & Gán Mã Tag: <span id="modal-req-id"></span></h3><button class="btn btn-secondary" onclick="closeModal('dm-modal')">✖</button></div>
+      <div class="form-grid">
+        <div class="form-group full-width"><label>Chi Tiết Request</label><div id="modal-details" style="font-size:13px; background:rgba(0,0,0,0.3); padding:12px; border-radius:6px; color:#CBD5E1;"></div></div>
+        <div class="form-group full-width"><label>Gán Mã Tag Chuẩn (taxonomy QM sẽ dùng) *</label><input type="text" id="modal-dm-tag-code" placeholder="VD: DM_TAG_HUB_LH_VIP_V1"></div>
+        <div class="form-group full-width"><label>Ghi Chú Thẩm Định (tùy chọn)</label><textarea id="modal-dm-note" rows="2" placeholder="Căn cứ phê duyệt..."></textarea></div>
+      </div>
+      <div style="margin-top: 18px; display:flex; justify-content:flex-end; gap:10px;"><button class="btn btn-secondary" onclick="closeModal('dm-modal')">Hủy</button><button class="btn btn-success" onclick="submitDMApprove()">✓ Duyệt & Chuyển QM</button></div>
+    </div>
+  </div>
+
+  <!-- MODAL: REJECT (dùng chung Lead & DM) -->
+  <div class="modal-overlay" id="reject-modal">
+    <div class="modal-card">
+      <div class="modal-header"><h3>✕ Từ Chối Request: <span id="reject-req-id"></span></h3><button class="btn btn-secondary" onclick="closeModal('reject-modal')">✖</button></div>
+      <div class="form-grid">
+        <div class="form-group full-width"><label>Lý Do Từ Chối * <span class="muted-note">(requester sẽ thấy để sửa & gửi lại)</span></label><textarea id="reject-note" rows="3" placeholder="Nêu rõ lý do..."></textarea></div>
+      </div>
+      <div style="margin-top: 18px; display:flex; justify-content:flex-end; gap:10px;"><button class="btn btn-secondary" onclick="closeModal('reject-modal')">Hủy</button><button class="btn btn-danger" onclick="submitReject()">✕ Xác Nhận Từ Chối</button></div>
+    </div>
+  </div>
+
+  <!-- ===== Timeline / Audit Log modal (ảnh #5) ===== -->
+  <div class="modal-overlay" id="timeline-modal">
+    <div class="modal-card" style="max-width:560px;">
+      <div class="modal-header"><h3>📜 Tiến Trình & Nhật Ký: <span id="tl-req-id"></span></h3><button class="btn btn-secondary" onclick="closeModal('timeline-modal')">✖</button></div>
+      <div class="tl-head" id="tl-head"></div>
+      <div class="timeline" id="tl-body"></div>
+    </div>
+  </div>
+
+  <script><?!= include('JavaScript'); ?></script>
+</body>
+</html>

@@ -1,0 +1,2923 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Driver Journey Framework — Ahamove 2026</title>
+  <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700;800;900&display=swap"
+    rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box
+    }
+
+    :root {
+      --blue: #0E4174;
+      --blue-dark: #0A2F57;
+      --blue-light: #EBF2FF;
+      --blue-mid: #1a5fa8;
+      --orange: #FF7F32;
+      --orange-light: #FFF0E6;
+      --orange-dark: #D96A20;
+      --green: #10B981;
+      --green-light: #D1FAE5;
+      --green-dark: #059669;
+      --red: #EF4444;
+      --red-light: #FEE2E2;
+      --red-dark: #DC2626;
+      --yellow: #F59E0B;
+      --yellow-light: #FEF3C7;
+      --yellow-dark: #D97706;
+      --purple: #8B5CF6;
+      --purple-light: #EDE9FE;
+      --gray-50: #F9FAFB;
+      --gray-100: #F3F4F6;
+      --gray-200: #E5E7EB;
+      --gray-300: #D1D5DB;
+      --gray-400: #9CA3AF;
+      --gray-600: #4B5563;
+      --gray-800: #1F2937;
+      --text: #1F2937;
+      --text-muted: #6B7280;
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, .08), 0 1px 2px rgba(0, 0, 0, .06);
+      --shadow: 0 4px 16px rgba(0, 0, 0, .08), 0 2px 6px rgba(0, 0, 0, .05);
+      --shadow-md: 0 8px 24px rgba(0, 0, 0, .10), 0 4px 8px rgba(0, 0, 0, .06);
+      --shadow-blue: 0 8px 24px rgba(14, 65, 116, .18);
+    }
+
+    html {
+      font-size: 15px;
+      -webkit-font-smoothing: antialiased;
+      scroll-behavior: smooth
+    }
+
+    body {
+      font-family: 'Lexend', sans-serif;
+      color: var(--text);
+      background: var(--gray-50);
+      line-height: 1.6;
+      overflow-x: hidden
+    }
+
+    /* ── Sticky Nav ── */
+    .sticky-nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      background: rgba(255, 255, 255, .92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--gray-200);
+      padding: 0 24px;
+      height: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: var(--shadow-sm);
+      transition: all .3s
+    }
+
+    .sticky-nav .nav-brand {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--blue);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      letter-spacing: .3px
+    }
+
+    .sticky-nav .nav-brand span {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--orange);
+      flex-shrink: 0
+    }
+
+    .sticky-nav .nav-links {
+      display: flex;
+      gap: 4px
+    }
+
+    .sticky-nav .nav-link {
+      padding: 5px 11px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--gray-600);
+      text-decoration: none;
+      transition: all .2s;
+      white-space: nowrap
+    }
+
+    .sticky-nav .nav-link:hover {
+      background: var(--blue-light);
+      color: var(--blue)
+    }
+
+    /* ── Layout ── */
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0 24px
+    }
+
+    section {
+      padding: 56px 0
+    }
+
+    section+section {
+      border-top: 1px solid var(--gray-200)
+    }
+
+    body {
+      padding-top: 52px
+    }
+
+    /* ── Header ── */
+    .report-header {
+      background: linear-gradient(135deg, var(--blue-dark) 0%, var(--blue) 55%, var(--blue-mid) 100%);
+      color: #fff;
+      padding: 56px 0 48px;
+      position: relative;
+      overflow: hidden
+    }
+
+    .report-header::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+      pointer-events: none
+    }
+
+    .report-header .meta {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      opacity: .6;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px
+    }
+
+    .report-header .meta::before {
+      content: '';
+      width: 24px;
+      height: 2px;
+      background: var(--orange);
+      border-radius: 2px
+    }
+
+    .report-header h1 {
+      font-size: 40px;
+      font-weight: 900;
+      line-height: 1.15;
+      letter-spacing: -1.5px;
+      margin-bottom: 12px
+    }
+
+    .report-header h1 em {
+      font-style: normal;
+      color: rgba(255, 200, 100, .9)
+    }
+
+    .report-header .subtitle {
+      font-size: 15px;
+      opacity: .75;
+      font-weight: 400;
+      margin-bottom: 32px;
+      max-width: 580px;
+      line-height: 1.6
+    }
+
+    .header-chips {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 32px
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .3px
+    }
+
+    .chip-orange {
+      background: rgba(255, 127, 50, .25);
+      color: #FFB080;
+      border: 1px solid rgba(255, 127, 50, .3)
+    }
+
+    .chip-white {
+      background: rgba(255, 255, 255, .12);
+      color: rgba(255, 255, 255, .9);
+      border: 1px solid rgba(255, 255, 255, .2)
+    }
+
+    .header-stats {
+      display: flex;
+      gap: 32px;
+      padding-top: 24px;
+      border-top: 1px solid rgba(255, 255, 255, .15)
+    }
+
+    .hstat {
+      text-align: left
+    }
+
+    .hstat-num {
+      font-size: 28px;
+      font-weight: 900;
+      color: #fff;
+      letter-spacing: -1px;
+      line-height: 1
+    }
+
+    .hstat-lbl {
+      font-size: 11px;
+      color: rgba(255, 255, 255, .55);
+      font-weight: 500;
+      margin-top: 2px;
+      letter-spacing: .3px
+    }
+
+    /* ── SCR Box ── */
+    .scr-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 16px;
+      margin-top: 28px
+    }
+
+    .scr-card {
+      border-radius: 20px;
+      padding: 26px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: var(--shadow-sm)
+    }
+
+    .scr-card::before {
+      content: '';
+      position: absolute;
+      top: -20px;
+      right: -20px;
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      opacity: .08
+    }
+
+    .scr-s::before {
+      background: var(--blue)
+    }
+
+    .scr-c::before {
+      background: var(--red)
+    }
+
+    .scr-r::before {
+      background: var(--green)
+    }
+
+    .scr-card .label {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px
+    }
+
+    .scr-card .label::before {
+      content: '';
+      width: 16px;
+      height: 2px;
+      border-radius: 2px
+    }
+
+    .scr-s .label::before {
+      background: var(--blue)
+    }
+
+    .scr-c .label::before {
+      background: var(--red)
+    }
+
+    .scr-r .label::before {
+      background: var(--green)
+    }
+
+    .scr-card h4 {
+      font-size: 14.5px;
+      font-weight: 800;
+      line-height: 1.45;
+      margin-bottom: 10px
+    }
+
+    .scr-card p {
+      font-size: 13px;
+      line-height: 1.65;
+      opacity: .85
+    }
+
+    .scr-s {
+      background: var(--blue-light);
+      border: 1.5px solid #C7DCFF
+    }
+
+    .scr-s .label {
+      color: var(--blue)
+    }
+
+    .scr-s h4,
+    .scr-s p {
+      color: var(--blue-dark)
+    }
+
+    .scr-c {
+      background: var(--red-light);
+      border: 1.5px solid #FECACA
+    }
+
+    .scr-c .label {
+      color: var(--red)
+    }
+
+    .scr-c h4,
+    .scr-c p {
+      color: #7F1D1D
+    }
+
+    .scr-r {
+      background: var(--green-light);
+      border: 1.5px solid #A7F3D0
+    }
+
+    .scr-r .label {
+      color: #065F46
+    }
+
+    .scr-r h4,
+    .scr-r p {
+      color: #064E3B
+    }
+
+    /* ── Section titles ── */
+    .section-eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      color: var(--orange)
+    }
+
+    .eyebrow-line {
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, var(--orange), transparent);
+      max-width: 60px
+    }
+
+    .section-title {
+      font-size: 27px;
+      font-weight: 900;
+      color: var(--blue);
+      letter-spacing: -0.8px;
+      margin-bottom: 8px;
+      line-height: 1.2
+    }
+
+    .section-sub {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      margin-bottom: 36px;
+      font-weight: 400
+    }
+
+    /* ── Research pillars ── */
+    .pillars {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px
+    }
+
+    .pillar {
+      background: #fff;
+      border-radius: 20px;
+      padding: 24px;
+      border: 1.5px solid var(--gray-200);
+      box-shadow: var(--shadow-sm);
+      transition: transform .2s, box-shadow .2s
+    }
+
+    .pillar:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow)
+    }
+
+    .pillar-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-sm)
+    }
+
+    .pillar h4 {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--blue);
+      margin-bottom: 12px;
+      letter-spacing: -.2px
+    }
+
+    .pillar ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px
+    }
+
+    .pillar ul li {
+      font-size: 12.5px;
+      color: var(--gray-600);
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      line-height: 1.5
+    }
+
+    .pillar ul li::before {
+      content: "→";
+      color: var(--orange);
+      font-weight: 800;
+      flex-shrink: 0;
+      margin-top: 1px
+    }
+
+    /* ── Journey timeline ── */
+    .journey-wrap {
+      background: #fff;
+      border-radius: 28px;
+      border: 1.5px solid var(--gray-200);
+      padding: 32px;
+      overflow: hidden;
+      box-shadow: var(--shadow)
+    }
+
+    .journey-phases {
+      display: flex;
+      gap: 3px;
+      position: relative;
+      margin-bottom: 36px
+    }
+
+    .phase-bar {
+      flex: 1;
+      position: relative;
+      cursor: default;
+      border-radius: 0
+    }
+
+    .phase-bar:first-child .phase-inner {
+      border-radius: 16px 0 0 16px
+    }
+
+    .phase-bar:last-child .phase-inner {
+      border-radius: 0 16px 16px 0
+    }
+
+    .phase-inner {
+      padding: 16px 14px 14px;
+      height: 100%;
+      position: relative
+    }
+
+    .phase-icon {
+      font-size: 20px;
+      margin-bottom: 6px;
+      display: block
+    }
+
+    .phase-tag {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      opacity: .7;
+      margin-bottom: 3px
+    }
+
+    .phase-range {
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: -.3px;
+      margin-bottom: 3px
+    }
+
+    .phase-name {
+      font-size: 11px;
+      font-weight: 700;
+      margin-bottom: 7px
+    }
+
+    .phase-group {
+      font-size: 10px;
+      font-weight: 700;
+      opacity: .75;
+      padding: 2px 9px;
+      border-radius: 99px;
+      display: inline-block;
+      background: rgba(255, 255, 255, .4);
+      letter-spacing: .2px
+    }
+
+    .ph0 {
+      background: #F1F5F9
+    }
+
+    .ph0 * {
+      color: #475569
+    }
+
+    .ph1 {
+      background: linear-gradient(145deg, #FEE2E2, #FEF0F0)
+    }
+
+    .ph1 .phase-range {
+      color: #991B1B
+    }
+
+    .ph1 .phase-name {
+      color: #DC2626
+    }
+
+    .ph1 .phase-tag {
+      color: #B91C1C
+    }
+
+    .ph2 {
+      background: linear-gradient(145deg, #FFF0E6, #FFF7F0)
+    }
+
+    .ph2 .phase-range {
+      color: #9A3412
+    }
+
+    .ph2 .phase-name {
+      color: #EA580C
+    }
+
+    .ph2 .phase-tag {
+      color: #C2410C
+    }
+
+    .ph3 {
+      background: linear-gradient(145deg, #FEF3C7, #FFFBEB)
+    }
+
+    .ph3 .phase-range {
+      color: #92400E
+    }
+
+    .ph3 .phase-name {
+      color: #D97706
+    }
+
+    .ph3 .phase-tag {
+      color: #B45309
+    }
+
+    .ph4 {
+      background: linear-gradient(145deg, #D1FAE5, #ECFDF5)
+    }
+
+    .ph4 .phase-range {
+      color: #065F46
+    }
+
+    .ph4 .phase-name {
+      color: #10B981
+    }
+
+    .ph4 .phase-tag {
+      color: #047857
+    }
+
+    .ph5 {
+      background: linear-gradient(145deg, #EBF2FF, #F0F7FF)
+    }
+
+    .ph5 .phase-range {
+      color: #1E3A8A
+    }
+
+    .ph5 .phase-name {
+      color: #2563EB
+    }
+
+    .ph5 .phase-tag {
+      color: #1D4ED8
+    }
+
+    /* ── Milestone timeline ── */
+    .milestone-track {
+      position: relative;
+      padding: 24px 0 12px
+    }
+
+    .milestone-line {
+      position: absolute;
+      top: 37px;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, #EF4444 0%, #F59E0B 40%, #10B981 70%, #0E4174 100%);
+      border-radius: 2px
+    }
+
+    .milestones {
+      display: flex;
+      justify-content: space-between;
+      position: relative
+    }
+
+    .ms {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: default
+    }
+
+    .ms-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 3px solid #fff;
+      box-shadow: 0 0 0 2px currentColor, var(--shadow-sm);
+      margin-bottom: 8px;
+      position: relative;
+      z-index: 1;
+      flex-shrink: 0;
+      transition: transform .2s
+    }
+
+    .ms:hover .ms-dot {
+      transform: scale(1.3)
+    }
+
+    .ms-day {
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: -.3px;
+      margin-bottom: 2px
+    }
+
+    .ms-label {
+      font-size: 9px;
+      font-weight: 500;
+      color: var(--text-muted);
+      text-align: center;
+      max-width: 50px;
+      line-height: 1.3
+    }
+
+    .ms-crit .ms-dot {
+      width: 18px;
+      height: 18px;
+      border-width: 3px
+    }
+
+    .ms-crit .ms-day {
+      font-size: 13px
+    }
+
+    .ms-d1 {
+      color: var(--red)
+    }
+
+    .ms-d3 {
+      color: var(--orange)
+    }
+
+    .ms-d7 {
+      color: var(--red)
+    }
+
+    .ms-d14 {
+      color: var(--orange)
+    }
+
+    .ms-d21 {
+      color: var(--yellow)
+    }
+
+    .ms-d30 {
+      color: var(--orange)
+    }
+
+    .ms-d45 {
+      color: var(--yellow)
+    }
+
+    .ms-d60 {
+      color: var(--blue)
+    }
+
+    .ms-d90 {
+      color: var(--green)
+    }
+
+    .ms-d120 {
+      color: var(--green)
+    }
+
+    .ms-d180 {
+      color: var(--blue)
+    }
+
+    .ms-d365 {
+      color: var(--blue-dark)
+    }
+
+    /* ── Phase detail cards ── */
+    .phase-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+      padding: 6px;
+      background: var(--gray-100);
+      border-radius: 16px;
+      width: fit-content
+    }
+
+    .tab-btn {
+      padding: 8px 18px;
+      border-radius: 11px;
+      font-size: 12px;
+      font-weight: 700;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      transition: all .2s;
+      color: var(--text-muted);
+      font-family: 'Lexend', sans-serif;
+      white-space: nowrap
+    }
+
+    .tab-btn.active {
+      background: #fff;
+      color: var(--blue);
+      box-shadow: var(--shadow-sm)
+    }
+
+    .tab-btn:hover:not(.active) {
+      background: rgba(255, 255, 255, .6);
+      color: var(--text)
+    }
+
+    .phase-panel {
+      display: none;
+      animation: fadeIn .3s ease
+    }
+
+    .phase-panel.active {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px)
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0)
+      }
+    }
+
+    .detail-card {
+      background: #fff;
+      border-radius: 20px;
+      padding: 24px;
+      border: 1.5px solid var(--gray-200);
+      box-shadow: var(--shadow-sm)
+    }
+
+    .detail-card h4 {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--blue);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      letter-spacing: -.1px
+    }
+
+    .detail-card h4 .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0
+    }
+
+    .info-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 9px
+    }
+
+    .info-row {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      font-size: 13px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--gray-100)
+    }
+
+    .info-row:last-child {
+      border-bottom: none
+    }
+
+    .info-row .lbl {
+      font-weight: 700;
+      color: var(--blue);
+      min-width: 92px;
+      flex-shrink: 0;
+      font-size: 12px
+    }
+
+    .info-row .val {
+      color: var(--gray-600)
+    }
+
+    .intervention-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0
+    }
+
+    .int-item {
+      display: flex;
+      gap: 0;
+      align-items: stretch
+    }
+
+    .int-item:not(:last-child) .int-line::after {
+      content: '';
+      display: block;
+      width: 2px;
+      background: var(--gray-200);
+      flex: 1;
+      margin: 0 auto
+    }
+
+    .int-line {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 40px;
+      flex-shrink: 0;
+      padding-top: 4px
+    }
+
+    .int-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--blue-light);
+      color: var(--blue);
+      font-size: 11px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      border: 1.5px solid #C7DCFF
+    }
+
+    .int-num.crit {
+      background: var(--red-light);
+      color: var(--red);
+      border-color: #FECACA
+    }
+
+    .int-num.warn {
+      background: var(--orange-light);
+      color: var(--orange);
+      border-color: #FED7AA
+    }
+
+    .int-content {
+      flex: 1;
+      padding: 4px 0 14px 4px
+    }
+
+    .int-day-tag {
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--blue);
+      margin-bottom: 3px;
+      letter-spacing: .3px
+    }
+
+    .int-day-tag.crit {
+      color: var(--red)
+    }
+
+    .int-text {
+      font-size: 12.5px;
+      color: var(--gray-600);
+      line-height: 1.5
+    }
+
+    .kpi-chips {
+      display: flex;
+      flex-direction: column;
+      gap: 8px
+    }
+
+    .kpi-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 12px;
+      background: var(--gray-50);
+      border-radius: 10px;
+      font-size: 12px;
+      border: 1px solid var(--gray-100)
+    }
+
+    .kpi-row .kpi-name {
+      color: var(--gray-600);
+      font-weight: 500
+    }
+
+    .kpi-row .kpi-target {
+      font-weight: 900;
+      color: var(--green);
+      font-size: 13px
+    }
+
+    /* ── Segmentation matrix ── */
+    .seg-grid {
+      display: grid;
+      grid-template-columns: 130px 1fr 1fr 1fr;
+      gap: 3px;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1.5px solid var(--gray-200);
+      box-shadow: var(--shadow-sm)
+    }
+
+    .seg-cell {
+      padding: 14px 16px;
+      font-size: 12.5px
+    }
+
+    .seg-header {
+      background: var(--blue);
+      color: #fff;
+      font-weight: 700;
+      font-size: 11px;
+      letter-spacing: .5px;
+      text-transform: uppercase
+    }
+
+    .seg-row-label {
+      background: var(--blue-light);
+      font-weight: 700;
+      color: var(--blue);
+      font-size: 12px
+    }
+
+    .seg-risk {
+      background: #FEF2F2;
+      color: #991B1B
+    }
+
+    .seg-ok {
+      background: #F0FDF4;
+      color: #166534
+    }
+
+    .seg-fast {
+      background: #EEF2FF;
+      color: #3730A3
+    }
+
+    .seg-warn {
+      background: #FFFBEB;
+      color: #92400E
+    }
+
+    .seg-churn {
+      background: #FEF2F2;
+      color: #B91C1C
+    }
+
+    .seg-casual {
+      background: #F9FAFB;
+      color: #4B5563
+    }
+
+    /* ── Intervention priority cards ── */
+    .intervention-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 24px
+    }
+
+    .int-card {
+      background: #fff;
+      border-radius: 18px;
+      padding: 20px;
+      border: 1.5px solid var(--gray-200);
+      box-shadow: var(--shadow-sm);
+      transition: transform .2s, box-shadow .2s
+    }
+
+    .int-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow)
+    }
+
+    .int-card .int-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--blue);
+      margin-bottom: 4px
+    }
+
+    .int-card .int-desc {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+      font-style: italic
+    }
+
+    .flow-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 0
+    }
+
+    .flow-step {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      position: relative
+    }
+
+    .flow-step:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      left: 13px;
+      top: 26px;
+      bottom: -6px;
+      width: 2px;
+      background: var(--gray-100)
+    }
+
+    .step-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--blue-light);
+      border: 1.5px solid #C7DCFF;
+      color: var(--blue);
+      font-size: 10px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+      position: relative;
+      z-index: 1
+    }
+
+    .step-txt {
+      flex: 1;
+      font-size: 12px;
+      color: var(--gray-600);
+      padding: 5px 0 10px;
+      line-height: 1.5
+    }
+
+    /* ── KPI dashboard ── */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 28px
+    }
+
+    .kpi-card {
+      background: #fff;
+      border-radius: 18px;
+      padding: 22px 18px;
+      border: 1.5px solid var(--gray-200);
+      text-align: center;
+      box-shadow: var(--shadow-sm);
+      position: relative;
+      overflow: hidden;
+      transition: transform .2s, box-shadow .2s
+    }
+
+    .kpi-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow)
+    }
+
+    .kpi-card::before {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 3px
+    }
+
+    .kpi-ok::before {
+      background: var(--green)
+    }
+
+    .kpi-warn::before {
+      background: var(--orange)
+    }
+
+    .kpi-crit::before {
+      background: var(--red)
+    }
+
+    .kpi-blue::before {
+      background: var(--blue)
+    }
+
+    .kpi-card .kpi-val {
+      font-size: 30px;
+      font-weight: 900;
+      letter-spacing: -1.5px;
+      line-height: 1;
+      margin-bottom: 4px
+    }
+
+    .kpi-card .kpi-lbl {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted)
+    }
+
+    .kpi-card .kpi-sub {
+      font-size: 10px;
+      color: var(--gray-400);
+      margin-top: 4px;
+      padding: 3px 8px;
+      background: var(--gray-50);
+      border-radius: 99px;
+      display: inline-block
+    }
+
+    .kpi-ok .kpi-val {
+      color: var(--green)
+    }
+
+    .kpi-warn .kpi-val {
+      color: var(--orange)
+    }
+
+    .kpi-crit .kpi-val {
+      color: var(--red)
+    }
+
+    .kpi-blue .kpi-val {
+      color: var(--blue)
+    }
+
+    .cohort-table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #fff;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1.5px solid var(--gray-200);
+      box-shadow: var(--shadow-sm)
+    }
+
+    .cohort-table th {
+      background: var(--blue);
+      color: #fff;
+      padding: 13px 16px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .5px;
+      text-align: left;
+      text-transform: uppercase
+    }
+
+    .cohort-table td {
+      padding: 12px 16px;
+      font-size: 12.5px;
+      border-bottom: 1px solid var(--gray-100)
+    }
+
+    .cohort-table tr:last-child td {
+      border-bottom: none
+    }
+
+    .cohort-table tr:hover td {
+      background: var(--gray-50);
+      transition: background .15s
+    }
+
+    .target-val {
+      font-weight: 900;
+      color: var(--green)
+    }
+
+    .alert-val {
+      font-weight: 700;
+      color: var(--red)
+    }
+
+    .metric-name {
+      font-weight: 700;
+      color: var(--blue)
+    }
+
+    /* ── Tier system ── */
+    .tier-flow {
+      display: flex;
+      gap: 8px;
+      align-items: stretch
+    }
+
+    .tier-card {
+      flex: 1;
+      border-radius: 20px;
+      padding: 20px 14px;
+      border: 2px solid transparent;
+      text-align: center;
+      position: relative;
+      transition: transform .2s, box-shadow .2s;
+      overflow: hidden
+    }
+
+    .tier-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      border-radius: 2px
+    }
+
+    .tier-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-md)
+    }
+
+    .tc0::before {
+      background: #CBD5E1
+    }
+
+    .tc1::before {
+      background: #A78BFA
+    }
+
+    .tc2::before {
+      background: #60A5FA
+    }
+
+    .tc3::before {
+      background: #FCD34D
+    }
+
+    .tc4::before {
+      background: #F87171
+    }
+
+    .tc5::before {
+      background: #FB923C
+    }
+
+    .tier-badge {
+      font-size: 32px;
+      margin-bottom: 10px;
+      display: block;
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .15))
+    }
+
+    .tier-name {
+      font-size: 12.5px;
+      font-weight: 900;
+      margin-bottom: 2px;
+      letter-spacing: -.2px
+    }
+
+    .tier-range {
+      font-size: 10px;
+      font-weight: 600;
+      opacity: .65;
+      margin-bottom: 12px
+    }
+
+    .tier-incentive {
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: -0.5px;
+      margin-bottom: 8px;
+      line-height: 1
+    }
+
+    .tier-cond {
+      font-size: 10.5px;
+      line-height: 1.6;
+      opacity: .8;
+      text-align: left;
+      padding: 8px 10px;
+      background: rgba(255, 255, 255, .5);
+      border-radius: 10px
+    }
+
+    .tier-arrow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--gray-300);
+      font-size: 18px;
+      flex-shrink: 0;
+      padding-top: 60px;
+      font-weight: 300
+    }
+
+    .tc0 {
+      background: #F8FAFC;
+      border-color: #E2E8F0
+    }
+
+    .tc0 .tier-name {
+      color: #475569
+    }
+
+    .tc0 .tier-incentive {
+      color: #475569
+    }
+
+    .tc1 {
+      background: linear-gradient(160deg, #EDE9FE, #F5F3FF);
+      border-color: #C4B5FD
+    }
+
+    .tc1 .tier-name {
+      color: #5B21B6
+    }
+
+    .tc1 .tier-incentive {
+      color: #7C3AED
+    }
+
+    .tc2 {
+      background: linear-gradient(160deg, #DBEAFE, #EFF6FF);
+      border-color: #93C5FD
+    }
+
+    .tc2 .tier-name {
+      color: #1E40AF
+    }
+
+    .tc2 .tier-incentive {
+      color: #2563EB
+    }
+
+    .tc3 {
+      background: linear-gradient(160deg, #FEF3C7, #FFFBEB);
+      border-color: #FCD34D
+    }
+
+    .tc3 .tier-name {
+      color: #92400E
+    }
+
+    .tc3 .tier-incentive {
+      color: #D97706
+    }
+
+    .tc4 {
+      background: linear-gradient(160deg, #FFE4E6, #FFF1F2);
+      border-color: #FCA5A5
+    }
+
+    .tc4 .tier-name {
+      color: #9F1239
+    }
+
+    .tc4 .tier-incentive {
+      color: #E11D48
+    }
+
+    .tc5 {
+      background: linear-gradient(160deg, #FFF7ED, #FFF0E6);
+      border-color: #FDBA74
+    }
+
+    .tc5 .tier-name {
+      color: #9A3412
+    }
+
+    .tc5 .tier-incentive {
+      color: #EA580C
+    }
+
+    /* ── Roadmap ── */
+    .roadmap {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0;
+      background: var(--gray-200);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: var(--shadow-sm)
+    }
+
+    .rm-card {
+      background: #fff;
+      padding: 24px 20px;
+      position: relative;
+      border-right: 1px solid var(--gray-200)
+    }
+
+    .rm-card:last-child {
+      border-right: none
+    }
+
+    .rm-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 5px
+    }
+
+    .rm-p1::before {
+      background: var(--red)
+    }
+
+    .rm-p2::before {
+      background: var(--orange)
+    }
+
+    .rm-p3::before {
+      background: var(--green)
+    }
+
+    .rm-p4::before {
+      background: var(--blue)
+    }
+
+    .rm-phase {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      margin-bottom: 5px
+    }
+
+    .rm-p1 .rm-phase {
+      color: var(--red)
+    }
+
+    .rm-p2 .rm-phase {
+      color: var(--orange)
+    }
+
+    .rm-p3 .rm-phase {
+      color: var(--green)
+    }
+
+    .rm-p4 .rm-phase {
+      color: var(--blue)
+    }
+
+    .rm-time {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--blue);
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--gray-100)
+    }
+
+    .rm-items {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px
+    }
+
+    .rm-items li {
+      font-size: 12px;
+      color: var(--gray-600);
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      line-height: 1.4
+    }
+
+    .rm-items li .check {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 9px;
+      font-weight: 900;
+      margin-top: 1px
+    }
+
+    .rm-p1 .check {
+      background: var(--red-light);
+      color: var(--red)
+    }
+
+    .rm-p2 .check {
+      background: var(--orange-light);
+      color: var(--orange)
+    }
+
+    .rm-p3 .check {
+      background: var(--green-light);
+      color: var(--green)
+    }
+
+    .rm-p4 .check {
+      background: var(--blue-light);
+      color: var(--blue)
+    }
+
+    /* ── Footer ── */
+    .report-footer {
+      background: var(--blue-dark);
+      color: rgba(255, 255, 255, .55);
+      padding: 32px 0;
+      font-size: 12px;
+      text-align: center
+    }
+
+    .report-footer strong {
+      color: #fff
+    }
+
+    .footer-divider {
+      width: 40px;
+      height: 2px;
+      background: var(--orange);
+      border-radius: 2px;
+      margin: 12px auto
+    }
+
+    /* ── Utilities ── */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 10px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 700
+    }
+
+    .badge-red {
+      background: var(--red-light);
+      color: var(--red)
+    }
+
+    .badge-orange {
+      background: var(--orange-light);
+      color: var(--orange-dark)
+    }
+
+    .badge-green {
+      background: var(--green-light);
+      color: var(--green-dark)
+    }
+
+    .badge-blue {
+      background: var(--blue-light);
+      color: var(--blue)
+    }
+
+    .badge-yellow {
+      background: var(--yellow-light);
+      color: var(--yellow-dark)
+    }
+
+    .insight-box {
+      background: linear-gradient(135deg, #EBF5FF, #F0F7FF);
+      border: 1.5px solid #BFDBFE;
+      border-radius: 18px;
+      padding: 20px 24px;
+      margin-top: 24px;
+      display: flex;
+      gap: 16px;
+      align-items: flex-start
+    }
+
+    .insight-icon {
+      font-size: 24px;
+      flex-shrink: 0;
+      margin-top: 2px
+    }
+
+    .insight-box p {
+      font-size: 13px;
+      color: var(--blue-dark);
+      font-weight: 500;
+      line-height: 1.65
+    }
+
+    .insight-box strong {
+      font-weight: 900;
+      color: var(--blue)
+    }
+
+    /* ── Back to top ── */
+    .btt {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--blue);
+      color: #fff;
+      border: none;
+      cursor: pointer;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow-md);
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all .3s;
+      z-index: 99
+    }
+
+    .btt.visible {
+      opacity: 1;
+      transform: translateY(0)
+    }
+
+    .btt:hover {
+      background: var(--blue-dark);
+      transform: translateY(-2px)
+    }
+
+    @media(max-width:768px) {
+
+      .scr-grid,
+      .pillars,
+      .phase-panel.active,
+      .roadmap,
+      .kpi-grid,
+      .intervention-cards {
+        grid-template-columns: 1fr
+      }
+
+      .tier-flow {
+        flex-direction: column
+      }
+
+      .tier-arrow {
+        display: none
+      }
+
+      .phase-bar {
+        flex: none;
+        width: 100%
+      }
+
+      .phase-bar:first-child .phase-inner {
+        border-radius: 16px 16px 0 0
+      }
+
+      .phase-bar:last-child .phase-inner {
+        border-radius: 0 0 16px 16px
+      }
+
+      .journey-phases {
+        flex-direction: column;
+        gap: 2px
+      }
+
+      .report-header h1 {
+        font-size: 28px
+      }
+
+      .section-title {
+        font-size: 22px
+      }
+
+      .seg-grid {
+        grid-template-columns: 1fr
+      }
+
+      .kpi-grid {
+        grid-template-columns: 1fr 1fr
+      }
+
+      .sticky-nav .nav-links {
+        display: none
+      }
+
+      .header-stats {
+        flex-wrap: wrap;
+        gap: 20px
+      }
+
+      .roadmap {
+        grid-template-columns: 1fr 1fr
+      }
+
+      .phase-tabs {
+        width: 100%;
+        overflow-x: auto
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ══ STICKY NAV ══ -->
+  <nav class="sticky-nav">
+    <div class="nav-brand"><span></span>Driver Journey Framework v1.2</div>
+    <div class="nav-links">
+      <a href="#scr" class="nav-link">Vấn đề</a>
+      <a href="#research" class="nav-link">Nghiên cứu</a>
+      <a href="#journey" class="nav-link">Hành trình</a>
+      <a href="#phases" class="nav-link">Chi tiết GĐ</a>
+      <a href="#segment" class="nav-link">Phân nhóm</a>
+      <a href="#playbook" class="nav-link">Playbook</a>
+      <a href="#kpi" class="nav-link">KPI Dashboard</a>
+      <a href="#tier" class="nav-link">Tier System</a>
+      <a href="#roadmap" class="nav-link">Roadmap</a>
+    </div>
+  </nav>
+
+  <!-- ══ HEADER ══ -->
+  <header class="report-header">
+    <div class="container">
+      <div class="meta">Ahamove · Driver Management · Chiến lược 2026</div>
+      <h1>Driver Journey <em>Framework</em></h1>
+      <div class="subtitle">Hành trình từ Tân Binh → Champion: Hệ thống quản lý vòng đời tài xế khoa học, có mục đích và
+        đo lường được</div>
+      <div class="header-chips">
+        <span class="chip chip-white">📋 Phiên bản 1.2</span>
+        <span class="chip chip-white">📅 28/05/2026</span>
+        <span class="chip chip-orange">👤 Owner: Lê Phương Khanh</span>
+        <span class="chip chip-white">6 giai đoạn · 6 tiers · 12 milestones</span>
+      </div>
+      <div class="header-stats">
+        <div class="hstat">
+          <div class="hstat-num">6</div>
+          <div class="hstat-lbl">Giai đoạn hành trình</div>
+        </div>
+        <div class="hstat">
+          <div class="hstat-num">D0→D365+</div>
+          <div class="hstat-lbl">Lifetime coverage</div>
+        </div>
+        <div class="hstat">
+          <div class="hstat-num">4</div>
+          <div class="hstat-lbl">Kịch bản can thiệp</div>
+        </div>
+        <div class="hstat">
+          <div class="hstat-num">>50%</div>
+          <div class="hstat-lbl">Churn trước D120 (bài toán)</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ══ SCR ══ -->
+  <section id="scr" style="background:#fff">
+    <div class="container">
+      <div class="section-eyebrow">
+        <div class="section-label">Luận điểm cốt lõi</div>
+        <div class="eyebrow-line"></div>
+      </div>
+      <div class="section-title">Vấn đề — Nguyên nhân — Giải pháp</div>
+      <div class="scr-grid">
+        <div class="scr-card scr-s">
+          <div class="label">Situation</div>
+          <h4>Tài xế bỏ cuộc trong 120 ngày đầu là vấn đề #1 của Driver Supply</h4>
+          <p>Hơn 50% tài xế mới churned trước D120. Chi phí tuyển dụng và onboarding trở thành lãng phí nếu không có hệ
+            thống giữ chân có chủ đích.</p>
+        </div>
+        <div class="scr-card scr-c">
+          <div class="label">Complication</div>
+          <h4>Nguyên nhân không phải thu nhập thấp — mà là 3 thiếu hụt tâm lý</h4>
+          <p>① Không hình thành được thói quen vận hành &nbsp;② Không cảm nhận được tiến bộ &nbsp;③ Không thuộc về cộng
+            đồng nào. Giải quyết bằng tiền sẽ không bền.</p>
+        </div>
+        <div class="scr-card scr-r">
+          <div class="label">Resolution</div>
+          <h4>Driver Journey 6 giai đoạn, xoay quanh cửa sổ 60 ngày hình thành thói quen</h4>
+          <p>Mỗi giai đoạn có trigger can thiệp, milestone kích thích tâm lý, và KPI đo lường. Gamification + Community
+            + Earning Guarantee = giữ chân bền vững.</p>
+        </div>
+      </div>
+      <div class="insight-box">
+        <div class="insight-icon">🔑</div>
+        <p><strong>Rule of thumb:</strong> Driver hoàn thành ≥7 chuyến trong tuần đầu có tỷ lệ retention 90 ngày cao
+          <strong>gấp 3 lần</strong> nhóm còn lại. Mọi can thiệp phải ưu tiên cửa sổ <strong>D1–D7</strong> trước.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ RESEARCH ══ -->
+  <section id="research" style="background:var(--gray-50)">
+    <div class="container">
+      <div class="section-eyebrow">
+        <div class="section-label">Nền tảng nghiên cứu</div>
+        <div class="eyebrow-line"></div>
+      </div>
+      <div class="section-title">Bài học từ Global Platforms & Khoa học hành vi</div>
+      <div class="section-sub">Tổng hợp từ Gojek, Grab, Lyft, DoorDash, Uber Eats + SDT + BJ Fogg + UCL Habit Research
+      </div>
+      <div class="pillars">
+        <div class="pillar">
+          <div class="pillar-icon" style="background:#EBF2FF">🌏</div>
+          <h4>Global Platforms</h4>
+          <ul>
+            <li><strong>Gojek:</strong> AI Income Boost → giảm volatility → tăng retention</li>
+            <li><strong>Grab:</strong> Tier Loyalty + Microlearning onboarding (>85% activation)</li>
+            <li><strong>Lyft:</strong> Earning guarantee 70% + Gamified streaks → giảm 35% churn D30</li>
+            <li><strong>Uber Eats:</strong> Onboarding bonus D1–D7 → 3× retention 90 ngày</li>
+            <li><strong>DoorDash:</strong> Fast Pay tuần 1 + Milestone Challenge → tăng activation</li>
+          </ul>
+        </div>
+        <div class="pillar">
+          <div class="pillar-icon" style="background:#FFF0E6">🧠</div>
+          <h4>Khoa học hành vi (3 nền tảng)</h4>
+          <ul>
+            <li><strong>BJ Fogg:</strong> Motivation × Ability × Prompt = Behavior → phải engineer Ability & Prompt</li>
+            <li><strong>SDT:</strong> 3 nhu cầu: Autonomy (tự chủ giờ/khu vực), Competence (tiến bộ visible),
+              Relatedness (thuộc cộng đồng)</li>
+            <li><strong>UCL (Lally):</strong> 60–66 ngày trung bình để hình thành thói quen → D60 là cột mốc khoa học
+            </li>
+            <li><strong>Loss Aversion:</strong> Sợ mất streak > muốn có reward mới → streak system hiệu quả hơn bonus
+              thuần tuý</li>
+          </ul>
+        </div>
+        <div class="pillar">
+          <div class="pillar-icon" style="background:#FEE2E2">📉</div>
+          <h4>Cửa sổ churn nguy hiểm</h4>
+          <ul>
+            <li><strong>D7–D14:</strong> Rất cao — chưa thấy giá trị, chưa đủ thu nhập</li>
+            <li><strong>D30–D60:</strong> Cao — hết bonus onboarding, mất "honeymoon"</li>
+            <li><strong>D90–D120:</strong> Trung bình–cao — kiểm tra tier, quyết định gắn bó</li>
+            <li><strong>Sau D120:</strong> Thấp — driver "sống sót" → xác suất ở lại >70%</li>
+            <li><strong>Optimal intervention:</strong> 7–14 ngày inactivity → intervene trong 24h</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ JOURNEY OVERVIEW ══ -->
+  <section id="journey" style="background:#fff">
+    <div class="container">
+      <div class="section-eyebrow">
+        <div class="section-label">Vòng đời tài xế</div>
+        <div class="eyebrow-line"></div>
+      </div>
+      <div class="section-title">Driver Lifetime — 6 Giai Đoạn</div>
+      <div class="section-sub">Từ đăng ký đến Champion: hành trình có mục đích, có mốc, có can thiệp</div>
+
+      <div class="journey-wrap">
+        <div class="journey-phases">
+          <div class="phase-bar" style="flex:0.6">
+            <div class="phase-inner ph0">
+              <span class="phase-icon">📋</span>
+              <div class="phase-tag">Giai đoạn 0</div>
+              <div class="phase-range">D-7 → D0</div>
+              <div class="phase-name">Pre-Activation</div>
+              <span class="phase-group">Tân Binh</span>
+            </div>
+          </div>
+          <div class="phase-bar" style="flex:0.6">
+            <div class="phase-inner ph1">
+              <span class="phase-icon">🚀</span>
+              <div class="phase-tag">Giai đoạn 1</div>
+              <div class="phase-range">D1 → D7</div>
+              <div class="phase-name">Kích Hoạt</div>
+              <span class="phase-group">Tân Binh</span>
+            </div>
+          </div>
+          <div class="phase-bar" style="flex:1.4">
+            <div class="phase-inner ph2">
+              <span class="phase-icon">🔥</span>
+              <div class="phase-tag">Giai đoạn 2 ★ Quan trọng nhất</div>
+              <div class="phase-range">D8 → D60</div>
+              <div class="phase-name">Hình Thành Thói Quen</div>
+              <span class="phase-group">Triển Vọng</span>
+            </div>
+          </div>
+          <div class="phase-bar" style="flex:1.2">
+            <div class="phase-inner ph3">
+              <span class="phase-icon">💪</span>
+              <div class="phase-tag">Giai đoạn 3</div>
+              <div class="phase-range">D61 → D120</div>
+              <div class="phase-name">Cam Kết</div>
+              <span class="phase-group">Thường Trực</span>
+            </div>
+          </div>
+          <div class="phase-bar" style="flex:1.2">
+            <div class="phase-inner ph4">
+              <span class="phase-icon">⭐</span>
+              <div class="phase-tag">Giai đoạn 4</div>
+              <div class="phase-range">D121 → D180</div>
+              <div class="phase-name">Chuyên Nghiệp</div>
+              <span class="phase-group">Chuyên Nghiệp</span>
+            </div>
+          </div>
+          <div class="phase-bar" style="flex:1">
+            <div class="phase-inner ph5">
+              <span class="phase-icon">🏆</span>
+              <div class="phase-tag">Giai đoạn 5</div>
+              <div class="phase-range">D181+</div>
+              <div class="phase-name">Cốt Lõi / Champion</div>
+              <span class="phase-group">Cốt Lõi</span>
+            </div>
+          </div>
+        </div>
+
+        <div style="padding:0 4px">
+          <div
+            style="font-size:11px;font-weight:700;color:var(--text-muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px">
+            📍 Bản đồ milestone</div>
+          <div class="milestone-track">
+            <div class="milestone-line"></div>
+            <div class="milestones">
+              <div class="ms ms-d1 ms-crit">
+                <div class="ms-dot"></div>
+                <div class="ms-day">D1</div>
+                <div class="ms-label">Chuyến đầu tiên</div>
+              </div>
+              <div class="ms ms-d3">
+                <div class="ms-dot"></div>
+                <div class="ms-day">D3</div>
+                <div class="ms-label">5 chuyến micro-bonus</div>
+              </div>
+              <div class="ms ms-d7 ms-crit">
+                <div class="ms-dot"></div>
+                <div class="ms-day">D7</div>
+                <div class="ms-label">Activation badge</div>
+              </div>
+              <div class="ms ms-d14">
+                <div class="ms-dot"></div>
+                <div class="ms-day">D14</div>
+                <div class="ms-label">Streak-14 badge</div>
+              </div>
+              <div class="ms ms-d21">
+                <div class="ms-dot"></div>
+                <div class="ms-day">D21</div>
+                <div class="ms-label">Streak-21 reward</div>
+              </div>
+              <div class="ms ms-d30 ms-crit">
+                <div class="ms-dot"></div>
+                <div class="ms-day">D30</div>
+                <div class="ms-label">Tháng đầu + Kit</div>
+              </div>
+              <div class="ms ms-d45">
+                <div class="ms-dot"></div>
+                <div class="ms-day">D45</div>
+                <div class="ms-label">Midpoint check</div>
+              </div>
+              <div class="ms ms-d60 ms-crit">
+                <div class="ms-dot"></div>
+                <div class="ms-day">D60</div>
+                <div class="ms-label">HABIT BADGE ★</div>
+              </div>
+              <div class="ms ms-d90 ms-crit">
+                <div class="ms-dot"></div>
+                <div class="ms-day">D90</div>
+                <div class="ms-label">Thường Trực tier</div>
+              </div>
+              <div class="ms ms-d120">
+                <div class="ms-dot"></div>
+                <div class="ms-day">D120</div>
+                <div class="ms-label">Survival Point</div>
+              </div>
+              <div class="ms ms-d180 ms-crit">
+                <div class="ms-dot"></div>
+                <div class="ms-day">D180</div>
+                <div class="ms-label">Pro tier + Guarantee</div>
+              </div>
+              <div class="ms ms-d365 ms-crit">
+                <div class="ms-dot"></div>
+                <div class="ms-day">D365</div>
+                <div class="ms-label">Champion Anniversary</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ PHASE DETAILS ══ -->
+  <section id="phases" style="background:var(--gray-50)">
+    <div class="container">
+      <div class="section-eyebrow">
+        <div class="section-label">Chi tiết từng giai đoạn</div>
+        <div class="eyebrow-line"></div>
+      </div>
+      <div class="section-title">Mục tiêu · Can thiệp · KPI</div>
+
+      <div class="phase-tabs">
+        <button class="tab-btn active" onclick="showPhase(0)">📋 GĐ0 Pre-activation</button>
+        <button class="tab-btn" onclick="showPhase(1)">🚀 GĐ1 Kích Hoạt</button>
+        <button class="tab-btn" onclick="showPhase(2)">🔥 GĐ2 Thói Quen ★</button>
+        <button class="tab-btn" onclick="showPhase(3)">💪 GĐ3 Cam Kết</button>
+        <button class="tab-btn" onclick="showPhase(4)">⭐ GĐ4 Chuyên Nghiệp</button>
+        <button class="tab-btn" onclick="showPhase(5)">🏆 GĐ5 Cốt Lõi</button>
+      </div>
+
+      <!-- Phase 0 -->
+      <div class="phase-panel active" id="phase-0">
+        <div class="detail-card">
+          <h4><span class="dot" style="background:#94A3B8"></span>Tổng quan giai đoạn</h4>
+          <div class="info-rows">
+            <div class="info-row"><span class="lbl">Thời gian</span><span class="val">D-7 → D0</span></div>
+            <div class="info-row"><span class="lbl">Nhóm</span><span class="val"><span class="badge badge-blue">Tân
+                  Binh</span></span></div>
+            <div class="info-row"><span class="lbl">Mục tiêu</span><span class="val">Đưa tài xế từ đăng ký → sẵn sàng
+                chuyến đầu tiên, không drop-off giữa chừng</span></div>
+            <div class="info-row"><span class="lbl">Trigger vào</span><span class="val">Hoàn thành đăng ký hồ sơ</span>
+            </div>
+            <div class="info-row"><span class="lbl">Trigger ra</span><span class="val">Hoàn thành chuyến đầu tiên
+                (D1)</span></div>
+            <div class="info-row"><span class="lbl">Rủi ro chính</span><span class="val">Drop-off trong quá trình nộp
+                giấy tờ / chờ duyệt</span></div>
+          </div>
+        </div>
+        <div class="detail-card">
+          <h4><span class="dot" style="background:#FF7F32"></span>Can thiệp & KPI</h4>
+          <ul class="intervention-list">
+            <li class="int-item">
+              <div class="int-line">
+                <div class="int-num">1</div>
+              </div>
+              <div class="int-content">
+                <div class="int-day-tag">D-7</div>
+                <div class="int-text">Gửi checklist onboarding có tiến trình trực quan (5 bước, progress bar)</div>
+              </div>
+            </li>
+            <li class="int-item">
+              <div class="int-line">
+                <div class="int-num">2</div>
+              </div>
+              <div class="int-content">
+                <div class="int-day-tag">D-5</div>
+                <div class="int-text">Nhắc nhở tài liệu còn thiếu (auto-detect từ hồ sơ)</div>
+              </div>
+            </li>
+            <li class="int-item">
+              <div class="int-line">
+                <div class="int-num">3</div>
+              </div>
+              <div class="int-content">
+                <div class="int-day-tag">D-3</div>
+                <div class="int-text">Preview thu nhập kỳ vọng khu vực ("Tài xế Q.10 trung bình X.XXX VNĐ/ngày")</div>
+              </div>
+            </li>
+            <li class="int-item">
+              <div class="int-line">
+                <div class="int-num">4</div>
+              </div>
+              <div class="int-content">
+                <div class="int-day-tag">D0</div>
+                <div class="int-text">Push notification kích hoạt + bonus chuyến đầu tiên</div>
+              </div>
+            </li>
+          </ul>
+          <div style="margin-top:16px">
+            <div class="kpi-chips">
+              <div class="kpi-row"><span class="kpi-name">Onboarding Completion Rate</span><span
+                  class="kpi-target">≥85%</span></div>
+              <div class="kpi-row"><span class="kpi-name">Time-to-First-Trip</span><span
+                  class="kpi-target">&le;24h</span></div>
+              <div class="kpi-row"><span class="kpi-name">D0&rarr;D1 Activation Rate</span><span
+                  class="kpi-target">&ge;70%</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Phase 1 -->
+      <div class="phase-panel" id="phase-1">
+        <div class="detail-card">
+          <h4><span class="dot" style="background:#EF4444"></span>GD1 Kích Hoạt (D1-D7)</h4>
+          <div class="info-rows">
+            <div class="info-row"><span class="lbl">Thời gian</span><span class="val">D1 &rarr; D7</span></div>
+            <div class="info-row"><span class="lbl">Nhóm</span><span class="val"><span class="badge badge-red">Tân
+                  Binh</span></span></div>
+            <div class="info-row"><span class="lbl">Mục tiêu</span><span class="val">&ge;7 chuyến trong 7 ngay dau -
+                nguong tam ly hinh thanh thoi quen so bo</span></div>
+            <div class="info-row"><span class="lbl">Trigger vào</span><span class="val">Hoàn thành chuyến đầu
+                tiên</span></div>
+            <div class="info-row"><span class="lbl">Trigger ra</span><span class="val">D7: co &ge;7 chuyến &rarr; len
+                GD2; &lt;3 chuyen &rarr; canh bao do</span></div>
+            <div class="info-row"><span class="lbl">Cơ chế</span><span class="val">Micro-bonus chuyến 1/3/5/7 + streak
+                daily counter hiển thị trong app</span></div>
+          </div>
+        </div>
+        <div class="detail-card">
+          <h4><span class="dot" style="background:#EF4444"></span>Can thiệp &amp; KPI</h4>
+          <ul class="intervention-list">
+            <li class="int-item">
+              <div class="int-line">
+                <div class="int-num crit">1</div>
+              </div>
+              <div class="int-content">
+                <div class="int-day-tag crit">D1 - NGAY LẬP TỨC</div>
+                <div class="int-text">Welcome message cá nhân hóa + micro-bonus chuyến 1 (+20k). Kèm guide 3 bước tối ưu
+                  thu nhập hôm nay</div>
+              </div>
+            </li>
+            <li class="int-item">
+              <div class="int-line">
+                <div class="int-num warn">2</div>
+              </div>
+              <div class="int-content">
+                <div class="int-day-tag">D3 - Cột Mốc</div>
+                <div class="int-text">Badge "5 chuyến đầu tiên" + bonus tích lũy. Hiển thị progress bar đến D7 badge
+                </div>
+              </div>
+            </li>
+            <li class="int-item">
+              <div class="int-line">
+                <div class="int-num">3</div>
+              </div>
+              <div class="int-content">
+                <div class="int-day-tag">D5 - Kiểm Tra</div>
+                <div class="int-text">Nếu &lt;4 chuyến &rarr; gọi điện CSR trong 2h. Script: "Anh/chị cần hỗ trợ gì?"
+                </div>
+              </div>
+            </li>
+            <li class="int-item">
+              <div class="int-line">
+                <div class="int-num">4</div>
+              </div>
+              <div class="int-content">
+                <div class="int-day-tag">D7 - Huy Hiệu Kích Hoạt</div>
+                <div class="int-text">Trao badge "Tân Binh Xuất Sắc" nếu &ge;7 chuyến. Unlock bonus GD2. Thông báo qua
+                  app + Zalo</div>
+              </div>
+            </li>
+          </ul>
+          <div style="margin-top:16px">
+            <div class="kpi-chips">
+              <div class="kpi-row"><span class="kpi-name">D7 Chuyến Hoàn Thành</span><span class="kpi-target">&ge;7
+                  chuyến</span></div>
+              <div class="kpi-row"><span class="kpi-name">D7 Tỷ Lệ Giữ Chân</span><span
+                  class="kpi-target">&ge;60%</span></div>
+              <div class="kpi-row"><span class="kpi-name">Cảnh báo đỏ</span><span class="kpi-target"
+                  style="color:var(--red)">&lt;3 chuyến D7</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Phase 2 -->
+      <div class="phase-panel" id="phase-2">
+        <div class="detail-card">
+          <h4><span class="dot" style="background:#EA580C"></span>GD2 Hình Thành Thói Quen (D8-D60)</h4>
+          <div class="info-rows">
+            <div class="info-row"><span class="lbl">Thời gian</span><span class="val">D8 &rarr; D60</span></div>
+            <div class="info-row"><span class="lbl">Nhóm</span><span class="val"><span class="badge badge-orange">Triển
+                  Vọng</span></span></div>
+            <div class="info-row"><span class="lbl">Mục tiêu</span><span class="val">Đạt ngưỡng 60 ngày (UCL Habit
+                Research) - habit loop tự duy trì</span></div>
+            <div class="info-row"><span class="lbl">Cơ chế</span><span class="val">Weekly streak + monthly kit D30 + D60
+                Habit Badge. Win-Back nếu inactive &ge;7 ngày</span></div>
+            <div class="info-row"><span class="lbl">Trigger ra</span><span class="val">D60 Habit Badge: &ge;4 ngày
+                active/tuần trong 8 tuần liên tiếp</span></div>
+          </div>
+        </div>
+        <div class="detail-card">
+          <h4><span class="dot" style="background:#EA580C"></span>Can thiệp &amp; KPI</h4>
+          <ul class="intervention-list">
+            <li class="int-item">
+              <div class="int-line">
+                <div class="int-num warn">1</div>
+              </div>
+              <div class="int-content">
+                <div class="int-day-tag">Hàng Tuần - Hệ Thống Streak</div>
+                <div class="int-text">Streak counter hàng ngày trong app. Streak &ge;14 ngày &rarr; badge. Streak &ge;21
+                  ngày &rarr; bonus. Mất streak &rarr; recovery prompt ngay</div>
+              </div>
+            </li>
+            <li class="int-item">
+              <div class="int-line">
+                <div class="int-num">2</div>
+              </div>
+              <div class="int-content">
+                <div class="int-day-tag">D30 - Bộ Kit Tháng</div>
+                <div class="int-text">Trao Starter Kit vật lý (áo mưa, túi giữ nhiệt hoặc voucher) + highlight thu nhập
+                  tháng 1. Kích hoạt cảm giác thuộc về</div>
+              </div>
+            </li>
+            <li class="int-item">
+              <div class="int-line">
+                <div class="int-num crit">3</div>
+              </div>
+              <div class="int-content">
+                <div class="int-day-tag crit">D7 không hoạt động &rarr; Win-Back</div>
+                <div class="int-text">Cảnh báo tự động &rarr; 24h: gọi CSR. Script chuẩn + income recovery offer (+30k
+                  chuyến kế tiếp nếu active lại trong 48h)</div>
+              </div>
+            </li>
+            <li class="int-item">
+              <div class="int-line">
+                <div class="int-num">4</div>
+              </div>
+              <div class="int-content">
+                <div class="int-day-tag">D60 - HUY HIỆU THÓI QUEN</div>
+                <div class="int-text">Milestone lớn nhất: trao Habit Badge + unlock Tier Triển Vọng chính thức.
+                  Announcement trong Zalo group cộng đồng</div>
+              </div>
+            </li>
+          </ul>
+          <div style="margin-top:16px">
+            <div class="kpi-chips">
+              <div class="kpi-row"><span class="kpi-name">D30 Giữ Chân</span><span class="kpi-target">&ge;50%</span>
+              </div>
+              <div class="kpi-row"><span class="kpi-name">D60 Tỷ Lệ Huy Hiệu Thói Quen</span><span
+                  class="kpi-target">&ge;35%</span></div>
+              <div class="kpi-row"><span class="kpi-name">Win-Back Thành Công</span><span
+                  class="kpi-target">&ge;40%</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Phase 3 -->
+      <div class="phase-panel" id="phase-3">
+        <div class="detail-card">
+          <h4><span class="dot" style="background:#D97706"></span>GD3 Cam Kết (D61-D120)</h4>
+          <div class="info-rows">
+            <div class="info-row"><span class="lbl">Thời gian</span><span class="val">D61 &rarr; D120</span></div>
+            <div class="info-row"><span class="lbl">Nhóm</span><span class="val"><span class="badge badge-yellow">Thường
+                  Trực</span></span></div>
+            <div class="info-row"><span class="lbl">Mục tiêu</span><span class="val">Chuyển từ "tài xế thử" sang "tài xế
+                thường trực" với thu nhập ổn định</span></div>
+            <div class="info-row"><span class="lbl">Cơ chế</span><span class="val">Earning Guarantee sơ bộ + Peer
+                Community + Monthly Performance Review</span></div>
+            <div class="info-row"><span class="lbl">Trigger ra</span><span class="val">D90: lên Tier Thường Trực. D120:
+                Survival Point - retention rate thấp nhất</span></div>
+          </div>
+        </div>
+        <div class="detail-card">
+          <h4><span class="dot" style="background:#D97706"></span>Can thiệp &amp; KPI</h4>
+          <ul class="intervention-list">
+            <li class="int-item">
+              <div class="int-line">
+                <div class="int-num">1</div>
+              </div>
+              <div class="int-content">
+                <div class="int-day-tag">D61-D90 - Cộng Đồng</div>
+                <div class="int-text">Invite vào nhóm Zalo theo khu vực. Giới thiệu với Station Lead. Bắt đầu nhận
+                  mentor từ driver cốt lõi</div>
+              </div>
+            </li>
+            <li class="int-item">
+              <div class="int-line">
+                <div class="int-num">2</div>
+              </div>
+              <div class="int-content">
+                <div class="int-day-tag">D90 - Tier Thường Trực</div>
+                <div class="int-text">Chính thức lên tier Thường Trực. Nhận thêm quyền lợi ưu tiên đơn. Thông báo
+                  achievement rõ ràng trong app</div>
+              </div>
+            </li>
+            <li class="int-item">
+              <div class="int-line">
+                <div class="int-num warn">3</div>
+              </div>
+              <div class="int-content">
+                <div class="int-day-tag">D100 - Kiểm Tra Rủi Ro</div>
+                <div class="int-text">Review tự động: nếu avg trips/week giảm &ge;30% &rarr; trigger CSR call. Đây là
+                  cửa sổ churn D90-D120</div>
+              </div>
+            </li>
+            <li class="int-item">
+              <div class="int-line">
+                <div class="int-num">4</div>
+              </div>
+              <div class="int-content">
+                <div class="int-day-tag">D120 - Điểm Sinh Tồn</div>
+                <div class="int-text">Driver qua D120 có xác suất ở lại &gt;70%. Trao recognition + preview quyền lợi
+                  GD4</div>
+              </div>
+            </li>
+          </ul>
+          <div style="margin-top:16px">
+            <div class="kpi-chips">
+              <div class="kpi-row"><span class="kpi-name">D90 Tỷ Lệ Giữ Chân</span><span
+                  class="kpi-target">&ge;40%</span></div>
+              <div class="kpi-row"><span class="kpi-name">D120 Tỷ Lệ Giữ Chân</span><span
+                  class="kpi-target">&ge;35%</span></div>
+              <div class="kpi-row"><span class="kpi-name">Avg Chuyến/Tuần</span><span class="kpi-target">&ge;20
+                  chuyến</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Phase 4 -->
+      <div class="phase-panel" id="phase-4">
+        <div class="detail-card">
+          <h4><span class="dot" style="background:#10B981"></span>GD4 Chuyên Nghiệp (D121-D180)</h4>
+          <div class="info-rows">
+            <div class="info-row"><span class="lbl">Thời gian</span><span class="val">D121 &rarr; D180</span></div>
+            <div class="info-row"><span class="lbl">Nhóm</span><span class="val"><span class="badge badge-green">Chuyên
+                  Nghiệp</span></span></div>
+            <div class="info-row"><span class="lbl">Mục tiêu</span><span class="val">Tối ưu hóa thu nhập, chuyên sâu
+                dịch vụ, xây dựng rating cao</span></div>
+            <div class="info-row"><span class="lbl">Cơ chế</span><span class="val">Income Guarantee 70% + Advanced
+                Training + Referral Program unlock</span></div>
+            <div class="info-row"><span class="lbl">Trigger ra</span><span class="val">D180: đánh giá lên Champion hoặc
+                duy trì Pro tier</span></div>
+          </div>
+        </div>
+        <div class="detail-card">
+          <h4><span class="dot" style="background:#10B981"></span>Can thiệp &amp; KPI</h4>
+          <ul class="intervention-list">
+            <li class="int-item">
+              <div class="int-line">
+                <div class="int-num">1</div>
+              </div>
+              <div class="int-content">
+                <div class="int-day-tag">D121 - Bảo Đảm Thu Nhập</div>
+                <div class="int-text">Kích hoạt Earning Guarantee 70% target income. Tài xế biết mình được bảo đảm -
+                  giảm lo lắng thu nhập</div>
+              </div>
+            </li>
+            <li class="int-item">
+              <div class="int-line">
+                <div class="int-num">2</div>
+              </div>
+              <div class="int-content">
+                <div class="int-day-tag">D130-D150 - Nâng Cao Kỹ Năng</div>
+                <div class="int-text">Training nâng cao: tối ưu giờ chạy, khu vực cao điểm, xử lý đơn đặc biệt (bulky,
+                  COD, multi-stop)</div>
+              </div>
+            </li>
+            <li class="int-item">
+              <div class="int-line">
+                <div class="int-num">3</div>
+              </div>
+              <div class="int-content">
+                <div class="int-day-tag">D160 - Mở Khóa Giới Thiệu</div>
+                <div class="int-text">Unlock chương trình Referral: giới thiệu tài xế mới nhận bonus/chuyến của tài xế
+                  được giới thiệu trong 30 ngày</div>
+              </div>
+            </li>
+            <li class="int-item">
+              <div class="int-line">
+                <div class="int-num">4</div>
+              </div>
+              <div class="int-content">
+                <div class="int-day-tag">D180 - Đánh Giá Pro</div>
+                <div class="int-text">Đánh giá 6 tháng: trao Pro Badge + preview Champion tier. Cá nhân hóa lộ trình lên
+                  Champion</div>
+              </div>
+            </li>
+          </ul>
+          <div style="margin-top:16px">
+            <div class="kpi-chips">
+              <div class="kpi-row"><span class="kpi-name">D180 Tỷ Lệ Giữ Chân</span><span
+                  class="kpi-target">&ge;55%</span></div>
+              <div class="kpi-row"><span class="kpi-name">Điểm Rating Trung Bình</span><span
+                  class="kpi-target">&ge;4.7/5.0</span></div>
+              <div class="kpi-row"><span class="kpi-name">Chuyển Đổi Referral</span><span class="kpi-target">&ge;1 tài
+                  xế/Pro</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Phase 5 -->
+      <div class="phase-panel" id="phase-5">
+        <div class="detail-card">
+          <h4><span class="dot" style="background:#2563EB"></span>GD5 Cốt Lõi / Champion (D181+)</h4>
+          <div class="info-rows">
+            <div class="info-row"><span class="lbl">Thời gian</span><span class="val">D181+ (Không giới hạn)</span>
+            </div>
+            <div class="info-row"><span class="lbl">Nhóm</span><span class="val"><span class="badge badge-blue">Cốt Lõi
+                  / Champion</span></span></div>
+            <div class="info-row"><span class="lbl">Mục tiêu</span><span class="val">Giữ chân dài hạn, phát triển
+                ambassador, tối đa hóa LTV</span></div>
+            <div class="info-row"><span class="lbl">Cơ chế</span><span class="val">Ambassador Program + Income Guarantee
+                80% + D365 Anniversary + VIP Support</span></div>
+            <div class="info-row"><span class="lbl">Mục tiêu LTV</span><span class="val">Duy trì hoạt động &ge;24 tháng,
+                giới thiệu &ge;3 tài xế</span></div>
+          </div>
+        </div>
+        <div class="detail-card">
+          <h4><span class="dot" style="background:#2563EB"></span>Can thiệp &amp; KPI</h4>
+          <ul class="intervention-list">
+            <li class="int-item">
+              <div class="int-line">
+                <div class="int-num">1</div>
+              </div>
+              <div class="int-content">
+                <div class="int-day-tag">Liên Tục - Ưu Đãi VIP</div>
+                <div class="int-text">Hotline ưu tiên, xử lý khiếu nại trong 2h, ưu tiên đơn quality cao, feedback trực
+                  tiếp đến Product team</div>
+              </div>
+            </li>
+            <li class="int-item">
+              <div class="int-line">
+                <div class="int-num">2</div>
+              </div>
+              <div class="int-content">
+                <div class="int-day-tag">Hàng Tháng - Đại Sứ</div>
+                <div class="int-text">Tham gia sự kiện tuyển dụng, chia sẻ kinh nghiệm trong cộng đồng, được quote trong
+                  marketing materials</div>
+              </div>
+            </li>
+            <li class="int-item">
+              <div class="int-line">
+                <div class="int-num warn">3</div>
+              </div>
+              <div class="int-content">
+                <div class="int-day-tag">D365 - Kỷ Niệm</div>
+                <div class="int-text">Kỷ niệm 1 năm: certificate, quà tặng đặc biệt, highlight story trên social. Kích
+                  hoạt năm thứ 2</div>
+              </div>
+            </li>
+            <li class="int-item">
+              <div class="int-line">
+                <div class="int-num">4</div>
+              </div>
+              <div class="int-content">
+                <div class="int-day-tag">Hàng Quý - Review LTV</div>
+                <div class="int-text">Review quarterly: điều chỉnh guarantee, mục tiêu cá nhân hóa. Đảm bảo Champion
+                  không bị neglect</div>
+              </div>
+            </li>
+          </ul>
+          <div style="margin-top:16px">
+            <div class="kpi-chips">
+              <div class="kpi-row"><span class="kpi-name">D365 Tỷ Lệ Hoạt Động</span><span
+                  class="kpi-target">&ge;70%</span></div>
+              <div class="kpi-row"><span class="kpi-name">Đầu Ra Referral</span><span class="kpi-target">&ge;3 tài
+                  xế/Champion</span></div>
+              <div class="kpi-row"><span class="kpi-name">NPS Champion</span><span class="kpi-target">&ge;8/10</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SEGMENTATION -->
+  <section id="segment" style="background:#fff">
+    <div class="container">
+      <div class="section-eyebrow">
+        <div class="section-label">Ma trận phân nhóm</div>
+        <div class="eyebrow-line"></div>
+      </div>
+      <div class="section-title">Ma Trận Phân Nhóm Tài Xế</div>
+      <div class="section-sub">Phân loại tài xế theo Frequency &times; Tenure để ưu tiên can thiệp đúng nhóm</div>
+      <div class="seg-grid">
+        <div class="seg-cell seg-header">Nhóm</div>
+        <div class="seg-cell seg-header">Frequency thấp (&lt;3 ngày/tuần)</div>
+        <div class="seg-cell seg-header">Frequency trung (3-5 ngày/tuần)</div>
+        <div class="seg-cell seg-header">Frequency cao (&ge;5 ngày/tuần)</div>
+        <div class="seg-cell seg-row-label">Tân Binh (D1-D60)</div>
+        <div class="seg-cell seg-risk">&#9888; Rủi ro churn - Win-Back ngay</div>
+        <div class="seg-cell seg-ok">&#10003; Đúng lộ trình - duy trì streak</div>
+        <div class="seg-cell seg-fast">&#128640; Fast-tracker - tăng thử thách</div>
+        <div class="seg-cell seg-row-label">Triển Vọng (D61-D120)</div>
+        <div class="seg-cell seg-warn">&#9888; Plateau - Earning Boost</div>
+        <div class="seg-cell seg-ok">&#10003; Ổn định - duy trì community</div>
+        <div class="seg-cell seg-fast">&#11088; Tiềm năng Pro - chuẩn bị GD4</div>
+        <div class="seg-cell seg-row-label">Thường Trực (D121+)</div>
+        <div class="seg-cell seg-churn">&#128308; Rủi ro churn - điều tra nguyên nhân</div>
+        <div class="seg-cell seg-ok">&#10003; Driver cốt lõi - Guarantee lock-in</div>
+        <div class="seg-cell seg-fast">&#127942; Ứng viên Champion</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PLAYBOOK -->
+  <section id="playbook" style="background:var(--gray-50)">
+    <div class="container">
+      <div class="section-eyebrow">
+        <div class="section-label">Kịch bản can thiệp</div>
+        <div class="eyebrow-line"></div>
+      </div>
+      <div class="section-title">Intervention Playbook - 4 Tình Huống</div>
+      <div class="section-sub">Quy trình chuẩn hóa ứng xử với từng tình huống vận hành thực tế</div>
+      <div class="intervention-cards">
+        <div class="int-card">
+          <div class="int-title">&#128680; Win-Back - Không hoạt động &ge;7 ngày</div>
+          <div class="int-desc">Trigger: không có chuyến nào trong 7 ngày (D1-D120)</div>
+          <div class="flow-steps">
+            <div class="flow-step">
+              <div class="step-num">1</div>
+              <div class="step-txt"><strong>H+0:</strong> Tự động gửi push notification + Zalo message</div>
+            </div>
+            <div class="flow-step">
+              <div class="step-num">2</div>
+              <div class="step-txt"><strong>H+24:</strong> CSR gọi điện - script chuẩn, hỏi nguyên nhân, không ép</div>
+            </div>
+            <div class="flow-step">
+              <div class="step-num">3</div>
+              <div class="step-txt"><strong>H+48:</strong> Recovery offer: +30k chuyến kế tiếp nếu active lại trong 24h
+              </div>
+            </div>
+            <div class="flow-step">
+              <div class="step-num">4</div>
+              <div class="step-txt"><strong>D14 inactive:</strong> Chuyển sang inactive pool - chờ seasonal win-back
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="int-card">
+          <div class="int-title">&#128202; Plateau Intervention - Frequency giảm</div>
+          <div class="int-desc">Trigger: avg trips/week giảm &ge;30% so với 2 tuần trước</div>
+          <div class="flow-steps">
+            <div class="flow-step">
+              <div class="step-num">1</div>
+              <div class="step-txt"><strong>Auto-detect:</strong> BI query hàng ngày flag driver plateau</div>
+            </div>
+            <div class="flow-step">
+              <div class="step-num">2</div>
+              <div class="step-txt"><strong>D+2:</strong> In-app message "Tuần này anh/chị chạy ít hơn - cần hỗ trợ?"
+              </div>
+            </div>
+            <div class="flow-step">
+              <div class="step-num">3</div>
+              <div class="step-txt"><strong>D+4:</strong> Nếu không phản hồi -&gt; CSR outreach + Earning Boost offer
+              </div>
+            </div>
+            <div class="flow-step">
+              <div class="step-num">4</div>
+              <div class="step-txt"><strong>D+7:</strong> Nếu vẫn giảm -&gt; phân tích nguyên nhân (cạnh tranh? giá
+                xăng?)</div>
+            </div>
+          </div>
+        </div>
+        <div class="int-card">
+          <div class="int-title">&#127919; Fast-Track - Driver tiềm năng cao</div>
+          <div class="int-desc">Trigger: &ge;6 ngày active/tuần và rating &ge;4.8 trong D30 đầu</div>
+          <div class="flow-steps">
+            <div class="flow-step">
+              <div class="step-num">1</div>
+              <div class="step-txt"><strong>D30:</strong> Flag Fast-Tracker - thông báo top 10% tài xế mới</div>
+            </div>
+            <div class="flow-step">
+              <div class="step-num">2</div>
+              <div class="step-txt"><strong>D35:</strong> Mời tham gia pilot program hoặc thử dịch vụ premium</div>
+            </div>
+            <div class="flow-step">
+              <div class="step-num">3</div>
+              <div class="step-txt"><strong>D45:</strong> Connect với Station Lead, hỏi feedback trực tiếp về platform
+              </div>
+            </div>
+            <div class="flow-step">
+              <div class="step-num">4</div>
+              <div class="step-txt"><strong>D60:</strong> Pre-approve lên Tier Chuyên Nghiệp (bỏ qua điều kiện thời
+                gian)</div>
+            </div>
+          </div>
+        </div>
+        <div class="int-card">
+          <div class="int-title">&#9855; Seasonal Win-Back - Driver đã rời bỏ</div>
+          <div class="int-desc">Trigger: inactive &ge;30 ngày, từng đạt D30+ trước đây</div>
+          <div class="flow-steps">
+            <div class="flow-step">
+              <div class="step-num">1</div>
+              <div class="step-txt"><strong>Segment:</strong> Chi target nhom co lich su &ge;20 chuyến (da co thoi quen)
+              </div>
+            </div>
+            <div class="flow-step">
+              <div class="step-num">2</div>
+              <div class="step-txt"><strong>Message:</strong> "Ahamove nhớ anh/chị - platform có nhiều cải tiến mới"
+              </div>
+            </div>
+            <div class="flow-step">
+              <div class="step-num">3</div>
+              <div class="step-txt"><strong>Offer:</strong> Re-activation bonus 3 ngày đầu + preview thu nhập hiện tại
+              </div>
+            </div>
+            <div class="flow-step">
+              <div class="step-num">4</div>
+              <div class="step-txt"><strong>Cập nhật:</strong> Nếu không phản hồi sau 2 lần -&gt; remove khỏi active
+                list</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- KPI DASHBOARD -->
+  <section id="kpi" style="background:#fff">
+    <div class="container">
+      <div class="section-eyebrow">
+        <div class="section-label">Đo lường hiệu quả</div>
+        <div class="eyebrow-line"></div>
+      </div>
+      <div class="section-title">KPI Dashboard - Cohort Retention</div>
+      <div class="section-sub">Hệ thống chỉ số theo dõi hiệu quả toàn bộ vòng đời tài xế</div>
+      <div class="kpi-grid">
+        <div class="kpi-card kpi-ok">
+          <div class="kpi-val">85%</div>
+          <div class="kpi-lbl">Onboarding Completion</div>
+          <div class="kpi-sub">Target D0</div>
+        </div>
+        <div class="kpi-card kpi-warn">
+          <div class="kpi-val">60%</div>
+          <div class="kpi-lbl">D7 Retention</div>
+          <div class="kpi-sub">Activation threshold</div>
+        </div>
+        <div class="kpi-card kpi-warn">
+          <div class="kpi-val">35%</div>
+          <div class="kpi-lbl">D60 Habit Badge</div>
+          <div class="kpi-sub">Habit formation</div>
+        </div>
+        <div class="kpi-card kpi-ok">
+          <div class="kpi-val">70%</div>
+          <div class="kpi-lbl">D180+ Retention</div>
+          <div class="kpi-sub">Long-term target</div>
+        </div>
+      </div>
+      <table class="cohort-table">
+        <thead>
+          <tr>
+            <th>Milestone</th>
+            <th>KPI chính</th>
+            <th>Target</th>
+            <th>Mức cảnh báo</th>
+            <th>Hành động</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="metric-name">D1</td>
+            <td>Chuyến đầu tiên</td>
+            <td class="target-val">100%</td>
+            <td class="alert-val">&lt;80%</td>
+            <td>Kiểm tra onboarding flow</td>
+          </tr>
+          <tr>
+            <td class="metric-name">D7</td>
+            <td>Activation Rate (&ge;7 chuyến)</td>
+            <td class="target-val">&ge;60%</td>
+            <td class="alert-val">&lt;40%</td>
+            <td>Tăng hỗ trợ CSR D5-D7</td>
+          </tr>
+          <tr>
+            <td class="metric-name">D30</td>
+            <td>Tỷ Lệ Giữ Chân</td>
+            <td class="target-val">&ge;50%</td>
+            <td class="alert-val">&lt;35%</td>
+            <td>Review streak + Win-Back</td>
+          </tr>
+          <tr>
+            <td class="metric-name">D60</td>
+            <td>Tỷ Lệ Huy Hiệu Thói Quen</td>
+            <td class="target-val">&ge;35%</td>
+            <td class="alert-val">&lt;20%</td>
+            <td>Tối ưu streak mechanics</td>
+          </tr>
+          <tr>
+            <td class="metric-name">D90</td>
+            <td>Tỷ Lệ Tier Thường Trực</td>
+            <td class="target-val">&ge;40%</td>
+            <td class="alert-val">&lt;25%</td>
+            <td>Tăng community touchpoints</td>
+          </tr>
+          <tr>
+            <td class="metric-name">D120</td>
+            <td>Tỷ Lệ Điểm Sinh Tồn</td>
+            <td class="target-val">&ge;35%</td>
+            <td class="alert-val">&lt;22%</td>
+            <td>Earning Guarantee sớm hơn</td>
+          </tr>
+          <tr>
+            <td class="metric-name">D180</td>
+            <td>Pro Tier Rate</td>
+            <td class="target-val">&ge;55%</td>
+            <td class="alert-val">&lt;40%</td>
+            <td>Review Referral Program</td>
+          </tr>
+          <tr>
+            <td class="metric-name">D365</td>
+            <td>Tỷ Lệ Champion Hoạt Động</td>
+            <td class="target-val">&ge;70%</td>
+            <td class="alert-val">&lt;55%</td>
+            <td>VIP review + kiểm tra incentive</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- TIER SYSTEM -->
+  <section id="tier" style="background:var(--gray-50)">
+    <div class="container">
+      <div class="section-eyebrow">
+        <div class="section-label">Hệ thống tầng bậc</div>
+        <div class="eyebrow-line"></div>
+      </div>
+      <div class="section-title">Hệ Thống Tier Tài Xế - 6 Cấp Bậc</div>
+      <div class="section-sub">Từ Tân Binh đến Champion: mỗi cấp bậc có quyền lợi rõ ràng, điều kiện minh bạch</div>
+      <div class="tier-flow">
+        <div class="tier-card tc0">
+          <span class="tier-badge">&#128203;</span>
+          <div class="tier-name">Tân Binh</div>
+          <div class="tier-range">D0 - D7</div>
+          <div class="tier-incentive">+20k</div>
+          <div class="tier-cond">Điều kiện: Đăng ký + chuyến đầu tiên<br>Quyền lợi: Micro-bonus chuyến 1/3/5/7 + support
+            ưu tiên</div>
+        </div>
+        <div class="tier-arrow">&#8594;</div>
+        <div class="tier-card tc1">
+          <span class="tier-badge">&#128640;</span>
+          <div class="tier-name">Triển Vọng</div>
+          <div class="tier-range">D8 - D60</div>
+          <div class="tier-incentive">+35k/tuan</div>
+          <div class="tier-cond">Dieu kien: D7 badge + &ge;7 chuyến/tuan<br>Quyền lợi: Weekly streak bonus + D30 Starter
+            Kit</div>
+        </div>
+        <div class="tier-arrow">&#8594;</div>
+        <div class="tier-card tc3">
+          <span class="tier-badge">&#128170;</span>
+          <div class="tier-name">Thường Trực</div>
+          <div class="tier-range">D61 - D120</div>
+          <div class="tier-incentive">Guarantee 60%</div>
+          <div class="tier-cond">Điều kiện: D60 Habit Badge + &ge;4 ngày/tuần<br>Quyền lợi: Earning guarantee sơ bộ +
+            Community access</div>
+        </div>
+        <div class="tier-arrow">&#8594;</div>
+        <div class="tier-card tc2">
+          <span class="tier-badge">&#11088;</span>
+          <div class="tier-name">Chuyên Nghiệp</div>
+          <div class="tier-range">D121 - D180</div>
+          <div class="tier-incentive">Guarantee 70%</div>
+          <div class="tier-cond">Điều kiện: D120 Survival + rating &ge;4.7<br>Quyền lợi: Upskill training + Referral
+            program</div>
+        </div>
+        <div class="tier-arrow">&#8594;</div>
+        <div class="tier-card tc4">
+          <span class="tier-badge">&#127942;</span>
+          <div class="tier-name">Champion</div>
+          <div class="tier-range">D181+</div>
+          <div class="tier-incentive">Guarantee 80%</div>
+          <div class="tier-cond">Điều kiện: D180 Pro Review + referee &ge;1<br>Quyền lợi: VIP support + Ambassador
+            status + D365 gift</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ROADMAP -->
+  <section id="roadmap" style="background:#fff">
+    <div class="container">
+      <div class="section-eyebrow">
+        <div class="section-label">Lộ trình triển khai</div>
+        <div class="eyebrow-line"></div>
+      </div>
+      <div class="section-title">Lộ Trình Triển Khai - Q2/Q3 2026</div>
+      <div class="section-sub">Lộ trình 4 giai đoạn triển khai, ưu tiên tác động lớn nhất trước</div>
+      <div class="roadmap">
+        <div class="rm-card rm-p1">
+          <div class="rm-phase">Giai đoạn 1</div>
+          <div class="rm-time">Tháng 6/2026 - Nền Tảng</div>
+          <ul class="rm-items">
+            <li><span class="check">&#10003;</span>Xây dựng trigger system D1/D7/D30 tự động</li>
+            <li><span class="check">&#10003;</span>Chuẩn hóa script CSR Win-Back</li>
+            <li><span class="check">&#10003;</span>Triển khai Onboarding Checklist mới</li>
+            <li><span class="check">&#10003;</span>Bắt đầu đo D7 Activation Rate theo cohort</li>
+          </ul>
+        </div>
+        <div class="rm-card rm-p2">
+          <div class="rm-phase">Giai đoạn 2</div>
+          <div class="rm-time">Tháng 7/2026 - Habit Loop</div>
+          <ul class="rm-items">
+            <li><span class="check">&#10003;</span>Ra mắt Streak System trong app</li>
+            <li><span class="check">&#10003;</span>Triển khai D30 Starter Kit (1 khu vực pilot)</li>
+            <li><span class="check">&#10003;</span>Xây dựng D60 Habit Badge ceremony</li>
+            <li><span class="check">&#10003;</span>Mở Zalo Community theo Station</li>
+          </ul>
+        </div>
+        <div class="rm-card rm-p3">
+          <div class="rm-phase">Giai đoạn 3</div>
+          <div class="rm-time">Tháng 8/2026 - Tier &amp; Guarantee</div>
+          <ul class="rm-items">
+            <li><span class="check">&#10003;</span>Launch Earning Guarantee pilot (Thường Trực+)</li>
+            <li><span class="check">&#10003;</span>Triển khai Referral Program</li>
+            <li><span class="check">&#10003;</span>Mở rộng Starter Kit toàn quốc</li>
+            <li><span class="check">&#10003;</span>Bắt đầu Ambassador Program</li>
+          </ul>
+        </div>
+        <div class="rm-card rm-p4">
+          <div class="rm-phase">Giai đoạn 4</div>
+          <div class="rm-time">Tháng 9+/2026 - Scale</div>
+          <ul class="rm-items">
+            <li><span class="check">&#10003;</span>Full automation trigger system (AI-driven)</li>
+            <li><span class="check">&#10003;</span>Cohort analytics dashboard real-time</li>
+            <li><span class="check">&#10003;</span>D365 Anniversary Program</li>
+            <li><span class="check">&#10003;</span>Review toàn hệ thống và optimize</li>
+          </ul>
+        </div>
+      </div>
+      <div class="insight-box" style="margin-top:32px">
+        <div class="insight-icon">&#128161;</div>
+        <p><strong>Nguyên tắc triển khai:</strong> Đo lường trước khi scale. Mỗi giai đoạn phải có dữ liệu cohort rõ
+          ràng trước khi chuyển sang giai đoạn tiếp theo. <strong>KPI quan trọng nhất: D7 Activation Rate</strong> - nếu
+          chỉ số này tăng, toàn bộ hệ thống sẽ tốt lên.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="report-footer">
+    <div class="container">
+      <strong>Driver Journey Framework v1.2</strong>
+      <div class="footer-divider"></div>
+      <p>Ahamove &bull; Driver Management Team &bull; 28/05/2026</p>
+      <p style="margin-top:8px">Owner: <strong>Le Phuong Khanh</strong> &bull; Reviewed by: DM Leadership</p>
+    </div>
+  </footer>
+
+  <button class="btt" id="btt" onclick="window.scrollTo({top:0,behavior:'smooth'})">&#8679;</button>
+
+  <script>
+    function showPhase(n) {
+      document.querySelectorAll('.phase-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('phase-' + n).classList.add('active');
+      document.querySelectorAll('.tab-btn')[n].classList.add('active');
+    }
+    const btt = document.getElementById('btt');
+    window.addEventListener('scroll', () => {
+      btt.classList.toggle('visible', window.scrollY > 300);
+    });
+  </script>
+
+</body>
+
+</html>
