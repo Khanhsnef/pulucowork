@@ -447,16 +447,36 @@
   <div class="login-box">
     <div style="font-size:48px;margin-bottom:12px">🏷️</div>
     <h2>Tag Request Portal</h2>
-    <p>Đăng nhập bằng tài khoản <strong>@ahamove.com</strong> để tiếp tục.<br>Vai trò sẽ được tự động xác định theo email.</p>
-    <button onclick="startGoogleLogin()" style="
-      margin-top:8px; padding:12px 28px; border:none; border-radius:50px; cursor:pointer;
-      background:#fff; color:#1f1f1f; font-size:15px; font-weight:600;
-      display:flex; align-items:center; gap:10px; box-shadow:0 2px 8px rgba(0,0,0,0.25);
-    ">
-      <svg width="20" height="20" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.18 1.48-4.97 2.31-8.16 2.31-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
-      Đăng nhập với Google
-    </button>
-    <p class="hint" style="margin-top:14px;">Chỉ tài khoản @ahamove.com được phép truy cập.</p>
+    <p>Xác thực email <strong>@ahamove.com</strong> qua mã OTP Gmail.<br>Vai trò (Requester / Lead / DM / QM) sẽ tự động xác định theo email.</p>
+    <div id="otp-step-1" style="display:flex;flex-direction:column;gap:12px;width:100%;margin-top:8px;">
+      <input id="login-email-input" type="email" placeholder="ten.ban@ahamove.com"
+        onkeydown="if(event.key==='Enter') requestOtp()"
+        style="width:100%;padding:12px 14px;border-radius:10px;border:1px solid var(--border);background:rgba(15,23,42,.85);color:var(--text-1);font-size:14px;outline:none;" />
+      <button id="btn-send-otp" onclick="requestOtp()" style="
+        width:100%; padding:12px 24px; border:none; border-radius:10px; cursor:pointer;
+        background:linear-gradient(135deg,#0D9488,#0F766E); color:#fff; font-size:15px; font-weight:700;
+        box-shadow:0 2px 8px rgba(0,0,0,0.25);
+      ">
+        📩 Gửi mã OTP về Gmail
+      </button>
+    </div>
+    <div id="otp-step-2" style="display:none;flex-direction:column;gap:12px;width:100%;margin-top:8px;">
+      <div id="otp-sent-hint" style="font-size:13px;color:#5EEAD4;"></div>
+      <input id="login-otp-input" type="text" inputmode="numeric" maxlength="6" placeholder="Nhập mã OTP 6 số"
+        onkeydown="if(event.key==='Enter') verifyOtp()"
+        style="width:100%;padding:12px 14px;border-radius:10px;border:1px solid var(--border);background:rgba(15,23,42,.85);color:var(--text-1);font-size:18px;letter-spacing:6px;text-align:center;outline:none;" />
+      <button id="btn-verify-otp" onclick="verifyOtp()" style="
+        width:100%; padding:12px 24px; border:none; border-radius:10px; cursor:pointer;
+        background:linear-gradient(135deg,#FF6B00,#EA580C); color:#fff; font-size:15px; font-weight:700;
+        box-shadow:0 2px 8px rgba(0,0,0,0.25);
+      ">
+        ✅ Xác nhận &amp; Vào Portal
+      </button>
+      <button onclick="resetOtpLogin()" style="background:none;border:none;color:var(--text-3);font-size:12px;cursor:pointer;text-decoration:underline;">
+        Đổi email khác / Gửi lại OTP
+      </button>
+    </div>
+    <p class="hint" style="margin-top:14px;">Chỉ tài khoản @ahamove.com được phép truy cập (phiên lưu 7 ngày).</p>
   </div>
 </div>
 
@@ -522,9 +542,85 @@ var dmCtx  = {id:null};
 var OAUTH_CLIENT_ID = '29825650321-ucb7jc8a3rvmt3fn7nvntaajnvfrh673.apps.googleusercontent.com';
 var OAUTH_REDIRECT  = window.location.origin + window.location.pathname;
 
-var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyqUdTw-palPPXOyR4OAzrVlsgEF0ospSQl2E47G3lyEv-W1jvINrGmlYxKWjx-RvLMbg/exec';
+var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyAhY61DHjFtKFbwfrcnxsQ-zm9ZFrbfBJSrFXUix_wN9m9-UBLXYcD0O2af2oIIEAs/exec';
 
 var OAUTH_SCOPES = ['openid', 'email', 'profile'].join(' ');
+
+var _pendingOtpEmail = '';
+
+function resetOtpLogin() {
+  _pendingOtpEmail = '';
+  document.getElementById('otp-step-1').style.display = 'flex';
+  document.getElementById('otp-step-2').style.display = 'none';
+}
+
+function requestOtp() {
+  var inp = document.getElementById('login-email-input');
+  var btn = document.getElementById('btn-send-otp');
+  var raw = (inp ? inp.value : '').trim().toLowerCase();
+  if (!raw || !raw.endsWith('@ahamove.com')) {
+    alert('Vui lòng nhập đúng email @ahamove.com của bạn.');
+    if (inp) inp.focus();
+    return;
+  }
+  btn.disabled = true;
+  btn.textContent = '⏳ Đang gửi OTP...';
+  fetch(SCRIPT_URL + '?action=send_otp&email=' + encodeURIComponent(raw))
+    .then(function(r) { return r.json(); })
+    .then(function(res) {
+      btn.disabled = false;
+      btn.textContent = '📩 Gửi mã OTP về Gmail';
+      if (!res || !res.ok) {
+        alert((res && res.error) ? res.error : 'Không gửi được OTP. Kiểm tra lại Apps Script deploy (Anyone).');
+        return;
+      }
+      _pendingOtpEmail = raw;
+      document.getElementById('otp-sent-hint').textContent = 'Đã gửi mã 6 số tới ' + raw + ' (kiểm tra Gmail)';
+      document.getElementById('otp-step-1').style.display = 'none';
+      document.getElementById('otp-step-2').style.display = 'flex';
+      document.getElementById('login-otp-input').focus();
+    })
+    .catch(function(err) {
+      btn.disabled = false;
+      btn.textContent = '📩 Gửi mã OTP về Gmail';
+      alert('Lỗi kết nối Apps Script: ' + err + '\nHãy chắc chắn Apps Script đã deploy ở chế độ Execute as: Me + Anyone.');
+    });
+}
+
+function verifyOtp() {
+  var otpInp = document.getElementById('login-otp-input');
+  var btn = document.getElementById('btn-verify-otp');
+  var otp = (otpInp ? otpInp.value : '').trim();
+  if (!otp || otp.length < 6) {
+    alert('Vui lòng nhập đủ 6 số OTP.');
+    if (otpInp) otpInp.focus();
+    return;
+  }
+  btn.disabled = true;
+  btn.textContent = '⏳ Đang xác thực...';
+  fetch(SCRIPT_URL + '?action=verify_otp&email=' + encodeURIComponent(_pendingOtpEmail) + '&otp=' + encodeURIComponent(otp))
+    .then(function(r) { return r.json(); })
+    .then(function(res) {
+      btn.disabled = false;
+      btn.textContent = '✅ Xác nhận & Vào Portal';
+      if (!res || !res.ok) {
+        alert((res && res.error) ? res.error : 'Mã OTP không đúng hoặc đã hết hạn.');
+        return;
+      }
+      var name = _pendingOtpEmail.split('@')[0];
+      try {
+        localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify({
+          email: _pendingOtpEmail, name: name, avatar: '', exp: Date.now() + 7*24*3600*1000
+        }));
+      } catch (e) {}
+      applyUser(_pendingOtpEmail, name, '');
+    })
+    .catch(function(err) {
+      btn.disabled = false;
+      btn.textContent = '✅ Xác nhận & Vào Portal';
+      alert('Lỗi xác thực OTP: ' + err);
+    });
+}
 
 function startGoogleLogin(prompt_val) {
   var params = [
@@ -610,12 +706,13 @@ document.addEventListener('DOMContentLoaded', function() {
     }
   }
 
-  // Case 2: Đã có session lưu
+  // Case 2: Đã có session lưu (kiểm tra hạn 7 ngày)
   var saved = null;
   try { saved = JSON.parse(localStorage.getItem(AUTH_STORAGE_KEY)); } catch(e){}
-  if (saved && saved.email && saved.email.endsWith('@ahamove.com')) {
+  if (saved && saved.email && saved.email.endsWith('@ahamove.com') && (!saved.exp || saved.exp > Date.now())) {
     applyUser(saved.email, saved.name, saved.avatar);
   } else {
+    localStorage.removeItem(AUTH_STORAGE_KEY);
     document.getElementById('login-overlay').style.display = 'flex';
   }
 });
