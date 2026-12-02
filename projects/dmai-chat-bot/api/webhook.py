@@ -1,9 +1,11 @@
-"""Vercel Serverless Webhook entrypoint for @DMAIChat_Bot."""
+"""Vercel Serverless Webhook entrypoint for @DMAIChat_Bot (v3 Owner Group Assistant)."""
 
+import hmac
+import html as _html
 import json
 import os
 import sys
-import urllib.request
+import urllib.parse
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from typing import Any
@@ -13,55 +15,179 @@ if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
 import bot_core  # noqa: E402
+import group_memory  # noqa: E402
 import ops_metrics  # noqa: E402
 
 
-def _send_typing(chat_id: Any) -> None:
-    try:
-        url = f"https://api.telegram.org/bot{bot_core.TOKEN}/sendChatAction"
-        req = urllib.request.Request(
-            url,
-            data=json.dumps({"chat_id": chat_id, "action": "typing"}).encode("utf-8"),
-            headers={"Content-Type": "application/json"},
-        )
-        urllib.request.urlopen(req, timeout=3)
-    except Exception:
-        pass
+def _handle_my_chat_member(update_member: dict[str, Any]) -> None:
+    """Silently register newly joined/left groups, guard against unauthorized adds, and notify Owner via DM."""
+    chat = update_member.get("chat") or {}
+    if chat.get("type") not in ("group", "supergroup"):
+        return
+    old_status = (update_member.get("old_chat_member") or {}).get("status", "")
+    new_status = (update_member.get("new_chat_member") or {}).get("status", "")
+    actor = update_member.get("from") or {}
+    actor_label = _html.escape(group_memory._format_sender(actor))
+    cid = chat.get("id")
+    title = _html.escape((chat.get("title") or str(cid)).strip())
+    owner_dm = group_memory.get_owner_chat_id()
+
+    if old_status in ("left", "kicked", "") and new_status in ("member", "administrator"):
+        added_by_owner = group_memory.is_owner_user(actor)
+        if not added_by_owner:
+            # Allow only if Owner is actually a member of this group (e.g., an Admin added the bot for Khanh);
+            # otherwise leave immediately to prevent unauthorized use.
+            if not bot_core.is_owner_in_chat(cid):
+                bot_core.leave_chat(cid)
+                if owner_dm:
+                    bot_core.send_telegram_html(
+                        owner_dm,
+                        f"🛡️ <b>Đã chặn add trái phép:</b> {actor_label} vừa kéo bot vào nhóm <b>{title}</b> (<code>{cid}</code>) không có bạn.\n"
+                        "Bot đã tự động rời khỏi nhóm đó ngay lập tức.",
+                        log_to_memory=False,
+                    )
+                return
+
+            # Owner IS in this group, but someone else added the bot -> stay silently & offer 1-tap Leave button in DM
+            group_memory.update_group_membership(chat, new_status)
+            bot_core.register_owner_group_commands(cid)
+            if owner_dm:
+                bot_core.send_telegram_html(
+                    owner_dm,
+                    f"👁️ {actor_label} vừa thêm bot vào nhóm <b>{title}</b> (<code>{cid}</code>) (bạn đang ở trong nhóm này).\n"
+                    "Bot đang lắng nghe ngầm & im lặng hoàn toàn với người khác. Nếu không phải bạn nhờ add, bấm nút dưới để bot thoát ngay:",
+                    reply_markup={
+                        "inline_keyboard": [[{"text": "🚪 Rời khỏi nhóm này ngay", "callback_data": f"grp_leave:{cid}"}]]
+                    },
+                    log_to_memory=False,
+                )
+            return
+
+        group_memory.update_group_membership(chat, new_status)
+        bot_core.register_owner_group_commands(cid)
+        if owner_dm:
+            bot_core.send_telegram_html(
+                owner_dm,
+                f"👁️ Đã vào nhóm <b>{title}</b> (<code>{cid}</code>) — đang lắng nghe ngầm và im lặng hoàn toàn với người khác.",
+                log_to_memory=False,
+            )
+    elif new_status in ("left", "kicked"):
+        group_memory.update_group_membership(chat, new_status)
+        if owner_dm:
+            bot_core.send_telegram_html(
+                owner_dm,
+                f"👋 Bot vừa rời khỏi nhóm <b>{title}</b> (<code>{cid}</code>).",
+                log_to_memory=False,
+            )
 
 
 def process_update(update: dict[str, Any]) -> None:
-    """Process a single Telegram update in DM or any Group chat."""
-    message = update.get("message") or update.get("edited_message")
+    """Process a single Telegram update (DM, Group, Callback, Membership)."""
+    # 1. Inline keyboard callbacks (DM draft approval, group picker, etc.)
+    if update.get("callback_query"):
+        bot_core.handle_callback_query(update["callback_query"])
+        return
+
+    # 2. Bot added to / removed from a group
+    if update.get("my_chat_member"):
+        _handle_my_chat_member(update["my_chat_member"])
+        return
+
+    # 3. Regular or edited message
+    is_edited = False
+    message = update.get("message")
+    if not message:
+        message = update.get("edited_message")
+        is_edited = True
     if not message:
         return
 
     chat = message.get("chat") or {}
     chat_id = chat.get("id")
-    text = message.get("text") or message.get("caption") or ""
-    msg_id = message.get("message_id")
-    if not chat_id or not text:
+    chat_type = chat.get("type", "")
+    if not chat_id:
         return
 
+    is_group = chat_type in ("group", "supergroup")
+    text = (message.get("text") or message.get("caption") or "").strip()
+    msg_id = message.get("message_id")
+    thread_id = message.get("message_thread_id")
+
+    # STEP A: SILENT GROUP OBSERVER — record ALL members' messages (text, photos + Vision, replies, forwards)
+    # Skip logging Owner's direct meta-commands to @DMAIChat_Bot so summaries stay focused on real conversation.
+    if is_group:
+        text_low = text.lower()
+        sender_is_owner = group_memory.is_owner_user(message.get("from"))
+        is_owner_bot_meta = sender_is_owner and (
+            text.startswith("/")
+            or "@dmaichat_bot" in text_low
+            or text_low.startswith(("bot ơi", "bot oi", "trợ lý ơi", "tro ly oi"))
+        )
+        recorded = None
+        if not is_owner_bot_meta:
+            try:
+                recorded = group_memory.record_group_message(
+                    message,
+                    token=bot_core.TOKEN,
+                    gemini_api_key=bot_core.GEMINI_API_KEY or "",
+                    is_edited=is_edited,
+                    enable_eager_vision=True,
+                )
+            except Exception as exc:
+                print(f"⚠️ Group observer error: {exc}")
+
+        # Log any message tagging @lephuongkhanh into owner_mentions.json for the 2-hour To-Do digest
+        if not is_owner_bot_meta and group_memory.message_mentions_owner(message):
+            try:
+                group_memory.record_owner_mention(message, recorded_msg=recorded)
+            except Exception as exc:
+                print(f"⚠️ Owner mention logger error: {exc}")
+
+        # If Owner directly replies to a previously tagged message, auto-mark that mention as done
+        if sender_is_owner and not is_edited and message.get("reply_to_message"):
+            try:
+                group_memory.auto_resolve_mentions_by_owner_reply(chat_id, message)
+            except Exception as exc:
+                print(f"⚠️ Mention auto-resolve warning: {exc}")
+
+    # Do not re-trigger responses on message edits
+    if is_edited:
+        return
+
+    # STEP B: STRICT OWNER-ONLY RESPONSE GATE
+    # Bot stays 100% invisible & silent to everyone except Owner (Khanh).
+    if not group_memory.is_owner_user(message.get("from")):
+        return
+
+    # Allow Owner to send a photo without caption in DM for direct Vision analysis
+    if not text and not is_group and group_memory._extract_photo_file_id(message):
+        text = "Đọc và phân tích ngắn gọn nội dung bức ảnh này giúp tôi."
+
+    if not text:
+        return
+
+    # STEP C: COMMAND & NATURAL MESSAGE ROUTING (OWNER VERIFIED)
     if text.startswith("/"):
         cmd = text.split()[0].split("@")[0].lower()
-        arg = text.partition(" ")[2].strip().lower()
-        force_refresh = arg == "refresh"
+        arg = text.partition(" ")[2].strip()
+        arg_low = arg.lower()
+        force_refresh = arg_low == "refresh"
 
         if cmd in ("/report", "/ops", "/sgn"):
-            _send_typing(chat_id)
-            if arg in ("week", "weekly", "tuan", "tuần"):
+            bot_core.send_typing(chat_id, message_thread_id=thread_id)
+            if arg_low in ("week", "weekly", "tuan", "tuần"):
                 try:
                     report_html = ops_metrics.fetch_period_report("week")
-                    bot_core.send_telegram_html(chat_id, report_html, reply_to_message_id=msg_id)
+                    bot_core.send_telegram_html(chat_id, report_html, reply_to_message_id=msg_id, message_thread_id=thread_id, log_to_memory=False)
                 except Exception as exc:
-                    bot_core.send_telegram_msg(chat_id, f"⚠️ Không tạo được báo cáo tuần: `{exc}`", reply_to_message_id=msg_id)
+                    bot_core.send_telegram_msg(chat_id, f"⚠️ Không tạo được báo cáo tuần: `{exc}`", reply_to_message_id=msg_id, log_to_memory=False)
                 return
-            if arg in ("month", "monthly", "thang", "tháng"):
+            if arg_low in ("month", "monthly", "thang", "tháng"):
                 try:
                     report_html = ops_metrics.fetch_period_report("month")
-                    bot_core.send_telegram_html(chat_id, report_html, reply_to_message_id=msg_id)
+                    bot_core.send_telegram_html(chat_id, report_html, reply_to_message_id=msg_id, message_thread_id=thread_id, log_to_memory=False)
                 except Exception as exc:
-                    bot_core.send_telegram_msg(chat_id, f"⚠️ Không tạo được báo cáo tháng: `{exc}`", reply_to_message_id=msg_id)
+                    bot_core.send_telegram_msg(chat_id, f"⚠️ Không tạo được báo cáo tháng: `{exc}`", reply_to_message_id=msg_id, log_to_memory=False)
                 return
             refresh_note = ""
             if force_refresh:
@@ -73,36 +199,36 @@ def process_update(update: dict[str, Any]) -> None:
                 )
             try:
                 report_html = ops_metrics.fetch_full_executive_report(force_refresh=force_refresh)
-                bot_core.send_telegram_html(chat_id, refresh_note + report_html, reply_to_message_id=msg_id)
+                bot_core.send_telegram_html(chat_id, refresh_note + report_html, reply_to_message_id=msg_id, message_thread_id=thread_id, log_to_memory=False)
             except Exception as exc:
-                bot_core.send_telegram_msg(chat_id, f"⚠️ Không tạo được báo cáo tổng hợp: `{exc}`", reply_to_message_id=msg_id)
+                bot_core.send_telegram_msg(chat_id, f"⚠️ Không tạo được báo cáo tổng hợp: `{exc}`", reply_to_message_id=msg_id, log_to_memory=False)
             return
 
         if cmd in ("/supply", "/active"):
-            _send_typing(chat_id)
+            bot_core.send_typing(chat_id, message_thread_id=thread_id)
             try:
                 brief = ops_metrics.fetch_supply_brief(force_refresh=force_refresh)
-                bot_core.send_telegram_html(chat_id, brief, reply_to_message_id=msg_id)
+                bot_core.send_telegram_html(chat_id, brief, reply_to_message_id=msg_id, message_thread_id=thread_id, log_to_memory=False)
             except Exception as exc:
-                bot_core.send_telegram_msg(chat_id, f"⚠️ Không lấy được chỉ số Nguồn cung (Card 74433): `{exc}`", reply_to_message_id=msg_id)
+                bot_core.send_telegram_msg(chat_id, f"⚠️ Không lấy được chỉ số Nguồn cung (Card 74433): `{exc}`", reply_to_message_id=msg_id, log_to_memory=False)
             return
 
         if cmd in ("/kpi", "/orders", "/perf"):
-            _send_typing(chat_id)
+            bot_core.send_typing(chat_id, message_thread_id=thread_id)
             try:
                 brief = ops_metrics.fetch_kpi_brief(force_refresh=force_refresh)
-                bot_core.send_telegram_html(chat_id, brief, reply_to_message_id=msg_id)
+                bot_core.send_telegram_html(chat_id, brief, reply_to_message_id=msg_id, message_thread_id=thread_id, log_to_memory=False)
             except Exception as exc:
-                bot_core.send_telegram_msg(chat_id, f"⚠️ Không lấy được chỉ số KPI (Card 67888): `{exc}`", reply_to_message_id=msg_id)
+                bot_core.send_telegram_msg(chat_id, f"⚠️ Không lấy được chỉ số KPI (Card 67888): `{exc}`", reply_to_message_id=msg_id, log_to_memory=False)
             return
 
         if cmd in ("/driver", "/income"):
-            _send_typing(chat_id)
+            bot_core.send_typing(chat_id, message_thread_id=thread_id)
             try:
                 brief = ops_metrics.fetch_driver_brief(force_refresh=force_refresh)
-                bot_core.send_telegram_html(chat_id, brief, reply_to_message_id=msg_id)
+                bot_core.send_telegram_html(chat_id, brief, reply_to_message_id=msg_id, message_thread_id=thread_id, log_to_memory=False)
             except Exception as exc:
-                bot_core.send_telegram_msg(chat_id, f"⚠️ Không lấy được chỉ số Driver (Card 75557): `{exc}`", reply_to_message_id=msg_id)
+                bot_core.send_telegram_msg(chat_id, f"⚠️ Không lấy được chỉ số Driver (Card 75557): `{exc}`", reply_to_message_id=msg_id, log_to_memory=False)
             return
 
         if cmd in ("/mac", "/health", "/mac_clean") and os.environ.get("VERCEL"):
@@ -110,24 +236,27 @@ def process_update(update: dict[str, Any]) -> None:
                 chat_id,
                 "💻 Lệnh <code>/mac</code> chỉ quét được phần cứng khi máy Mac đang bật.\n"
                 "☁️ Hiện tại <code>@DMAIChat_Bot</code> đang chạy <b>24/7 trên Vercel Cloud</b> — "
-                "gõ <code>/report</code>, <code>/ops</code>, <code>/kpi</code>, <code>/supply</code>, <code>/driver</code> để xem báo cáo vận hành.",
+                "dùng <code>/sum</code>, <code>/reply</code>, <code>/groups</code>, <code>/ops</code>, <code>/kpi</code>.",
                 reply_to_message_id=msg_id,
+                message_thread_id=thread_id,
+                log_to_memory=False,
             )
             return
 
         if cmd == "/ask":
-            query = text.partition(" ")[2].strip()
-            if query:
-                bot_core.handle_natural_message(chat_id, f"@DMAIChat_Bot {query}", msg_id, message)
+            if arg:
+                bot_core.handle_natural_message(chat_id, f"@DMAIChat_Bot {arg}", msg_id, message)
             else:
                 bot_core.send_telegram_html(
                     chat_id,
-                    "💡 Dùng <code>/ask &lt;câu hỏi&gt;</code> hoặc tag <code>@DMAIChat_Bot &lt;câu hỏi&gt;</code> / reply tin nhắn của bot để phân tích chuyên sâu.",
+                    "💡 Dùng <code>/ask &lt;câu hỏi&gt;</code> hoặc tag <code>@DMAIChat_Bot &lt;câu hỏi&gt;</code> để phân tích theo ngữ cảnh group + số liệu Ops.",
                     reply_to_message_id=msg_id,
+                    message_thread_id=thread_id,
+                    log_to_memory=False,
                 )
             return
 
-        bot_core.handle_command(chat_id, text, msg_id)
+        bot_core.handle_command(chat_id, text, msg_id, message=message)
     else:
         bot_core.handle_natural_message(chat_id, text, msg_id, message)
 
@@ -143,16 +272,47 @@ class handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _verify_cron_secret(self) -> bool:
+        expected = os.environ.get("CRON_SECRET", "").strip()
+        if not expected:
+            return False
+        hdr = (self.headers.get("X-Cron-Secret") or "").strip()
+        auth = (self.headers.get("Authorization") or "").strip()
+        if auth.lower().startswith("bearer "):
+            token = auth[7:].strip()
+        else:
+            token = hdr
+        return bool(token) and hmac.compare_digest(token, expected)
+
     def do_GET(self) -> None:
+        parsed = urllib.parse.urlparse(self.path)
+        params = urllib.parse.parse_qs(parsed.query)
+        action = (params.get("action") or [""])[0].strip().lower()
+
+        if action == "mention_digest":
+            if not self._verify_cron_secret():
+                self._send_json(401, {"ok": False, "error": "Unauthorized cron trigger"})
+                return
+            try:
+                res = bot_core.handle_mention_digest(is_scheduled=True)
+                self._send_json(200, res)
+            except Exception as exc:
+                self._send_json(500, {"ok": False, "error": str(exc)})
+            return
+
         self._send_json(
             200,
             {
                 "ok": True,
                 "service": "dmai-chat-bot",
                 "bot": "@DMAIChat_Bot",
-                "version": "2.0-multi-sheet-executive",
+                "version": "3.1-owner-group-assistant-mentions",
                 "mode": "vercel-webhook",
                 "bot_configured": bool(bot_core.TOKEN),
+                "owner_only": bool(group_memory.OWNER_USER_ID),
+                "memory_gist_configured": group_memory._gist_configured(),
+                "mention_cron_ready": bool(os.environ.get("CRON_SECRET")),
+                "vision_enabled": bool(bot_core.GEMINI_API_KEY),
                 "ai_configured": bool(
                     bot_core.GEMINI_API_KEY or bot_core.OPENAI_API_KEY or bot_core.ANTHROPIC_API_KEY
                 ),

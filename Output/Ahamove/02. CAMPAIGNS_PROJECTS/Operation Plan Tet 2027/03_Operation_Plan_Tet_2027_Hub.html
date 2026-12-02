@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ahamove — Operation Plan Tết 2027 (Đinh Mùi Húc Lộc) Control Hub</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --aha-orange: #FF6B00; --aha-orange-soft: #FFF3EB; --aha-navy: #1E293B;
+      --aha-slate: #64748B; --aha-bg: #F8FAFC; --aha-card: #FFFFFF; --aha-border: #E2E8F0;
+      --aha-green: #10B981; --aha-green-soft: #E8F5EC; --aha-red: #EF4444; --aha-red-soft: #FFF1F0;
+      --aha-amber: #F59E0B; --aha-amber-soft: #FEF3C7; --aha-blue: #2563EB; --aha-blue-soft: #EFF6FF;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: var(--aha-bg); color: var(--aha-navy); line-height: 1.5; padding: 20px; }
+    .container { max-width: 1500px; margin: 0 auto; }
+
+    .report-header {
+      background: var(--aha-card); border: 1px solid var(--aha-border); border-top: 5px solid var(--aha-orange);
+      border-radius: 12px; padding: 22px 26px; margin-bottom: 18px;
+      display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 14px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+    .category-tag { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--aha-orange); margin-bottom: 5px; }
+    .main-title { font-size: 22px; font-weight: 800; color: var(--aha-navy); margin-bottom: 5px; }
+    .subtitle { font-size: 13.5px; color: var(--aha-slate); }
+    .brand-badge { background: var(--aha-orange); color: #fff; font-weight: 800; font-size: 14px; padding: 9px 16px; border-radius: 8px; }
+
+    .key-takeaway {
+      background: var(--aha-orange-soft); border-left: 5px solid var(--aha-orange);
+      border-radius: 10px; padding: 16px 22px; margin-bottom: 18px;
+    }
+    .key-takeaway h2 { font-size: 13px; font-weight: 800; color: var(--aha-orange); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; }
+    .key-takeaway ul { padding-left: 18px; font-size: 13.5px; }
+    .key-takeaway li { margin-bottom: 5px; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .kpi-card { background: var(--aha-card); border: 1px solid var(--aha-border); border-top: 3px solid var(--aha-navy); border-radius: 10px; padding: 14px 16px; }
+    .kpi-card.k-org { border-top-color: var(--aha-orange); }
+    .kpi-card.k-red { border-top-color: var(--aha-red); background: var(--aha-red-soft); }
+    .kpi-card.k-grn { border-top-color: var(--aha-green); background: var(--aha-green-soft); }
+    .kpi-card.k-blu { border-top-color: var(--aha-blue); background: var(--aha-blue-soft); }
+    .kpi-lbl { font-size: 10.5px; font-weight: 800; text-transform: uppercase; color: var(--aha-slate); margin-bottom: 4px; }
+    .kpi-val { font-size: 17px; font-weight: 800; color: var(--aha-navy); margin-bottom: 3px; }
+    .kpi-sub { font-size: 12px; color: var(--aha-navy); }
+
+    /* Accessible Tabs */
+    .tabs-shell { background: var(--aha-card); border: 1px solid var(--aha-border); border-radius: 12px; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04); overflow: hidden; margin-bottom: 22px; }
+    .tablist { display: flex; overflow-x: auto; scroll-snap-type: inline proximity; border-bottom: 1px solid var(--aha-border); background: #F1F5F9; padding-inline: 10px; }
+    .tablist button { position: relative; flex: none; scroll-snap-align: start; border: none; background: transparent; color: var(--aha-slate); font-size: 13.5px; font-weight: 700; padding: 15px 18px; cursor: pointer; white-space: nowrap; }
+    .tablist button:hover { color: var(--aha-navy); }
+    .tablist button[aria-selected="true"] { color: var(--aha-orange); background: #FFFFFF; }
+    .tablist button[aria-selected="true"]::after { content: ""; position: absolute; inset: auto 0 0; border-block-end: 3px solid var(--aha-orange); }
+    .panel-inner { padding: 22px 24px; }
+
+    .sec-title { font-size: 16.5px; font-weight: 800; color: var(--aha-navy); margin-bottom: 4px; }
+    .sec-sub { font-size: 13px; color: var(--aha-slate); margin-bottom: 16px; }
+    .sub-h3 { font-size: 14.5px; font-weight: 800; color: var(--aha-orange); margin: 20px 0 10px; }
+
+    .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 18px; margin-bottom: 22px; }
+    .chart-box { background: #FFFFFF; border: 1px solid var(--aha-border); border-radius: 10px; padding: 16px 18px; }
+    .chart-title { font-size: 14px; font-weight: 800; color: var(--aha-navy); margin-bottom: 3px; }
+    .chart-desc { font-size: 12px; color: var(--aha-slate); margin-bottom: 12px; }
+    .chart-canvas-wrap { position: relative; height: 310px; width: 100%; }
+
+    /* Filters */
+    .filter-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; background: #F8FAFC; border: 1px solid var(--aha-border); border-radius: 10px; padding: 12px 16px; margin-bottom: 16px; }
+    .pill-btn { border: 1px solid var(--aha-border); background: #fff; color: var(--aha-navy); padding: 6px 12px; font-size: 12px; font-weight: 700; border-radius: 6px; cursor: pointer; }
+    .pill-btn.active { background: var(--aha-orange); border-color: var(--aha-orange); color: #fff; }
+    .pill-btn.active-blue { background: var(--aha-blue); border-color: var(--aha-blue); color: #fff; }
+
+    /* Responsive Sticky Table */
+    .table-wrapper { overflow: auto; max-inline-size: 100%; max-block-size: min(640px, 76vh); container-type: inline-size; border: 1px solid var(--aha-border); border-radius: 8px; margin-bottom: 18px; }
+    table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12.5px; }
+    caption { text-align: left; padding: 10px 14px; font-weight: 700; font-size: 12.5px; color: var(--aha-slate); background: #F8FAFC; border-bottom: 1px solid var(--aha-border); }
+    thead { position: sticky; inset-block-start: 0; z-index: 3; }
+    thead th { background: var(--aha-navy); color: #fff; font-weight: 700; text-align: left; padding: 10px 11px; white-space: nowrap; border-bottom: 2px solid var(--aha-orange); }
+    thead th:first-child { position: sticky; inset-inline-start: 0; z-index: 4; background: var(--aha-navy); }
+    thead th.th-orange { background: var(--aha-orange); }
+    thead th.num { text-align: right; }
+    tbody th { position: sticky; inset-inline-start: 0; z-index: 2; background: #fff; text-align: left; padding: 9px 11px; font-weight: 700; white-space: nowrap; border-bottom: 1px solid var(--aha-border); border-right: 1px solid var(--aha-border); }
+    tbody td { padding: 9px 11px; border-bottom: 1px solid var(--aha-border); vertical-align: top; }
+    tbody tr:hover td, tbody tr:hover th { background-color: #F1F5F9; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .wrap-md { min-width: 220px; }
+    .wrap-lg { min-width: 280px; }
+    .row-red th, .row-red td { background: #FFF1F0; }
+    .row-amb th, .row-amb td { background: #FEF3C7; }
+    .row-blu th, .row-blu td { background: #EFF6FF; }
+    .cell-grn { background: #E8F5EC; color: #065F46; }
+
+    /* Tags & Gantt */
+    .tag { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 4px; white-space: nowrap; }
+    .tag-p0 { background: #FEE2E2; color: #991B1B; }
+    .tag-p1 { background: #DBEAFE; color: #1E40AF; }
+    .ws-Strategy { background: #FFF3EB; color: #C2410C; }
+    .ws-Product { background: #EFF6FF; color: #1D4ED8; }
+    .ws-Design { background: #F5F3FF; color: #6D28D9; }
+    .ws-Ops { background: #E8F5EC; color: #047857; }
+    .ws-Procurement { background: #FEF3C7; color: #B45309; }
+    .ws-Comms { background: #FCE7F3; color: #BE185D; }
+
+    .gantt-cell { min-width: 240px; }
+    .gantt-track { position: relative; height: 18px; background: #F1F5F9; border-radius: 4px; overflow: hidden; border: 1px solid #E2E8F0; }
+    .gantt-bar { position: absolute; top: 2px; bottom: 2px; border-radius: 3px; background: var(--aha-orange); }
+    .gantt-axis { display: flex; justify-content: space-between; font-size: 10px; color: var(--aha-slate); margin-top: 2px; }
+
+    .footer { font-size: 12px; color: var(--aha-slate); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 8px 4px; }
+    @media (max-width: 720px) { .charts-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="report-header">
+      <div>
+        <div class="category-tag">PROJECT CONTROL HUB • OPERATION PLAN TẾT 2027 (ĐINH MÙI HÚC LỘC)</div>
+        <h1 class="main-title">KẾ HOẠCH VẬN HÀNH GIỮ CHÂN TÀI XẾ &amp; CHUỖI GAME TẾT ĐINH MÙI 2027</h1>
+        <p class="subtitle">Tích hợp Dữ liệu Cung–Cầu 6 Tuần Trước Tết (SGN &amp; HAN), Thẩm định Game "Đinh Mùi Húc Lộc" (~290.9M) &amp; Bảng Công Việc 32 Hạng Mục (`01/12/2026 – 21/02/2027`)</p>
+      </div>
+      <div class="brand-badge">TẾT 2027 OPS</div>
+    </header>
+
+    <section class="key-takeaway">
+      <h2>KEY TAKEAWAY — 4 ĐIỀU CHỈNH CHIẾN LƯỢC TỪ DỮ LIỆU 6 TUẦN TRƯỚC TẾT (KHÔNG TĂNG TRẦN BUDGET 290.9M)</h2>
+      <ul>
+        <li><strong>1. Kéo dài Main Game từ <code>29/01</code> sang hết <code>02/02/2027</code> (26 Tết):</strong> Bản gốc dừng tối 22 Tết — bỏ trống đúng 4 ngày sập FR nặng nhất năm (<code>30/01–02/02</code>: HAN 105K–114K đơn/ngày, FR từng rơi 58%–65%). Chia 2 chặng và bật <strong>"Siêu Húc Đỉnh Tết x2 Lượt" (<code>27/01–02/02</code>)</strong>.</li>
+        <li><strong>2. Dời Livestream Quay Vé Vàng từ <code>30/01</code> (23 Tết) sang tối Mùng 6 Khai xuân (<code>11/02/2027</code>):</strong> Vừa tránh phân tâm ngày đỉnh đơn 23 Tết, vừa tạo móc câu <strong>"Chạy &ge;1 đơn Mùng 4–6 kích hoạt Vé Vàng quay Xe máy điện"</strong> để cứu FR tuần <code>W+1</code> tại HAN (từng sập 55%–65%).</li>
+        <li><strong>3. Khóa Cutoff <code>NIM</code> &amp; Up-tier trước <code>W-4</code> (<code>04/01/2027</code>):</strong> <code>NIM</code> luôn gãy 50–67% từ <code>W-3</code>. Đẩy <strong>+435 <code>OLD_PT &rarr; OLD_FT</code>/miền</strong> (lọc tuổi &ge;30) và gọi <strong>+400 <code>Return</code></strong> ở Tích lượt Đợt 1 (`04–10/01`), gắn khóa chuỗi <strong>Combo <code>W-2 + W-1</code></strong>.</li>
+        <li><strong>4. Tái phân bổ Quỹ Quà <code>290.9M</code> theo đường cong rủi ro:</strong> Chuyển từ chia đều 50/50 sang <strong>HAN 55% – SGN 45%</strong> chặng đỉnh; dồn <strong>55% quỹ quà lớn (52k–1M &amp; 70% Mảnh 4 Dê Vàng) vào 7 ngày Cửa sổ Đỏ (`27/01–02/02`)</strong> và trích 10% làm Lì xì Khai xuân Mùng 4–6.</li>
+      </ul>
+    </section>
+
+    <section class="kpi-grid">
+      <div class="kpi-card k-org">
+        <div class="kpi-lbl">MỐC TẾT ĐINH MÙI 2027</div>
+        <div class="kpi-val">23 Táo: 30/01 | M1: 06/02</div>
+        <div class="kpi-sub">Còn 22 ngày tới Lookback (<code>23/12</code>) &amp; 48 ngày tới Game (<code>18/01</code>).</div>
+      </div>
+      <div class="kpi-card k-red">
+        <div class="kpi-lbl">CỬA SỔ ĐỎ SẬP SLA (W-1 → 26 TẾT)</div>
+        <div class="kpi-val">HAN FR 58–65% | SGN 69–74%</div>
+        <div class="kpi-sub">HAN có 46.4% TX &le;22t nên mất -2,183 TX ở <code>W-1</code> &amp; -73.4% ở <code>W0</code>.</div>
+      </div>
+      <div class="kpi-card k-grn">
+        <div class="kpi-lbl">MỤC TIÊU FR HIỆU CHỈNH (W-2 / W-1)</div>
+        <div class="kpi-val">HAN: 76%/72% | SGN: 83%/80%</div>
+        <div class="kpi-sub">Up-tier +435 <code>OLD_FT</code>/miền trước <code>04/01</code>; Game Participation &ge;65%.</div>
+      </div>
+      <div class="kpi-card k-blu">
+        <div class="kpi-lbl">TỔNG NGÂN SÁCH (KHÔNG VƯỢT TRẦN)</div>
+        <div class="kpi-val">290.9 Triệu VND</div>
+        <div class="kpi-sub"><code>AOP 5607</code>: 94.76M (Quà + Live) | <code>AOP 4802</code>: 196.14M (TKKM).</div>
+      </div>
+    </section>
+
+    <div class="tabs-shell">
+      <div class="tablist" focusgroup="tablist nomemory" role="tablist" aria-label="Điều hướng Project Operation Plan Tết 2027">
+        <button type="button" role="tab" id="tab-trend" aria-selected="true" focusgroupstart>1. Xu Hướng Cung–Cầu 6 Tuần Trước Tết</button>
+        <button type="button" role="tab" id="tab-audit" aria-selected="false">2. Thẩm Định Game &amp; Ngân Sách 290.9M</button>
+        <button type="button" role="tab" id="tab-weekly" aria-selected="false">3. Đánh Giá &amp; Action Từng Tuần (W-6 &rarr; W+1)</button>
+        <button type="button" role="tab" id="tab-tasks" aria-selected="false">4. Master Workplan &amp; Gantt Timeline (32 Tasks)</button>
+      </div>
+
+      <!-- TAB 1: SUPPLY VS DEMAND/FR -->
+      <div role="tabpanel" id="panel-trend" aria-labelledby="tab-trend">
+        <div class="panel-inner">
+          <h2 class="sec-title">1. Tổng Hợp Xu Hướng Cung – Cầu &amp; Điểm Gãy SLA 6 Tuần Trước Tết (SGN vs HAN)</h2>
+          <p class="sec-sub">Kết hợp đường cong <strong>Active Supply Index</strong> (<code>by week</code>) với <strong>Sản lượng Đơn &amp; Fulfillment Rate</strong> (<code>Historical Tết 2026</code>) để xác định chính xác điểm rơi can thiệp của Game Tết.</p>
+
+          <div class="charts-grid">
+            <div class="chart-box">
+              <div class="chart-title">TP.HCM (SGN): Supply Index (%) vs Order Demand (K) &amp; FR (%)</div>
+              <div class="chart-desc">Cầu lập đỉnh <code>W-2</code> (637K) &amp; <code>W-1</code> (538K) đúng lúc Supply gãy về 86.6% &rarr; FR rớt xuống 74.1% (đáy ngày 69.2%).</div>
+              <div class="chart-canvas-wrap"><canvas id="cSgnCrunch"></canvas></div>
+            </div>
+            <div class="chart-box">
+              <div class="chart-title">HÀ NỘI (HAN): Supply Index (%) vs Order Demand (K) &amp; FR (%)</div>
+              <div class="chart-desc">HAN có <strong>2 hố sập FR sâu</strong>: <code>W-1</code> (FR 64.5%, đáy ngày 58.0%) và <code>W+1</code> Khai xuân (FR 64.9%, đáy ngày 55.2%)!</div>
+              <div class="chart-canvas-wrap"><canvas id="cHanCrunch"></canvas></div>
+            </div>
+          </div>
+
+          <div tabindex="0" role="region" aria-labelledby="cap-6w" class="table-wrapper">
+            <table>
+              <caption id="cap-6w">Bảng 1: Dữ liệu Cung–Cầu 6 Tuần Trước Tết + W0 &amp; W+1 (Chiếu sang Lịch Tết Đinh Mùi 2027)</caption>
+              <thead>
+                <tr>
+                  <th>Tuần</th>
+                  <th>Thời gian (Tết 2027)</th>
+                  <th>Âm lịch</th>
+                  <th class="num">Supply SGN</th>
+                  <th class="num">Đơn SGN (Tết 26)</th>
+                  <th class="num th-orange">FR SGN</th>
+                  <th class="num">Supply HAN</th>
+                  <th class="num">Đơn HAN (Tết 26)</th>
+                  <th class="num th-orange">FR HAN</th>
+                  <th class="num">NIM SGN / HAN</th>
+                </tr>
+              </thead>
+              <tbody id="tb-6w"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: AUDIT & BUDGET -->
+      <div role="tabpanel" id="panel-audit" aria-labelledby="tab-audit" hidden="until-found">
+        <div class="panel-inner">
+          <h2 class="sec-title">2. Thẩm Định Bản Sơ Thảo "Đinh Mùi Húc Lộc" &amp; Tái Phân Bổ Ngân Sách 290.9M VND</h2>
+          <p class="sec-sub">Đối chiếu bản plan gốc với quy luật 6 tuần trước Tết để xử lý triệt để các điểm lệch pha Timeline, cơ chế khóa chuỗi và phân bổ quỹ thưởng.</p>
+
+          <h3 class="sub-h3">🔎 Bảng 2A: 6 Điểm Tinh Chỉnh Trọng Yếu (Bản Gốc &rarr; Operation Plan Tết 2027)</h3>
+          <div tabindex="0" role="region" aria-labelledby="cap-audit" class="table-wrapper">
+            <table>
+              <caption id="cap-audit">Audit &amp; Optimization Matrix cho Chuỗi Game Đinh Mùi Húc Lộc + Lookback 2026</caption>
+              <thead>
+                <tr>
+                  <th>Hạng mục</th>
+                  <th>Bản Sơ thảo Gốc</th>
+                  <th>Bằng chứng Dữ liệu</th>
+                  <th class="th-orange">Đề xuất Tối ưu (Operation Plan 2027)</th>
+                  <th>Ưu tiên</th>
+                </tr>
+              </thead>
+              <tbody id="tb-audit"></tbody>
+            </table>
+          </div>
+
+          <h3 class="sub-h3">💰 Bảng 2B: Cấu Trúc Ngân Sách Revised (290,897,544 VND) &amp; Đề Xuất Phân Bổ Thả Quà</h3>
+          <div tabindex="0" role="region" aria-labelledby="cap-budget" class="table-wrapper">
+            <table>
+              <caption id="cap-budget">Giữ nguyên tổng trần 290.9M — Tối ưu hóa tỷ trọng HAN 55%/SGN 45% và dồn 55% quà lớn vào 27/01–02/02</caption>
+              <thead>
+                <tr>
+                  <th>Dòng Ngân sách (AOP)</th>
+                  <th>Chi tiết Quà tặng / Giải thưởng</th>
+                  <th class="num">Ngân sách (VND)</th>
+                  <th class="num">%</th>
+                  <th class="th-orange">Đề xuất Phân bổ Thời điểm &amp; Vùng</th>
+                  <th>Ghi chú Thực thi</th>
+                </tr>
+              </thead>
+              <tbody id="tb-budget"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: WEEKLY PHASE PLAYBOOK -->
+      <div role="tabpanel" id="panel-weekly" aria-labelledby="tab-weekly" hidden="until-found">
+        <div class="panel-inner">
+          <h2 class="sec-title">3. Đánh Giá Chi Tiết &amp; Chiến Thuật Giữ Chân Theo Từng Tuần (W-6 &rarr; W+1)</h2>
+          <p class="sec-sub">Khớp nối từng mốc chiến dịch (Lookback, Noel, Tết DL, Tích lượt Đ1–Đ2, Game Chặng 1–2, Xuyên Tết, Livestream Mùng 6) với hành động bảo vệ Supply của DM.</p>
+
+          <div tabindex="0" role="region" aria-labelledby="cap-phase" class="table-wrapper">
+            <table>
+              <caption id="cap-phase">Weekly Phase Playbook — Tích hợp Gamification &amp; Supply Retention</caption>
+              <thead>
+                <tr>
+                  <th>Tuần</th>
+                  <th>Lịch Tết 2027</th>
+                  <th>Giai đoạn</th>
+                  <th class="th-orange">Chuỗi Chương trình Kích hoạt</th>
+                  <th>Hành động Giữ chân Tài xế Trọng tâm của DM</th>
+                </tr>
+              </thead>
+              <tbody id="tb-phase"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: MASTER WORKPLAN & GANTT -->
+      <div role="tabpanel" id="panel-tasks" aria-labelledby="tab-tasks" hidden="until-found">
+        <div class="panel-inner">
+          <h2 class="sec-title">4. Bảng Công Việc Chi Tiết &amp; Gantt Timeline Triển Khai (`01/12/2026 – 21/02/2027`)</h2>
+          <p class="sec-sub">32 hạng mục công việc cụ thể phân bổ trên 6 Workstreams. Lọc nhanh theo Bộ phận phụ trách hoặc Mức độ ưu tiên (<code>P0</code> = Đường găng bắt buộc).</p>
+
+          <div class="filter-bar">
+            <strong style="font-size:11.5px; color:var(--aha-slate); text-transform:uppercase;">Workstream:</strong>
+            <button type="button" class="pill-btn active" onclick="setTF('ws','ALL',this)">Tất cả (32)</button>
+            <button type="button" class="pill-btn" onclick="setTF('ws','Strategy & Budget',this)">Strategy &amp; Budget</button>
+            <button type="button" class="pill-btn" onclick="setTF('ws','Product & Tech',this)">Product &amp; Tech</button>
+            <button type="button" class="pill-btn" onclick="setTF('ws','Design & Creative',this)">Design &amp; Creative</button>
+            <button type="button" class="pill-btn" onclick="setTF('ws','Ops & Retention',this)">Ops &amp; Retention</button>
+            <button type="button" class="pill-btn" onclick="setTF('ws','Procurement & Logistics',this)">Procurement</button>
+            <button type="button" class="pill-btn" onclick="setTF('ws','Comms & Community (DE)',this)">Comms &amp; DE</button>
+            <span style="margin-left:auto; display:flex; gap:6px; align-items:center;">
+              <strong style="font-size:11.5px; color:var(--aha-slate);">Priority:</strong>
+              <button type="button" class="pill-btn active-blue" onclick="setTF('prio','ALL',this)">All</button>
+              <button type="button" class="pill-btn" onclick="setTF('prio','P0',this)">P0 Only</button>
+            </span>
+          </div>
+
+          <div tabindex="0" role="region" aria-labelledby="cap-tasks" class="table-wrapper">
+            <table>
+              <caption id="cap-tasks">Master Action Plan — Project Operation Plan Tết 2027 (Thanh Gantt chạy từ 01/12/2026 đến 21/02/2027)</caption>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Workstream</th>
+                  <th class="th-orange">Hạng mục Công việc &amp; Đầu ra</th>
+                  <th>Timeline (Start &rarr; End)</th>
+                  <th>Gantt (01/12 &rarr; 21/02)</th>
+                  <th>PIC / Support</th>
+                  <th>Prio</th>
+                  <th>Ghi chú / Rủi ro</th>
+                </tr>
+              </thead>
+              <tbody id="tb-tasks"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="footer">
+      <span><strong>Ahamove — Driver Management | Project: Operation Plan Tết 2027</strong></span>
+      <span>Đồng bộ với 01_Master_Operation_Plan_Tet_2027.md &amp; 02_Master_Workplan_Timeline_Tet_2027.xlsx</span>
+    </footer>
+  </div>
+
+  <script>
+    const HUB = {"sixWeeks": [{"rel": "W-6", "tet27": "21/12 – 27/12/26", "lunar": "13–19/11 AL", "sgn_sup": 99.7, "han_sup": 98.2, "sgn_req": 446203, "sgn_fr": 85.0, "han_req": 463679, "han_fr": 77.5, "sgn_nim": 81.5, "han_nim": 97.0, "phase": "Pha 1: Khởi động", "camp": "GO-LIVE Lookback 2026 (23/12) + Thưởng Noel (24–26/12)", "action": "Đẩy mở/share Lookback (+5 lượt Húc) gắn CTA lên hạng FT; giữ nhịp chạy Noel; tiếp tục Up-tier OLD_PT tuổi ≥30."}, {"rel": "W-5", "tet27": "28/12 – 03/01/27", "lunar": "20–26/11 AL", "sgn_sup": 100.4, "han_sup": 101.5, "sgn_req": 480133, "sgn_fr": 85.1, "han_req": 484665, "han_fr": 77.7, "sgn_nim": 106.5, "han_nim": 102.8, "phase": "Pha 1: Khởi động", "camp": "Thưởng Tết Dương lịch (31/12–02/01) + Lookback", "action": "Chặn tụt AR/FR dịp Tết DL tại HAN; chốt chuyển hóa cohort NIM T11–T12 lên NLM_FT trước hạn chót W-4."}, {"rel": "W-4", "tet27": "04/01 – 10/01/27", "lunar": "27/11–03/12 AL", "sgn_sup": 99.9, "han_sup": 100.3, "sgn_req": 479052, "sgn_fr": 84.2, "han_req": 499875, "han_fr": 73.2, "sgn_nim": 112.1, "han_nim": 100.2, "phase": "Pha 1: CUTOFF Nạp cung", "camp": "Tích lượt Đợt 1: Win-Back Inactive (04–10/01) + UAT Game", "action": "HẠN CHÓT CUTOFF NIM & UP-TIER! Gọi Return tuổi ≥30 (HAN/SGN); chốt +435 OLD_FT/miền; UAT xong 100% Game Tết."}, {"rel": "W-3", "tet27": "11/01 – 17/01/27", "lunar": "04–10/12 AL", "sgn_sup": 99.3, "han_sup": 104.9, "sgn_req": 521394, "sgn_fr": 82.0, "han_req": 528853, "han_fr": 75.2, "sgn_nim": 87.5, "han_nim": 80.8, "phase": "Pha 2: Tăng tốc", "camp": "Tích lượt Đợt 2: Thưởng tuần đặc biệt (11–17/01) + Teasing Game", "action": "NIM bắt đầu gãy (-13% đến -19%) → dừng đốt CAC dàn trải; mở đăng ký sớm Cam kết Xuyên Tết W0 cho OLD_FT & tuổi ≥31."}, {"rel": "W-2", "tet27": "18/01 – 24/01/27", "lunar": "11–17/12 AL (Rằm 22/01)", "sgn_sup": 97.3, "han_sup": 106.9, "sgn_req": 637390, "sgn_fr": 76.5, "han_req": 619870, "han_fr": 70.4, "sgn_nim": 49.6, "han_nim": 65.9, "phase": "Pha 2: Đỉnh Cầu 1", "camp": "GO-LIVE GAME CHẶNG 1 (18–26/01) + Thưởng Tuần Tết 1", "action": "Cầu vọt đỉnh tuần (620K–637K đơn)! Kích hoạt điểm danh + nhiệm vụ MiniHub/Lookback; thông báo khóa chuỗi Combo W-2 + W-1."}, {"rel": "W-1", "tet27": "25/01 – 31/01/27", "lunar": "18–24/12 AL (23 Táo 30/01)", "sgn_sup": 86.6, "han_sup": 89.8, "sgn_req": 537930, "sgn_fr": 74.1, "han_req": 578625, "han_fr": 64.5, "sgn_nim": 32.8, "han_nim": 51.1, "phase": "Pha 3: CỬA SỔ ĐỎ", "camp": "GAME CHẶNG 2 'SIÊU HÚC x2 LƯỢT' (27/01–02/02) + Thưởng Tuần Tết 2", "action": "WAR-ROOM! HAN mất -2,183 TX (FR đáy 58%); SGN mất -1,295 TX (FR đáy 69%). Bung 55% quỹ quà lớn & Mảnh 4 Dê Vàng vào Giờ Vàng!"}, {"rel": "W0", "tet27": "01/02 – 07/02/27", "lunar": "25 Tết – Mùng 2 (M1: 06/02)", "sgn_sup": 39.6, "han_sup": 26.6, "sgn_req": 62880, "sgn_fr": 80.9, "han_req": 53820, "han_fr": 58.4, "sgn_nim": 5.2, "han_nim": 10.3, "phase": "Pha 3→4: 25–26 Tết & Xuyên Tết", "camp": "Đóng Game hết 26 Tết (02/02) + Thưởng ĐB 25–27 Tết + Xuyên Tết", "action": "Cứu 2 ngày 25–26 Tết (cầu vẫn 83K–105K/ngày); bật Minimum Guarantee Xuyên Tết (04–07/02) cho lõi OLD_FT & tuổi >40 (trọng tâm HAN)."}, {"rel": "W+1", "tet27": "08/02 – 14/02/27", "lunar": "Mùng 3 – Mùng 9", "sgn_sup": 81.0, "han_sup": 76.0, "sgn_req": 346448, "sgn_fr": 80.8, "han_req": 363085, "han_fr": 64.9, "sgn_nim": 31.9, "han_nim": 33.0, "phase": "Pha 4: Khai xuân & Livestream", "camp": "Lì xì Mùng 4–6 (09–11/02) + LIVESTREAM QUAY VÉ VÀNG (11/02)", "action": "Yêu cầu ≥1 đơn Mùng 4–6 để kích hoạt Vé Vàng quay Xe máy điện/Điện thoại tối Mùng 6 → kéo cung HAN hồi phục từ 76% lên ≥84%!"}], "budget": [{"cat": "AOP 5607 — Xuất kho quà sẵn (Game)", "item": "Áo thun (192), Áo mưa (96), Áo khoác (96), Áo mưa bộ (96), Baga (48)", "orig_cost": 51168000, "alloc": "HAN 55% / SGN 45% (Chặng 2 dồn 55% số lượng)", "note": "Kiểm kho trước 15/12; chốt điều phối về VP HAN & SGN trước 10/01"}, {"cat": "AOP 4802 — Tiền cộng TKKM (Game)", "item": "Lì xì 227đ (39,984), 2,027đ (14,784), 12,027đ (4,992), 22,027đ (2,088)", "orig_cost": 145074696, "alloc": "35% Chặng 1 (18–26/01) | 55% Chặng 2 (27/01–02/02) | 10% Khai xuân (09–11/02)", "note": "Tạo cảm giác trúng thưởng liên tục; trích 10% (~19.6M) làm Lì xì Mở hàng Mùng 4–6 cho HAN/SGN"}, {"cat": "AOP 4802 — Tiền cộng TKKM Giải lớn (Game)", "item": "Lì xì 52,027đ (432), 102,027đ (192), 500,000đ (10), 1,000,000đ (4)", "orig_cost": 51064848, "alloc": "70% thả vào Giờ Vàng Đỉnh Tết (27/01–02/02) — HAN 55% / SGN 45%", "note": "Tạo hiệu ứng FOMO mạnh nhất đúng 5 ngày 22–26 Tết khi FR có nguy cơ sập"}, {"cat": "AOP 5607 — Quà Tết Đổi Mảnh (Game)", "item": "Giỏ quà Tết — Ghép đủ 4 mảnh (20 suất x 250k)", "orig_cost": 5000000, "alloc": "70% Mảnh 4 'Dê Vàng' thả trong Chặng 2 (27/01–02/02) cho TX đạt Streak ≥4 ngày", "note": "Đặt mua Giỏ quà Tết trước 25/12 để giao đợt 1 từ 03/02"}, {"cat": "AOP 5607 — Giải Livestream Quay Vé Vàng", "item": "2 Xe máy điện (Tài trợ/0đ), 2 Điện thoại (13.58M), 6 Nồi chiên (10M), 10 GotIt 500k (5.01M), 40 Giỏ quà (10M)", "orig_cost": 38590000, "alloc": "Quay thưởng tối Mùng 6 (11/02/2027) — Yêu cầu ≥1 đơn Mùng 4–6 kích hoạt Vé Vàng", "note": "Chốt đối tác tài trợ 2 Xe máy điện trước 20/12 (hoặc chuẩn bị phương án thay thế)"}], "tasks": [{"id": "ST-01", "ws": "Strategy & Budget", "title": "Chốt Master Operation Plan & thống nhất Timeline mới", "deliv": "Bản kế hoạch phê duyệt: Game kéo dài 18/01–02/02 (2 chặng), Livestream dời sang Mùng 6 (11/02)", "wk": "W-9", "start": "2026-12-01", "end": "2026-12-04", "pic": "DM Lead", "sup": "Ops Lead, Product", "prio": "P0", "status": "In Progress", "note": "Sửa ngay typo cũ: 2024→2027, Mật mã Rồng vàng→Vé Vàng Đinh Mùi, cash_2023→2027, 207đ→227đ", "left": 0, "width": 4.82}, {"id": "ST-02", "ws": "Strategy & Budget", "title": "Trình duyệt Budget 290.9M VND (AOP 5607 & 4802) theo tỷ trọng mới", "deliv": "Tờ trình phê duyệt phân bổ HAN 55%/SGN 45% chặng đỉnh + trích 10% cho Khai xuân", "wk": "W-9..W-8", "start": "2026-12-02", "end": "2026-12-08", "pic": "DM Lead", "sup": "Finance / PA", "prio": "P0", "status": "To Do", "note": "Giữ nguyên trần 290.9M — không phát sinh vượt budget", "left": 1.2, "width": 8.43}, {"id": "ST-03", "ws": "Strategy & Budget", "title": "Chốt KPI Vận hành hiệu chỉnh theo miền & Dashboard War-Room", "deliv": "Bảng KPI chính thức (AR/FR từng tuần W-2, W-1, W0, W+1) + Real-time BI Dashboard", "wk": "W-8", "start": "2026-12-07", "end": "2026-12-12", "pic": "DM Lead / BI", "sup": "Regional Ops", "prio": "P0", "status": "To Do", "note": "Hiệu chỉnh FR HAN mục tiêu từ 80% → 76% (W-2) / 72% (W-1) cho sát thực tế", "left": 7.23, "width": 7.23}, {"id": "ST-04", "ws": "Strategy & Budget", "title": "Phối hợp Acquisition chốt Cutoff NIM tại W-4 (04/01/2027)", "deliv": "Kế hoạch dồn tuyển mới tháng 12 & chuyển dịch budget dư sang DM Up-tier/Retention", "wk": "W-8", "start": "2026-12-07", "end": "2026-12-11", "pic": "DM Lead", "sup": "Acquisition Lead", "prio": "P0", "status": "To Do", "note": "Tránh đốt CAC vào W-3..W-1 khi NIM luôn gãy 50–67%", "left": 7.23, "width": 6.02}, {"id": "PR-01", "ws": "Product & Tech", "title": "Chốt BRD/PRD & Data Spec cho Driver Lookback 2026", "deliv": "Spec 10 metrics (7 chung + 3 AhaHub card), 7 danh hiệu Top %, 2 Story templates & tracking Share +5 lượt", "wk": "W-9", "start": "2026-12-01", "end": "2026-12-05", "pic": "Product Manager", "sup": "BI / DM", "prio": "P0", "status": "To Do", "note": "Deadline cực gấp — chỉ còn 22 ngày tới Go-live 23/12", "left": 0, "width": 6.02}, {"id": "PR-02", "ws": "Product & Tech", "title": "Chốt BRD/PRD Main Game 'Đinh Mùi Húc Lộc' (2 Chặng + Streak)", "deliv": "Spec đầy đủ: tích lượt Đ1/Đ2, 5 điểm giao 2W / 1 điểm Truck = 1 lượt, Rule X thả quà, Streak x2 lượt 27/01–02/02", "wk": "W-9..W-8", "start": "2026-12-02", "end": "2026-12-09", "pic": "Product Manager", "sup": "DM / Tech Lead", "prio": "P0", "status": "To Do", "note": "Bổ sung điều kiện kích hoạt Vé Vàng bằng 1 đơn Mùng 4–6", "left": 1.2, "width": 9.64}, {"id": "PR-03", "ws": "Product & Tech", "title": "Xây dựng Data Pipeline & Dev Front/Backend Lookback 2026", "deliv": "API trả dữ liệu cá nhân hóa cho toàn bộ tài xế active 2026 + card mở rộng AhaHub", "wk": "W-8..W-7", "start": "2026-12-08", "end": "2026-12-18", "pic": "Tech / BI Team", "sup": "Product", "prio": "P0", "status": "To Do", "note": "Kiểm tra edge cases: TX mới chạy ít đơn, TX không có lịch sử AhaHub", "left": 8.43, "width": 13.25}, {"id": "PR-04", "ws": "Product & Tech", "title": "QA & UAT toàn trình Driver Lookback 2026", "deliv": "Test pass 100% hiển thị mobile (iOS/Android), tốc độ load <2s, nút Share ghi nhận lượt Húc", "wk": "W-7", "start": "2026-12-18", "end": "2026-12-21", "pic": "QA / DM", "sup": "Tech Team", "prio": "P0", "status": "To Do", "note": "Sẵn sàng Go-live đúng 09:00 sáng 23/12/2026", "left": 20.48, "width": 4.82}, {"id": "PR-05", "ws": "Product & Tech", "title": "Dev Core Engine Main Game, Ví Lượt Húc & Tool Config Giờ Vàng", "deliv": "Backend sinh số X không trùng, Config hạn mức quà theo ngày/thành phố/Giờ Vàng, cộng TKKM tự động", "wk": "W-7..W-4", "start": "2026-12-15", "end": "2027-01-05", "pic": "Tech Team", "sup": "Product / BI", "prio": "P0", "status": "To Do", "note": "Hỗ trợ Business tự bơm thêm Mảnh 4 Dê Vàng & giải 500k/1M theo real-time FR", "left": 16.87, "width": 26.51}, {"id": "PR-06", "ws": "Product & Tech", "title": "Tích hợp API cộng lượt Húc từ Tích lượt Đợt 1 (04/01) & Đợt 2 (11/01)", "deliv": "Đồng bộ tự động lượt thưởng Inactive & Thưởng tuần đặc biệt vào ví Game chờ ngày 18/01", "wk": "W-5..W-4", "start": "2026-12-28", "end": "2027-01-03", "pic": "Tech / BI", "sup": "DM Ops", "prio": "P0", "status": "To Do", "note": "Đảm bảo TX thấy số lượt tích lũy trên banner App để tạo hiệu ứng giữ chân", "left": 32.53, "width": 8.43}, {"id": "PR-07", "ws": "Product & Tech", "title": "UAT, Load-test chịu tải Giờ Vàng & Anti-Fraud Main Game", "deliv": "Chịu tải đồng thời ≥5,000 TX Húc lúc Giờ Vàng; chặn gian lận hủy đơn/đơn ảo lấy lượt", "wk": "W-4..W-3", "start": "2027-01-06", "end": "2027-01-14", "pic": "QA / Tech", "sup": "DM / Risk", "prio": "P0", "status": "To Do", "note": "Freeze code ngày 15/01 trước Go-live 18/01", "left": 43.37, "width": 10.84}, {"id": "DS-01", "ws": "Design & Creative", "title": "Thiết kế UI & Share Cards cho Driver Lookback 2026", "deliv": "Bộ 7 badge danh hiệu (Siêu Chiến Binh → Ngôi Sao Đang Lên), khung AhaHub, card chia sẻ MXH", "wk": "W-9..W-8", "start": "2026-12-05", "end": "2026-12-12", "pic": "Design Lead", "sup": "DM / Product", "prio": "P0", "status": "To Do", "note": "Bám đúng Brand Ahamove Cam/Navy + phong cách Tết hiện đại", "left": 4.82, "width": 9.64}, {"id": "DS-02", "ws": "Design & Creative", "title": "Thiết kế 3D Cartoon UI Game & Animation Mascot Dê Ahamove", "deliv": "Home Screen, Mission Screen, 6 vật phẩm 3D (Bao Lì Xì, Hũ Lộc, Heo Đất, Hộp Quà, Hũ Vàng, Cổng Vàng), Lottie Animation HÚC!", "wk": "W-8..W-6", "start": "2026-12-08", "end": "2026-12-22", "pic": "Design Team", "sup": "Product / Tech", "prio": "P0", "status": "To Do", "note": "Cân bằng kích thước file Lottie <500KB để mượt trên máy Android cấu hình thấp", "left": 8.43, "width": 18.07}, {"id": "DS-03", "ws": "Design & Creative", "title": "Bộ ấn phẩm truyền thông 5 Chặng (Noel, Tết DL, Tích lượt, Game, Livestream)", "deliv": "Banner In-app, Pop-up, Zalo OA, Facebook Group DE, Frame Avatar, Bộ 10 Câu chúc Tết Đinh Mùi", "wk": "W-6..W-4", "start": "2026-12-21", "end": "2027-01-08", "pic": "Design Team", "sup": "Marcom / DE", "prio": "P1", "status": "To Do", "note": "Hoàn thiện bộ 10 câu chúc & mô tả 4 Mảnh Bảo vật (đang TBU trong file gốc)", "left": 24.1, "width": 22.89}, {"id": "OP-01", "ws": "Ops & Retention", "title": "Chạy Campaign 12.12 – 16.12 & Lọc danh sách Up-tier OLD_PT tuổi ≥30", "deliv": "Đạt target đơn 12.12; xuất danh sách mục tiêu OLD_PT cận FT (SGN: 7,865 PT; HAN: 8,828 PT lọc tuổi ≥30)", "wk": "W-8", "start": "2026-12-07", "end": "2026-12-16", "pic": "DM Ops & BI", "sup": "Regional Ops", "prio": "P0", "status": "To Do", "note": "Ưu tiên nhóm 140–220 đơn/tháng để chi phí đẩy lên FT thấp nhất", "left": 7.23, "width": 12.05}, {"id": "OP-02", "ws": "Ops & Retention", "title": "Triển khai Chiến dịch 'Step-Up OLD_PT → OLD_FT' (+435 FT/miền)", "deliv": "Gói thưởng bậc thang cá nhân hóa 3 tuần liên tiếp; mục tiêu SGN ≥3,100 FT & HAN ≥1,550 FT trước 04/01", "wk": "W-8..W-4", "start": "2026-12-10", "end": "2027-01-04", "pic": "DM Pricing & Ops", "sup": "CRM / BI", "prio": "P0", "status": "To Do", "note": "Đòn bẩy chính bù 100% rủi ro hụt NIM tháng 12", "left": 10.84, "width": 31.33}, {"id": "OP-03", "ws": "Ops & Retention", "title": "Vận hành Thưởng Noel (24–26/12) & Thưởng Tết Dương lịch (31/12–02/01)", "deliv": "Giữ AR/FR ổn định xuyên kỳ nghỉ lễ, đặc biệt khung giờ cao điểm tại HAN (chặn tụt FR -5%)", "wk": "W-6..W-5", "start": "2026-12-24", "end": "2027-01-02", "pic": "DM Ops", "sup": "Regional Ops", "prio": "P0", "status": "To Do", "note": "Gắn thông điệp giữ chuỗi sang Tích lượt Đợt 1", "left": 27.71, "width": 12.05}, {"id": "OP-04", "ws": "Ops & Retention", "title": "Triển khai Tích lượt Đợt 1 (04–10/01): Win-Back Inactive (Return tuổi ≥30)", "deliv": "Gọi dậy +400 đến +500 Return/miền (lọc ngủ đông 30–90 ngày, tuổi ≥30); tặng sẵn Lượt Húc vào ví Game", "wk": "W-4", "start": "2027-01-04", "end": "2027-01-10", "pic": "DM CRM & Telesales", "sup": "DM Ops", "prio": "P0", "status": "To Do", "note": "Đồng thời ép chuyển hóa cohort NIM T11–T12 lên NLM_FT (target HAN ≥10%, SGN ≥15%)", "left": 40.96, "width": 8.43}, {"id": "OP-05", "ws": "Ops & Retention", "title": "Triển khai Tích lượt Đợt 2 (11–17/01): Thưởng tuần đặc biệt & Mở ĐK Xuyên Tết", "deliv": "Đẩy tần suất active tuần W-3; thu thập đăng ký sớm Cam kết Xuyên Tết W0 từ lõi OLD_FT & tuổi ≥31", "wk": "W-3", "start": "2027-01-11", "end": "2027-01-17", "pic": "DM Ops & Pricing", "sup": "Regional Ops", "prio": "P0", "status": "To Do", "note": "Khóa sẵn danh sách ≥65% OLD_FT cam kết chạy 27 Tết – Mùng 2", "left": 49.4, "width": 8.43}, {"id": "OP-06", "ws": "Ops & Retention", "title": "Vận hành GO-LIVE GAME CHẶNG 1 (18–26/01) + Thưởng Tuần Tết 1", "deliv": "Đạt ≥65% tỷ lệ TX tham gia, ≥95% Turn Rate; kích hoạt Combo Khóa Chuỗi W-2 + W-1 chống nghỉ sớm", "wk": "W-2..W-1", "start": "2027-01-18", "end": "2027-01-26", "pic": "DM Ops & Tech", "sup": "All Teams", "prio": "P0", "status": "To Do", "note": "Theo dõi daily FR khi cầu vọt 620K–637K đơn/tuần; điều chỉnh giờ vàng theo nhiệt độ thị trường", "left": 57.83, "width": 10.84}, {"id": "OP-07", "ws": "Ops & Retention", "title": "WAR-ROOM CỬA SỔ ĐỎ (27/01–02/02 | 20–26 Tết): Chặng 2 'Siêu Húc x2 Lượt'", "deliv": "Bung 55% quỹ quà lớn (52k–1M & Mảnh 4 Dê Vàng) ưu tiên HAN 55%/SGN 45%; chạy Thưởng Tuần Tết 2 & Thưởng ĐB 25–27 Tết", "wk": "W-1..W0", "start": "2027-01-27", "end": "2027-02-03", "pic": "DM Lead & Ops", "sup": "Tech / BI / Pricing", "prio": "P0", "status": "To Do", "note": "Trực War-Room 08:00–21:00 hàng ngày; bảo vệ FR HAN ≥72% & SGN ≥80%", "left": 68.67, "width": 9.64}, {"id": "OP-08", "ws": "Ops & Retention", "title": "Vận hành Cam kết Xuyên Tết (04–07/02 | 28 Tết–Mùng 2)", "deliv": "Giải ngân Minimum Guarantee / hệ số thưởng cho lực lượng bám trụ Xuyên Tết (OLD_FT & tuổi >40)", "wk": "W0", "start": "2027-02-04", "end": "2027-02-07", "pic": "DM Ops", "sup": "Regional Ops", "prio": "P0", "status": "To Do", "note": "Tăng biên ưu đãi đặc biệt tại HAN nơi quân số thường mất 73.4%", "left": 78.31, "width": 4.82}, {"id": "OP-09", "ws": "Ops & Retention", "title": "Kích hoạt Lì xì Khai xuân Mùng 4–6 (09–11/02) & Mở khóa Vé Vàng", "deliv": "Bắn thông báo nhắc chạy ≥1 đơn Mùng 4–6 để kích hoạt Vé Vàng Livestream + Lì xì mở hàng cho OLD_PT tuổi ≥30", "wk": "W+1", "start": "2027-02-08", "end": "2027-02-11", "pic": "DM CRM & Ops", "sup": "DE / BI", "prio": "P0", "status": "To Do", "note": "Mục tiêu kéo Active W+1 HAN từ 76% lên ≥84%, chặn sập FR 58% hậu Tết", "left": 83.13, "width": 4.82}, {"id": "LG-01", "ws": "Procurement & Logistics", "title": "Kiểm kho quà tặng sẵn (AOP 5607) & chốt điều chuyển HAN/SGN/EXP", "deliv": "Xác nhận tồn kho đủ 192 Áo thun, 96 Áo mưa, 96 Áo khoác, 96 Áo mưa bộ, 48 Baga", "wk": "W-8..W-7", "start": "2026-12-08", "end": "2026-12-18", "pic": "Admin / Ops Support", "sup": "DM Ops", "prio": "P0", "status": "To Do", "note": "Phân bổ sẵn hàng về 2 đầu VP trước 10/01/2027", "left": 8.43, "width": 13.25}, {"id": "LG-02", "ws": "Procurement & Logistics", "title": "Chốt tài trợ 2 Xe máy điện & Mua sắm Điện thoại, Nồi chiên, GotIt, 60 Giỏ quà Tết", "deliv": "Hợp đồng/PO hoàn tất; hàng nhập kho VP SGN & HAN trước 15/01/2027", "wk": "W-8..W-6", "start": "2026-12-08", "end": "2026-12-25", "pic": "Procurement / Partnership", "sup": "DM Lead / Admin", "prio": "P0", "status": "To Do", "note": "Bắt buộc chốt phương án Xe máy điện (tài trợ vs thay thế) trước 20/12", "left": 8.43, "width": 21.69}, {"id": "LG-03", "ws": "Procurement & Logistics", "title": "Đối soát danh sách trúng thưởng Đợt 1 (26–27 Tết) & Trả quà tại VP", "deliv": "Trả thưởng TKKM tự động đúng hạn; mở quầy phát quà vật lý đợt 1 ngày 03/02", "wk": "W0", "start": "2027-02-01", "end": "2027-02-03", "pic": "Admin / DM / BI", "sup": "Finance", "prio": "P1", "status": "To Do", "note": "Tránh ùn ứ khiếu nại trước kỳ nghỉ Tết", "left": 74.7, "width": 3.61}, {"id": "LG-04", "ws": "Procurement & Logistics", "title": "Đối soát & Trao thưởng Đợt cuối (Giải Livestream, Giỏ quà, TKKM) + Quyết toán", "deliv": "100% tài xế trúng thưởng nhận quà/tiền trước Rằm Tháng Giêng (20/02); hoàn tất chứng từ 5607/4802", "wk": "W+1..W+2", "start": "2027-02-12", "end": "2027-02-20", "pic": "Admin / DM / Finance", "sup": "Regional Ops", "prio": "P0", "status": "To Do", "note": "Lưu giữ biên bản ký nhận quà giá trị cao (Xe máy điện, Điện thoại)", "left": 87.95, "width": 10.84}, {"id": "CM-01", "ws": "Comms & Community (DE)", "title": "Truyền thông Go-live Lookback 2026 & Minigame Share nhận +5 Lượt Húc", "deliv": "Push In-app, Zalo OA, bài phát động Group DE (tạo viral khoe danh hiệu Siêu Chiến Binh)", "wk": "W-6", "start": "2026-12-23", "end": "2026-12-30", "pic": "DE / Marcom", "sup": "DM", "prio": "P0", "status": "To Do", "note": "Kèm bài hướng dẫn chia sẻ chỉ 1 chạm để tăng tỷ lệ viral", "left": 26.51, "width": 9.64}, {"id": "CM-02", "ws": "Comms & Community (DE)", "title": "Chiến dịch Pre-Launch Game 'Đinh Mùi Húc Lộc' & Check-in Group DE", "deliv": "Teaser Video Mascot Dê, bảng giải thưởng Xe máy điện, hướng dẫn tích lượt Đợt 1 & 2, Minigame Check-in hashtag", "wk": "W-4..W-3", "start": "2027-01-04", "end": "2027-01-17", "pic": "DE / Marcom", "sup": "Design / DM", "prio": "P1", "status": "To Do", "note": "Tạo không khí háo hức trước ngày 18/01", "left": 40.96, "width": 16.87}, {"id": "CM-03", "ws": "Comms & Community (DE)", "title": "Truyền thông hàng ngày trong Game & Đẩy sóng Giờ Vàng Đỉnh Tết (27/01–02/02)", "deliv": "Push nhắc Giờ Vàng, vinh danh TX trúng 500k/1M/Mảnh Dê Vàng mỗi ngày trên App & Group", "wk": "W-2..W0", "start": "2027-01-18", "end": "2027-02-02", "pic": "DE / DM Ops", "sup": "CRM", "prio": "P0", "status": "To Do", "note": "Social proof TX trúng thật giúp đẩy mạnh Turn Rate & Online Hours ngày 23–26 Tết", "left": 57.83, "width": 19.28}, {"id": "CM-04", "ws": "Comms & Community (DE)", "title": "Chuẩn bị & Tổ chức ĐẠI TIỆC LIVESTREAM QUAY VÉ VÀNG (Tối Mùng 6 — 11/02)", "deliv": "Kịch bản MC, Tool quay số minh bạch danh sách Vé Vàng đã kích hoạt, Studio/Sound/Light, Mini-game tặng lì xì tương tác live", "wk": "W-1..W+1", "start": "2027-01-25", "end": "2027-02-11", "pic": "DE / Studio", "sup": "DM / Tech", "prio": "P0", "status": "To Do", "note": "Chạy tổng duyệt (Rehearsal) kỹ thuật quay số ngày 09/02", "left": 66.27, "width": 21.69}, {"id": "CM-05", "ws": "Comms & Community (DE)", "title": "Khảo sát CSAT Tài xế (Target ≥92% / 1,500+ mẫu) & Video Recap + Post-Mortem", "deliv": "Link khảo sát In-app, Báo cáo Tổng kết ROI/FR/Retention toàn chiến dịch Operation Plan Tết 2027", "wk": "W+2", "start": "2027-02-12", "end": "2027-02-21", "pic": "DM Lead / DE / BI", "sup": "All Teams", "prio": "P1", "status": "To Do", "note": "Đóng dự án chính thức ngày 21/02/2027", "left": 87.95, "width": 12.05}], "audit": [["1. Thời điểm đóng Main Game", "18/01 – 29/01/2027 (đóng tối 22 Tết)", "4 ngày 23–26 Tết (30/01–02/02) là lúc cầu 90K–114K/ngày và FR sập đáy 58%–69%.", "Kéo dài đến hết 02/02/2027 (26 Tết) với Chặng 2 \"Siêu Húc x2 Lượt\" (27/01–02/02).", "P0 — Bắt buộc"], ["2. Lịch Livestream Vé Vàng", "Timeline ghi 30/01 (23 Tết); Concept ghi Sau Tết", "30/01 là đỉnh đơn 113K/ngày tại HAN (không nên kéo TX nghỉ xem live); W+1 HAN sập FR 55%–65%.", "Dời Livestream sang tối Mùng 6 (11/02/2027) kèm điều kiện ≥1 đơn Mùng 4–6 để kích hoạt Vé Vàng.", "P0 — Bắt buộc"], ["3. Mục tiêu FR HAN trong Game", "Đặt FR HAN >= 80% & AR >= 85%", "Lịch sử Tết 2026: FR HAN đạt 70.4% (W-2) và 64.5% (W-1) do 46.4% TX là SV ≤22 tuổi về quê.", "Hiệu chỉnh KPI khả thi: FR HAN >= 76% (W-2) / >= 72% (W-1); tập trung bù cung bằng Up-tier tuổi ≥30.", "P0 — Bắt buộc"], ["4. Phân bổ Budget 290.9M", "Chia đều 50/50 HAN–SGN và rải đều 12 ngày", "HAN mất -15.9% quân số ở W-1 & -73.4% ở W0 (sâu hơn SGN 13 điểm %).", "Giữ nguyên trần 290.9M; chuyển tỷ trọng HAN 55%–SGN 45% và dồn 55% quỹ quà lớn vào 27/01–02/02.", "P0 — Bắt buộc"], ["5. Cơ chế Khóa Chuỗi (Retention Lock)", "Tích lượt Đợt 1 (04/01) & Đợt 2 (11/01) độc lập", "Return_PT & OLD_PT dễ ăn thưởng sớm rồi nghỉ ở W-1 (-13% đến -20%).", "Gắn Streak ≥4 ngày (25/01–02/02) để mở khóa Mảnh 4 Dê Vàng & x2 Vé Vàng.", "P0 — Bắt buộc"], ["6. Vệ sinh Tài liệu & Spec", "Sót text cũ: 2024, Mật mã Rồng vàng, cash_2023, 207đ, nhiều mục TBU", "Nguy cơ dev nhầm cấu hình thưởng & sai copywriting in-app khi chỉ còn 22–48 ngày.", "Làm sạch toàn bộ sang Đinh Mùi 2027 (227đ), chốt 10 câu chúc & 4 mô tả Mảnh trước 12/12.", "P1 — Cần làm ngay"]]};
+
+    // Accessible Tabs
+    const tablist = document.querySelector('[role="tablist"]');
+    const tabs = Array.from(tablist.querySelectorAll('[role="tab"]'));
+    const panels = tabs.map(t => document.querySelector(`[aria-labelledby="${t.id}"]`));
+
+    function selectTab(targetTab, moveFocus = false) {
+      tabs.forEach((tab, idx) => {
+        const isSel = tab === targetTab;
+        tab.setAttribute('aria-selected', String(isSel));
+        tab.toggleAttribute('focusgroupstart', isSel);
+        tab.tabIndex = isSel ? 0 : -1;
+        if (isSel) panels[idx].removeAttribute('hidden');
+        else panels[idx].setAttribute('hidden', 'until-found');
+      });
+      if (moveFocus) targetTab.focus();
+      targetTab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      setTimeout(() => Object.values(Chart.instances).forEach(c => c.resize()), 30);
+    }
+    tabs.forEach((tab, idx) => {
+      tab.tabIndex = idx === 0 ? 0 : -1;
+      tab.addEventListener('click', () => selectTab(tab, false));
+      tab.addEventListener('keydown', e => {
+        let ni = null;
+        if (e.key === 'ArrowRight') ni = (idx + 1) % tabs.length;
+        else if (e.key === 'ArrowLeft') ni = (idx - 1 + tabs.length) % tabs.length;
+        else if (e.key === 'Home') ni = 0;
+        else if (e.key === 'End') ni = tabs.length - 1;
+        if (ni !== null) { e.preventDefault(); selectTab(tabs[ni], true); }
+      });
+    });
+    panels.forEach((p, idx) => p.addEventListener('beforematch', () => selectTab(tabs[idx], false)));
+
+    // Render Tab 1 Table + Charts
+    const labels6 = HUB.sixWeeks.map(x => x.rel);
+    document.getElementById('tb-6w').innerHTML = HUB.sixWeeks.map(d => {
+      const cls = d.rel === 'W-1' ? 'row-red' : (['W-2', 'W0'].includes(d.rel) ? 'row-amb' : (d.rel === 'W-4' ? 'row-blu' : ''));
+      return `<tr class="${cls}">
+        <th scope="row">${d.rel}</th>
+        <td>${d.tet27}</td>
+        <td>${d.lunar}</td>
+        <td class="num"><strong>${d.sgn_sup}%</strong></td>
+        <td class="num">${d.sgn_req.toLocaleString()}</td>
+        <td class="num"><strong>${d.sgn_fr}%</strong></td>
+        <td class="num"><strong>${d.han_sup}%</strong></td>
+        <td class="num">${d.han_req.toLocaleString()}</td>
+        <td class="num"><strong>${d.han_fr}%</strong></td>
+        <td class="num">${d.sgn_nim}% / ${d.han_nim}%</td>
+      </tr>`;
+    }).join('');
+
+    const mkCrunchChart = (elId, supArr, reqArr, frArr, colorMain) => new Chart(document.getElementById(elId), {
+      type: 'bar',
+      data: {
+        labels: labels6,
+        datasets: [
+          { type: 'bar', label: 'Đơn hàng (Nghìn đơn)', data: reqArr.map(v => Math.round(v/1000)), backgroundColor: 'rgba(148,163,184,0.35)', yAxisID: 'y1', order: 3 },
+          { type: 'line', label: 'Supply Index (%)', data: supArr, borderColor: '#1E293B', borderWidth: 3, tension: 0.25, yAxisID: 'y', order: 1 },
+          { type: 'line', label: 'Fulfillment Rate (%)', data: frArr, borderColor: colorMain, borderWidth: 3, borderDash: [4,3], tension: 0.25, yAxisID: 'y', order: 2 }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: { legend: { position: 'bottom' } },
+        scales: {
+          y: { min: 20, max: 115, position: 'left', ticks: { callback: v => v + '%' }, grid: { color: '#E2E8F0' } },
+          y1: { min: 0, max: 750, position: 'right', ticks: { callback: v => v + 'K' }, grid: { drawOnChartArea: false } },
+          x: { grid: { display: false } }
+        }
+      }
+    });
+    mkCrunchChart('cSgnCrunch', HUB.sixWeeks.map(x=>x.sgn_sup), HUB.sixWeeks.map(x=>x.sgn_req), HUB.sixWeeks.map(x=>x.sgn_fr), '#10B981');
+    mkCrunchChart('cHanCrunch', HUB.sixWeeks.map(x=>x.han_sup), HUB.sixWeeks.map(x=>x.han_req), HUB.sixWeeks.map(x=>x.han_fr), '#EF4444');
+
+    // Render Tab 2 Audit & Budget
+    document.getElementById('tb-audit').innerHTML = HUB.audit.map(r => `<tr>
+      <th scope="row">${r[0]}</th>
+      <td class="wrap-md">${r[1]}</td>
+      <td class="wrap-md">${r[2]}</td>
+      <td class="wrap-lg cell-grn"><strong>${r[3]}</strong></td>
+      <td><span class="tag ${r[4].includes('P0') ? 'tag-p0' : 'tag-p1'}">${r[4]}</span></td>
+    </tr>`).join('');
+
+    const totB = HUB.budget.reduce((s, x) => s + x.orig_cost, 0);
+    document.getElementById('tb-budget').innerHTML = HUB.budget.map(b => `<tr>
+      <th scope="row">${b.cat}</th>
+      <td class="wrap-md">${b.item}</td>
+      <td class="num"><strong>${b.orig_cost.toLocaleString()}</strong></td>
+      <td class="num">${(b.orig_cost/totB*100).toFixed(1)}%</td>
+      <td class="wrap-md cell-grn"><strong>${b.alloc}</strong></td>
+      <td class="wrap-md">${b.note}</td>
+    </tr>`).join('') + `<tr class="row-amb"><th scope="row">TỔNG NGÂN SÁCH</th><td><strong>Toàn bộ Game Tết + Quà + Livestream</strong></td><td class="num"><strong>${totB.toLocaleString()}</strong></td><td class="num"><strong>100.0%</strong></td><td colspan="2"><strong>Không phát sinh vượt trần ngân sách 290.9M VND</strong></td></tr>`;
+
+    // Render Tab 3 Phase Playbook
+    document.getElementById('tb-phase').innerHTML = HUB.sixWeeks.map(d => {
+      const cls = d.rel === 'W-1' ? 'row-red' : (['W-2', 'W0'].includes(d.rel) ? 'row-amb' : (d.rel === 'W-4' ? 'row-blu' : ''));
+      return `<tr class="${cls}">
+        <th scope="row">${d.rel}</th>
+        <td style="white-space:nowrap;"><strong>${d.tet27}</strong><div style="font-size:11px; color:var(--aha-slate);">${d.lunar}</div></td>
+        <td style="white-space:nowrap;"><strong>${d.phase}</strong></td>
+        <td class="wrap-md"><strong>${d.camp}</strong></td>
+        <td class="wrap-lg">${d.action}</td>
+      </tr>`;
+    }).join('');
+
+    // Render Tab 4 Filterable Tasks + Gantt
+    let tf = { ws: 'ALL', prio: 'ALL' };
+    function setTF(key, val, btn) {
+      tf[key] = val;
+      const cls = key === 'prio' ? 'active-blue' : 'active';
+      btn.parentElement.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active', 'active-blue'));
+      btn.classList.add(cls);
+      renderTasks();
+    }
+    function wsClass(ws) {
+      if (ws.startsWith('Strategy')) return 'ws-Strategy';
+      if (ws.startsWith('Product')) return 'ws-Product';
+      if (ws.startsWith('Design')) return 'ws-Design';
+      if (ws.startsWith('Ops')) return 'ws-Ops';
+      if (ws.startsWith('Procurement')) return 'ws-Procurement';
+      return 'ws-Comms';
+    }
+    function barColor(ws) {
+      if (ws.startsWith('Strategy')) return '#FF6B00';
+      if (ws.startsWith('Product')) return '#2563EB';
+      if (ws.startsWith('Design')) return '#7C3AED';
+      if (ws.startsWith('Ops')) return '#10B981';
+      if (ws.startsWith('Procurement')) return '#D97706';
+      return '#DB2777';
+    }
+    function renderTasks() {
+      const filtered = HUB.tasks.filter(t => (tf.ws === 'ALL' || t.ws === tf.ws) && (tf.prio === 'ALL' || t.prio === tf.prio));
+      document.getElementById('tb-tasks').innerHTML = filtered.map(t => `<tr>
+        <th scope="row">${t.id}</th>
+        <td><span class="tag ${wsClass(t.ws)}">${t.ws}</span></td>
+        <td class="wrap-lg"><strong>${t.title}</strong><div style="font-size:11.5px; color:var(--aha-slate); margin-top:2px;">Đầu ra: ${t.deliv}</div></td>
+        <td style="white-space:nowrap;"><strong>${t.start.slice(5)} &rarr; ${t.end.slice(5)}</strong><div style="font-size:11px; color:var(--aha-slate);">${t.wk}</div></td>
+        <td class="gantt-cell">
+          <div class="gantt-track"><div class="gantt-bar" style="left:${t.left}%; width:${t.width}%; background:${barColor(t.ws)};"></div></div>
+          <div class="gantt-axis"><span>01/12</span><span>01/01</span><span>30/01</span><span>21/02</span></div>
+        </td>
+        <td style="white-space:nowrap;"><strong>${t.pic}</strong><div style="font-size:11px; color:var(--aha-slate);">Sup: ${t.sup}</div></td>
+        <td><span class="tag ${t.prio === 'P0' ? 'tag-p0' : 'tag-p1'}">${t.prio}</span></td>
+        <td class="wrap-md" style="font-size:12px;">${t.note}</td>
+      </tr>`).join('');
+    }
+    renderTasks();
+  </script>
+</body>
+</html>

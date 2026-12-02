@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ahamove Master Supply Report — SGN &amp; HAN (Góc Nhìn Tháng &amp; Tuần Pre-Tết)</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --aha-orange: #FF6B00;
+      --aha-orange-soft: #FFF3EB;
+      --aha-navy: #1E293B;
+      --aha-slate: #64748B;
+      --aha-bg: #F8FAFC;
+      --aha-card: #FFFFFF;
+      --aha-border: #E2E8F0;
+      --aha-green: #10B981;
+      --aha-green-soft: #E8F5EC;
+      --aha-red: #EF4444;
+      --aha-red-soft: #FFF1F0;
+      --aha-amber: #F59E0B;
+      --aha-blue: #2563EB;
+      --aha-blue-soft: #EFF6FF;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--aha-bg);
+      color: var(--aha-navy);
+      line-height: 1.5;
+      padding: 20px;
+    }
+    .container { max-width: 1480px; margin: 0 auto; }
+
+    .report-header {
+      background: var(--aha-card);
+      border: 1px solid var(--aha-border);
+      border-top: 5px solid var(--aha-orange);
+      border-radius: 12px;
+      padding: 22px 26px;
+      margin-bottom: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 14px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+    .category-tag { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--aha-orange); margin-bottom: 5px; }
+    .main-title { font-size: 22px; font-weight: 800; color: var(--aha-navy); margin-bottom: 5px; }
+    .subtitle { font-size: 13.5px; color: var(--aha-slate); }
+    .brand-badge { background: var(--aha-orange); color: #fff; font-weight: 800; font-size: 14px; padding: 8px 16px; border-radius: 8px; }
+
+    .key-takeaway {
+      background: var(--aha-orange-soft);
+      border-left: 5px solid var(--aha-orange);
+      border-radius: 10px;
+      padding: 16px 22px;
+      margin-bottom: 18px;
+    }
+    .key-takeaway h2 { font-size: 13px; font-weight: 800; color: var(--aha-orange); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; }
+    .key-takeaway ul { padding-left: 18px; font-size: 13.5px; }
+    .key-takeaway li { margin-bottom: 5px; }
+
+    .story-flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .story-step { background: var(--aha-card); border: 1px solid var(--aha-border); border-top: 3px solid var(--aha-navy); border-radius: 10px; padding: 14px 16px; }
+    .story-step.s-orange { border-top-color: var(--aha-orange); }
+    .story-step.s-green { border-top-color: var(--aha-green); background: var(--aha-green-soft); }
+    .story-step.s-red { border-top-color: var(--aha-red); background: var(--aha-red-soft); }
+    .story-step.s-blue { border-top-color: var(--aha-blue); background: var(--aha-blue-soft); }
+    .step-kicker { font-size: 10.5px; font-weight: 800; text-transform: uppercase; color: var(--aha-slate); margin-bottom: 4px; }
+    .step-val { font-size: 16.5px; font-weight: 800; color: var(--aha-navy); margin-bottom: 3px; }
+    .step-desc { font-size: 12px; color: var(--aha-navy); }
+
+    .tabs-shell {
+      background: var(--aha-card);
+      border: 1px solid var(--aha-border);
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+      overflow: hidden;
+      margin-bottom: 22px;
+    }
+    .tablist {
+      display: flex; overflow-x: auto; scroll-snap-type: inline proximity;
+      border-bottom: 1px solid var(--aha-border); background: #F1F5F9; padding-inline: 10px;
+    }
+    .tablist button {
+      position: relative; flex: none; scroll-snap-align: start; border: none; background: transparent;
+      color: var(--aha-slate); font-size: 13.5px; font-weight: 700; padding: 15px 18px; cursor: pointer; white-space: nowrap;
+    }
+    .tablist button:hover { color: var(--aha-navy); }
+    .tablist button[aria-selected="true"] { color: var(--aha-orange); background: #FFFFFF; }
+    .tablist button[aria-selected="true"]::after {
+      content: ""; position: absolute; inset: auto 0 0; border-block-end: 3px solid var(--aha-orange);
+    }
+    .panel-inner { padding: 22px 24px; }
+
+    .sec-title { font-size: 16.5px; font-weight: 800; color: var(--aha-navy); margin-bottom: 4px; }
+    .sec-sub { font-size: 13px; color: var(--aha-slate); margin-bottom: 16px; }
+    .sub-h3 { font-size: 14.5px; font-weight: 800; color: var(--aha-orange); margin: 20px 0 10px; }
+
+    .filter-toolbar {
+      display: flex; flex-wrap: wrap; gap: 14px; align-items: center;
+      background: #F8FAFC; border: 1px solid var(--aha-border); border-radius: 10px;
+      padding: 12px 16px; margin-bottom: 18px;
+    }
+    .filter-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .filter-label { font-size: 11.5px; font-weight: 800; text-transform: uppercase; color: var(--aha-slate); margin-right: 4px; }
+    .pill-btn {
+      border: 1px solid var(--aha-border); background: #FFFFFF; color: var(--aha-navy);
+      padding: 6px 13px; font-size: 12.5px; font-weight: 700; border-radius: 6px; cursor: pointer;
+    }
+    .pill-btn:hover { border-color: var(--aha-orange); color: var(--aha-orange); }
+    .pill-btn.active { background: var(--aha-orange); border-color: var(--aha-orange); color: #FFFFFF; }
+    .pill-btn.active-blue { background: var(--aha-blue); border-color: var(--aha-blue); color: #FFFFFF; }
+
+    .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 18px; margin-bottom: 22px; }
+    .chart-box { background: #FFFFFF; border: 1px solid var(--aha-border); border-radius: 10px; padding: 16px 18px; }
+    .chart-title { font-size: 14px; font-weight: 800; color: var(--aha-navy); margin-bottom: 3px; }
+    .chart-desc { font-size: 12px; color: var(--aha-slate); margin-bottom: 12px; }
+    .chart-canvas-wrap { position: relative; height: 310px; width: 100%; }
+
+    .compare-callout {
+      background: var(--aha-blue-soft); border: 1px solid #BFDBFE; border-left: 5px solid var(--aha-blue);
+      border-radius: 8px; padding: 13px 16px; margin-bottom: 18px; font-size: 13px; color: var(--aha-navy);
+    }
+
+    .sim-box {
+      background: var(--aha-blue-soft); border: 1px solid #BFDBFE; border-left: 5px solid var(--aha-blue);
+      border-radius: 10px; padding: 18px 20px; margin-bottom: 22px;
+    }
+    .sim-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-top: 12px; }
+    .sim-card { background: #FFFFFF; border: 1px solid var(--aha-border); border-radius: 8px; padding: 14px 16px; }
+    .sim-input-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--aha-border);
+    }
+    .sim-input-row input[type="number"] {
+      width: 110px; padding: 6px 10px; font-size: 14px; font-weight: 800;
+      border: 1.5px solid var(--aha-orange); border-radius: 6px; text-align: right; color: var(--aha-navy);
+    }
+    .sim-metric { display: flex; justify-content: space-between; font-size: 13px; padding: 4px 0; }
+    .sim-metric strong { color: #065F46; }
+
+    .table-wrapper {
+      overflow: auto; max-inline-size: 100%; max-block-size: min(620px, 75vh);
+      container-type: inline-size; border: 1px solid var(--aha-border); border-radius: 8px; margin-bottom: 18px;
+    }
+    table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12.5px; }
+    caption {
+      text-align: left; padding: 10px 14px; font-weight: 700; font-size: 12.5px;
+      color: var(--aha-slate); background: #F8FAFC; border-bottom: 1px solid var(--aha-border);
+    }
+    thead { position: sticky; inset-block-start: 0; z-index: 3; }
+    thead th {
+      background: var(--aha-navy); color: #fff; font-weight: 700; text-align: right;
+      padding: 10px 11px; white-space: nowrap; border-bottom: 2px solid var(--aha-orange);
+    }
+    thead th:first-child { text-align: left; position: sticky; inset-inline-start: 0; z-index: 4; background: var(--aha-navy); }
+    thead th.th-orange { background: var(--aha-orange); }
+    thead th.th-group { background: #334155; }
+    thead th.text-left { text-align: left; }
+    tbody th {
+      position: sticky; inset-inline-start: 0; z-index: 2; background: #fff; text-align: left;
+      padding: 9px 11px; font-weight: 700; white-space: nowrap;
+      border-bottom: 1px solid var(--aha-border); border-right: 1px solid var(--aha-border);
+    }
+    tbody td { padding: 9px 11px; border-bottom: 1px solid var(--aha-border); white-space: nowrap; }
+    tbody td.wrap-cell { white-space: normal; min-width: 220px; }
+    tbody tr:hover td, tbody tr:hover th { background-color: #F1F5F9; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .pct { color: var(--aha-slate); font-size: 11.5px; font-weight: 500; margin-left: 2px; }
+    .raw-sub { font-size: 10.5px; color: var(--aha-slate); font-weight: 400; margin-top: 1px; }
+    .total-col { background: #F8FAFC; font-weight: 700; border-left: 1px solid var(--aha-border); border-right: 1px solid var(--aha-border); }
+    .highlight-nim { background: rgba(255, 107, 0, 0.06); }
+    .highlight-ft { background: rgba(16, 185, 129, 0.08); color: #065F46; }
+    .highlight-ret { background: rgba(37, 99, 235, 0.06); }
+    .highlight-young { background: rgba(239, 68, 68, 0.07); color: #991B1B; }
+    .row-peak th, .row-peak td { background-color: #FFF9F5; }
+    .row-peak .highlight-ft { background-color: #D1FAE5; }
+    .row-current th, .row-current td { background-color: #EFF6FF; }
+    .row-w1 th, .row-w1 td { background-color: #FEF3C7; }
+    .row-w1 .highlight-ft { background-color: #D1FAE5; }
+    .row-tet th, .row-tet td { background-color: #FEE2E2; }
+    .row-tet th { color: #991B1B; }
+
+    .badge { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; margin-left: 5px; text-transform: uppercase; vertical-align: middle; }
+    .badge-peak { background: var(--aha-orange); color: #fff; }
+    .badge-current { background: var(--aha-blue); color: #fff; }
+    .badge-tet { background: var(--aha-red); color: #fff; }
+    .badge-w1 { background: #D97706; color: #fff; }
+
+    .footer { font-size: 12px; color: var(--aha-slate); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 8px 4px; }
+    @media (max-width: 720px) { .charts-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="report-header">
+      <div>
+        <div class="category-tag">DRIVER MANAGEMENT • MASTER EXECUTIVE SUPPLY REPORT (SGN &amp; HAN — MACRO &rarr; MICRO)</div>
+        <h1 class="main-title">BÁO CÁO TỔNG THỂ NGUỒN CUNG TÀI XẾ ACTIVE MÙA CAO ĐIỂM T12–T1 &amp; CẬN TẾT ÂM LỊCH</h1>
+        <p class="subtitle">Tích hợp đầy đủ dữ liệu Tháng (SGN &amp; HAN: 25 tháng) và dữ liệu Tuần Pre-Tết (SGN &amp; HAN: 110 tuần) theo Segment Vòng đời, FT/PT và Độ tuổi</p>
+      </div>
+      <div class="brand-badge">AHAMOVE OPS</div>
+    </header>
+
+    <section class="key-takeaway">
+      <h2>KEY TAKEAWAY — ĐỐI CHIẾU TOÀN DIỆN SGN vs HAN (TỪ GÓC NHÌN THÁNG ĐẾN TỪNG TUẦN CẬN TẾT)</h2>
+      <ul>
+        <li><strong>1. Góc nhìn Chung Tháng (SGN &amp; HAN):</strong> Tài xế hiện hữu (<code>OLD_FT</code> + <code>OLD_PT</code>) gánh <strong>80%–89% tổng sản lượng đơn</strong> vào T12 &amp; T1. Tuyển mới <code>NIM</code> năng suất thấp (43–52 đơn/TX) nên cứ hụt <strong>100 NIM</strong>, DM chỉ cần đẩy <strong>19–20 PT&rarr;FT (SGN)</strong> hoặc <strong>13–14 PT&rarr;FT (HAN)</strong> là bù đủ 100% sản lượng.</li>
+        <li><strong>2. Phát hiện Lớn Khi Đối Chiếu Tuần Pre-Tết SGN vs HAN:</strong>
+          <strong>HAN</strong> có cú tăng vọt quân số tại <code>W-2</code> (+6.9%: 13,690 TX) nhờ sinh viên <code>&le;22</code> tuổi tranh thủ chạy cày tiền Tết (chiếm tới <strong>46.4% toàn thị trường HAN</strong>), nhưng lập tức <strong>gãy cung cực mạnh</strong>: mất <strong>-2,183 TX (-15.9%)</strong> ở <code>W-1</code> và <strong>mất tới 73.4% quân số trong tuần Tết <code>W0</code></strong> (chỉ còn 3,407 TX = 26.6% vs SGN giữ được 39.6% = 4,834 TX).</li>
+        <li><strong>3. Cả 2 Thành Phố Đều Gãy <code>NIM</code> Từ <code>W-3</code>:</strong> Tuyển mới <code>NIM</code> giảm mạnh từ <code>W-3</code> và chỉ còn <strong>33%–55% (SGN) / 51%–64% (HAN) ở <code>W-1</code></strong>. Mọi kế hoạch nạp nguồn mới &amp; đẩy <code>PT &rarr; FT</code> cho Tết 2027 (M1: 06/02/2027) đều phải <strong>chốt Cutoff trước <code>W-4</code> (04/01/2027)</strong>.</li>
+        <li><strong>4. Khác biệt Chiến lược DM Giữa 2 Miền:</strong> <strong>SGN</strong> tập trung đẩy <code>OLD_PT</code> (7,865 TX) lên <code>OLD_FT</code> và khóa Combo <code>W-2 + W-1</code>; còn <strong>HAN</strong> phải ưu tiên <strong>giảm phụ thuộc nhóm sinh viên <code>&le;22</code></strong> bằng cách dồn ngân sách Up-tier &amp; Xuyên Tết vào lõi <strong><code>OLD_FT</code> (giữ 98%–100% ở <code>W-1</code>) và nhóm tuổi <code>&ge;31</code> (giữ 97% ở <code>W-1</code> &amp; 40%–57% xuyên Tết <code>W0</code>)</strong>.</li>
+      </ul>
+    </section>
+
+    <section class="story-flow">
+      <div class="story-step s-orange">
+        <div class="step-kicker">TẦNG 1 • GÓC NHÌN THÁNG</div>
+        <div class="step-val">OLD gánh 80–89% Đơn</div>
+        <div class="step-desc">T11/26: <code>OLD_FT</code> chạm đáy 2 năm (SGN 2,663; HAN 1,115), bể <code>OLD_PT</code> rất lớn (SGN 7,865; HAN 8,828).</div>
+      </div>
+      <div class="story-step s-green">
+        <div class="step-kicker">TẦNG 2 • BÙ ĐẮP NIM</div>
+        <div class="step-val">13–19 PT&rarr;FT = 100 NIM</div>
+        <div class="step-desc">Đẩy ~435 <code>OLD_PT &rarr; FT</code>/miền + gọi 400 <code>Return</code> bù gấp 2.3x–3.2x lượng đơn hụt từ <code>NIM</code>.</div>
+      </div>
+      <div class="story-step s-red">
+        <div class="step-kicker">TẦNG 3 • ZOOM TUẦN SGN vs HAN</div>
+        <div class="step-val">W0: HAN 26.6% | SGN 39.6%</div>
+        <div class="step-desc">HAN có <strong>46.4% tài xế &le;22 tuổi</strong> (gấp 4 lần SGN) nên <code>W-1</code> tụt -2,183 TX và <code>W0</code> mất 73.4% quân số.</div>
+      </div>
+      <div class="story-step s-blue">
+        <div class="step-kicker">TẦNG 4 • TẾT 2027 (06/02/27)</div>
+        <div class="step-val">Còn 5 Tuần Vàng (W-8..W-4)</div>
+        <div class="step-desc">Cutoff nạp nguồn &amp; Up-tier = <code>04/01/27</code>; Tuần Cực đỉnh <code>W-1</code> = <code>25/01/27</code>; <code>W0</code> = <code>01/02/27</code>.</div>
+      </div>
+    </section>
+
+    <div class="tabs-shell">
+      <div class="tablist" focusgroup="tablist nomemory" role="tablist" aria-label="Điều hướng báo cáo từ tổng quan đến chi tiết">
+        <button type="button" role="tab" id="tab-overview" aria-selected="true" focusgroupstart>1. Tổng Quan T12–T1 (SGN &amp; HAN)</button>
+        <button type="button" role="tab" id="tab-sim" aria-selected="false">2. Mô Phỏng &amp; Bù Đắp NIM</button>
+        <button type="button" role="tab" id="tab-weekly" aria-selected="false">3. Chi Tiết Theo Tuần Pre-Tết (SGN &amp; HAN)</button>
+        <button type="button" role="tab" id="tab-roadmap" aria-selected="false">4. Lộ Trình 9 Tuần Tết 2027</button>
+        <button type="button" role="tab" id="tab-raw25" aria-selected="false">5. Chi Tiết 25 Tháng (SGN &amp; HAN)</button>
+      </div>
+
+      <!-- TAB 1 -->
+      <div role="tabpanel" id="panel-overview" aria-labelledby="tab-overview">
+        <div class="panel-inner">
+          <h2 class="sec-title">Tầng 1: Góc Nhìn Tổng Quan Tháng 12 &amp; Tháng 1 (2 Năm Gần Đây) — SGN vs HAN</h2>
+          <p class="sec-sub">Đối chiếu cơ cấu Headcount Active Drivers và vạch rõ "Ảo giác Headcount" khi so sánh % Quân số với % Đóng góp Sản lượng Đơn hàng.</p>
+
+          <div class="charts-grid">
+            <div class="chart-box">
+              <div class="chart-title">Biểu đồ 1A: Cơ cấu Active Drivers mùa Peak T12–T1 &amp; Baseline T11/26 (SGN)</div>
+              <div class="chart-desc">SGN T11/2026 đang có <code>OLD_FT</code> thấp nhất (2,663) nhưng bể <code>OLD_PT</code> lớn nhất (7,865).</div>
+              <div class="chart-canvas-wrap"><canvas id="chartPeakSGN"></canvas></div>
+            </div>
+            <div class="chart-box">
+              <div class="chart-title">Biểu đồ 1B: Cơ cấu Active Drivers mùa Peak T12–T1 &amp; Baseline T11/26 (HAN)</div>
+              <div class="chart-desc">HAN T11/2026 có <code>OLD_FT</code> chỉ 1,115 (7.4%), trong khi <code>OLD_PT</code> tới 8,828 (58.5%).</div>
+              <div class="chart-canvas-wrap"><canvas id="chartPeakHAN"></canvas></div>
+            </div>
+          </div>
+
+          <div class="chart-box" style="margin-bottom: 22px;">
+            <div class="chart-title">Biểu đồ 1C: "Ảo giác Headcount của NIM" — So sánh % Quân số vs % Đóng góp Tổng Đơn (Kỳ đỉnh T12/2025)</div>
+            <div class="chart-desc"><code>NIM</code> chiếm 17.5% quân số SGN (13.4% HAN) nhưng chỉ tạo 6.7% tổng đơn SGN (7.5% HAN). Ngược lại, <code>OLD_FT</code> chỉ chiếm 20.0% SGN (9.5% HAN) nhưng gánh tới <strong>52.6% tổng đơn SGN (34.9% HAN)</strong>.</div>
+            <div class="chart-canvas-wrap" style="height: 270px;"><canvas id="chartIllusion"></canvas></div>
+          </div>
+
+          <h3 class="sub-h3">🏙️ Bảng 1A: Tiêu điểm Tháng 12 &amp; Tháng 1 — TP.HCM (SGN)</h3>
+          <div tabindex="0" role="region" aria-labelledby="cap-p-sgn" class="table-wrapper">
+            <table>
+              <caption id="cap-p-sgn">SGN: Số lượng Active, Tỷ trọng Headcount (%) và Tỷ trọng Đóng góp Đơn hàng (%)</caption>
+              <thead>
+                <tr>
+                  <th>Kỳ Báo Cáo</th>
+                  <th class="th-orange">NIM (Tuyển mới)</th>
+                  <th>NLM_FT</th>
+                  <th>NLM_PT</th>
+                  <th>OLD_FT</th>
+                  <th>OLD_PT</th>
+                  <th>Return_FT</th>
+                  <th>Return_PT</th>
+                  <th>TỔNG ACTIVE</th>
+                  <th class="th-group">% Đơn NIM</th>
+                  <th class="th-group">% Đơn OLD_FT</th>
+                  <th class="th-group">% Đơn OLD_PT</th>
+                </tr>
+              </thead>
+              <tbody><tr class="row-peak"><th scope="row">2024-12 (T12 Năm 1) <span class="badge badge-peak">Peak</span></th><td class="num highlight-nim"><strong>1,340</strong> <span class="pct">(8.3%)</span></td><td class="num">306 <span class="pct">(1.9%)</span></td><td class="num">971 <span class="pct">(6.0%)</span></td><td class="num highlight-ft"><strong>3,740</strong> <span class="pct">(23.1%)</span></td><td class="num">8,596 <span class="pct">(53.1%)</span></td><td class="num">40 <span class="pct">(0.2%)</span></td><td class="num highlight-ret"><strong>1,191</strong> <span class="pct">(7.4%)</span></td><td class="num total-col"><strong>16,184</strong></td><td class="num">3.9%</td><td class="num highlight-ft"><strong>52.1%</strong></td><td class="num">33.8%</td></tr>
+<tr class="row-peak"><th scope="row">2025-01 (T01 Năm 1) <span class="badge badge-peak">Peak</span></th><td class="num highlight-nim"><strong>646</strong> <span class="pct">(4.4%)</span></td><td class="num">283 <span class="pct">(1.9%)</span></td><td class="num">715 <span class="pct">(4.9%)</span></td><td class="num highlight-ft"><strong>4,431</strong> <span class="pct">(30.3%)</span></td><td class="num">7,637 <span class="pct">(52.2%)</span></td><td class="num">58 <span class="pct">(0.4%)</span></td><td class="num highlight-ret"><strong>871</strong> <span class="pct">(5.9%)</span></td><td class="num total-col"><strong>14,641</strong></td><td class="num">2.4%</td><td class="num highlight-ft"><strong>61.0%</strong></td><td class="num">28.4%</td></tr>
+<tr class="row-peak"><th scope="row">2025-12 (T12 Năm 2) <span class="badge badge-peak">Peak</span></th><td class="num highlight-nim"><strong>2,679</strong> <span class="pct">(17.5%)</span></td><td class="num">202 <span class="pct">(1.3%)</span></td><td class="num">1,111 <span class="pct">(7.2%)</span></td><td class="num highlight-ft"><strong>3,067</strong> <span class="pct">(20.0%)</span></td><td class="num">7,056 <span class="pct">(46.0%)</span></td><td class="num">52 <span class="pct">(0.3%)</span></td><td class="num highlight-ret"><strong>1,169</strong> <span class="pct">(7.6%)</span></td><td class="num total-col"><strong>15,336</strong></td><td class="num">6.7%</td><td class="num highlight-ft"><strong>52.6%</strong></td><td class="num">30.8%</td></tr>
+<tr class="row-peak"><th scope="row">2026-01 (T01 Năm 2) <span class="badge badge-peak">Peak</span></th><td class="num highlight-nim"><strong>1,908</strong> <span class="pct">(12.4%)</span></td><td class="num">263 <span class="pct">(1.7%)</span></td><td class="num">1,713 <span class="pct">(11.1%)</span></td><td class="num highlight-ft"><strong>3,146</strong> <span class="pct">(20.4%)</span></td><td class="num">7,296 <span class="pct">(47.4%)</span></td><td class="num">27 <span class="pct">(0.2%)</span></td><td class="num highlight-ret"><strong>1,042</strong> <span class="pct">(6.8%)</span></td><td class="num total-col"><strong>15,395</strong></td><td class="num">4.9%</td><td class="num highlight-ft"><strong>52.7%</strong></td><td class="num">31.0%</td></tr>
+<tr class="row-current"><th scope="row">2026-11 (Hiện tại) <span class="badge badge-current">Baseline</span></th><td class="num highlight-nim"><strong>1,382</strong> <span class="pct">(9.7%)</span></td><td class="num">141 <span class="pct">(1.0%)</span></td><td class="num">1,025 <span class="pct">(7.2%)</span></td><td class="num highlight-ft"><strong>2,663</strong> <span class="pct">(18.7%)</span></td><td class="num">7,865 <span class="pct">(55.3%)</span></td><td class="num">22 <span class="pct">(0.2%)</span></td><td class="num highlight-ret"><strong>1,133</strong> <span class="pct">(8.0%)</span></td><td class="num total-col"><strong>14,231</strong></td><td class="num">3.9%</td><td class="num highlight-ft"><strong>51.9%</strong></td><td class="num">36.0%</td></tr></tbody>
+            </table>
+          </div>
+
+          <h3 class="sub-h3">🏙️ Bảng 1B: Tiêu điểm Tháng 12 &amp; Tháng 1 — HÀ NỘI (HAN)</h3>
+          <div tabindex="0" role="region" aria-labelledby="cap-p-han" class="table-wrapper">
+            <table>
+              <caption id="cap-p-han">HAN: Số lượng Active, Tỷ trọng Headcount (%) và Tỷ trọng Đóng góp Đơn hàng (%)</caption>
+              <thead>
+                <tr>
+                  <th>Kỳ Báo Cáo</th>
+                  <th class="th-orange">NIM (Tuyển mới)</th>
+                  <th>NLM_FT</th>
+                  <th>NLM_PT</th>
+                  <th>OLD_FT</th>
+                  <th>OLD_PT</th>
+                  <th>Return_FT</th>
+                  <th>Return_PT</th>
+                  <th>TỔNG ACTIVE</th>
+                  <th class="th-group">% Đơn NIM</th>
+                  <th class="th-group">% Đơn OLD_FT</th>
+                  <th class="th-group">% Đơn OLD_PT</th>
+                </tr>
+              </thead>
+              <tbody><tr class="row-peak"><th scope="row">2024-12 (T12 Năm 1) <span class="badge badge-peak">Peak</span></th><td class="num highlight-nim"><strong>2,241</strong> <span class="pct">(14.5%)</span></td><td class="num">212 <span class="pct">(1.4%)</span></td><td class="num">1,674 <span class="pct">(10.8%)</span></td><td class="num highlight-ft"><strong>2,000</strong> <span class="pct">(12.9%)</span></td><td class="num">8,116 <span class="pct">(52.5%)</span></td><td class="num">27 <span class="pct">(0.2%)</span></td><td class="num highlight-ret"><strong>1,196</strong> <span class="pct">(7.7%)</span></td><td class="num total-col"><strong>15,466</strong></td><td class="num">8.6%</td><td class="num highlight-ft"><strong>38.8%</strong></td><td class="num">39.4%</td></tr>
+<tr class="row-peak"><th scope="row">2025-01 (T01 Năm 1) <span class="badge badge-peak">Peak</span></th><td class="num highlight-nim"><strong>1,172</strong> <span class="pct">(8.0%)</span></td><td class="num">300 <span class="pct">(2.0%)</span></td><td class="num">1,475 <span class="pct">(10.0%)</span></td><td class="num highlight-ft"><strong>2,819</strong> <span class="pct">(19.2%)</span></td><td class="num">7,699 <span class="pct">(52.3%)</span></td><td class="num">53 <span class="pct">(0.4%)</span></td><td class="num highlight-ret"><strong>1,192</strong> <span class="pct">(8.1%)</span></td><td class="num total-col"><strong>14,710</strong></td><td class="num">4.8%</td><td class="num highlight-ft"><strong>48.0%</strong></td><td class="num">33.8%</td></tr>
+<tr class="row-peak"><th scope="row">2025-12 (T12 Năm 2) <span class="badge badge-peak">Peak</span></th><td class="num highlight-nim"><strong>2,299</strong> <span class="pct">(13.4%)</span></td><td class="num">108 <span class="pct">(0.6%)</span></td><td class="num">1,622 <span class="pct">(9.4%)</span></td><td class="num highlight-ft"><strong>1,632</strong> <span class="pct">(9.5%)</span></td><td class="num">9,794 <span class="pct">(57.0%)</span></td><td class="num">23 <span class="pct">(0.1%)</span></td><td class="num highlight-ret"><strong>1,719</strong> <span class="pct">(10.0%)</span></td><td class="num total-col"><strong>17,197</strong></td><td class="num">7.5%</td><td class="num highlight-ft"><strong>34.9%</strong></td><td class="num">45.1%</td></tr>
+<tr class="row-peak"><th scope="row">2026-01 (T01 Năm 2) <span class="badge badge-peak">Peak</span></th><td class="num highlight-nim"><strong>1,878</strong> <span class="pct">(10.8%)</span></td><td class="num">80 <span class="pct">(0.5%)</span></td><td class="num">1,738 <span class="pct">(10.0%)</span></td><td class="num highlight-ft"><strong>1,593</strong> <span class="pct">(9.2%)</span></td><td class="num">10,254 <span class="pct">(59.2%)</span></td><td class="num">14 <span class="pct">(0.1%)</span></td><td class="num highlight-ret"><strong>1,772</strong> <span class="pct">(10.2%)</span></td><td class="num total-col"><strong>17,329</strong></td><td class="num">6.2%</td><td class="num highlight-ft"><strong>34.8%</strong></td><td class="num">47.1%</td></tr>
+<tr class="row-current"><th scope="row">2026-11 (Hiện tại) <span class="badge badge-current">Baseline</span></th><td class="num highlight-nim"><strong>1,922</strong> <span class="pct">(12.7%)</span></td><td class="num">78 <span class="pct">(0.5%)</span></td><td class="num">1,675 <span class="pct">(11.1%)</span></td><td class="num highlight-ft"><strong>1,115</strong> <span class="pct">(7.4%)</span></td><td class="num">8,828 <span class="pct">(58.5%)</span></td><td class="num">11 <span class="pct">(0.1%)</span></td><td class="num highlight-ret"><strong>1,466</strong> <span class="pct">(9.7%)</span></td><td class="num total-col"><strong>15,095</strong></td><td class="num">6.3%</td><td class="num highlight-ft"><strong>33.3%</strong></td><td class="num">48.2%</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2 -->
+      <div role="tabpanel" id="panel-sim" aria-labelledby="tab-sim" hidden="until-found">
+        <div class="panel-inner">
+          <h2 class="sec-title">Tầng 2: Công Cụ Mô Phỏng Rủi Ro Hụt NIM &amp; Ma Trận Quy Đổi Nguồn Cung Thay Thế</h2>
+          <p class="sec-sub">Nhập số lượng <code>NIM</code> hụt Plan để tính tức thì chỉ tiêu <code>OLD_PT &rarr; OLD_FT</code>, <code>NLM_PT &rarr; NLM_FT</code> hoặc <code>Return</code> cần bù đắp (dựa trên năng suất thực tế T11/2026).</p>
+
+          <div class="sim-box">
+            <strong style="font-size:14px; color: var(--aha-blue);">🧮 MÁY TÍNH QUY ĐỔI NHANH (WHAT-IF SIMULATOR)</strong>
+            <div class="sim-grid">
+              <div class="sim-card">
+                <div class="sim-input-row">
+                  <label for="inp-sgn-gap"><strong>SGN — Số NIM hụt Plan:</strong></label>
+                  <input type="number" id="inp-sgn-gap" value="1000" min="0" step="50" oninput="recalcSim()" />
+                </div>
+                <div class="sim-metric"><span>Lượng đơn thiếu hụt (51.6 đơn/NIM):</span><strong id="out-sgn-ord" style="color:#EF4444;">-51,600 đơn/tháng</strong></div>
+                <div class="sim-metric"><span>PA 1 — Đẩy <code>OLD_PT &rarr; OLD_FT</code> (+269.2 đơn):</span><strong id="out-sgn-oldft">192 TX (2.4% bể PT)</strong></div>
+                <div class="sim-metric"><span>PA 2 — Đẩy <code>NLM_PT &rarr; NLM_FT</code> (+252.5 đơn):</span><strong id="out-sgn-nlmft">205 TX</strong></div>
+                <div class="sim-metric"><span>PA 3A — Gọi dậy <code>Return_PT</code> (+31.3 đơn):</span><strong id="out-sgn-retpt">1,649 TX</strong></div>
+                <div class="sim-metric"><span>PA 3B — Gọi dậy <code>Return_FT</code> (+295.9 đơn):</span><strong id="out-sgn-retft">175 TX</strong></div>
+              </div>
+              <div class="sim-card">
+                <div class="sim-input-row">
+                  <label for="inp-han-gap"><strong>HAN — Số NIM hụt Plan:</strong></label>
+                  <input type="number" id="inp-han-gap" value="600" min="0" step="50" oninput="recalcSim()" />
+                </div>
+                <div class="sim-metric"><span>Lượng đơn thiếu hụt (43.4 đơn/NIM):</span><strong id="out-han-ord" style="color:#EF4444;">-26,040 đơn/tháng</strong></div>
+                <div class="sim-metric"><span>PA 1 — Đẩy <code>OLD_PT &rarr; OLD_FT</code> (+324.4 đơn):</span><strong id="out-han-oldft">81 TX (0.9% bể PT)</strong></div>
+                <div class="sim-metric"><span>PA 2 — Đẩy <code>NLM_PT &rarr; NLM_FT</code> (+259.1 đơn):</span><strong id="out-han-nlmft">101 TX</strong></div>
+                <div class="sim-metric"><span>PA 3A — Gọi dậy <code>Return_PT</code> (+29.4 đơn):</span><strong id="out-han-retpt">886 TX</strong></div>
+                <div class="sim-metric"><span>PA 3B — Gọi dậy <code>Return_FT</code> (+309.5 đơn):</span><strong id="out-han-retft">85 TX</strong></div>
+              </div>
+            </div>
+          </div>
+
+          <h3 class="sub-h3">📐 Bảng 2A: Ma trận Quy đổi Chuẩn (Iso-Capacity Substitution Matrix)</h3>
+          <div tabindex="0" role="region" aria-labelledby="cap-matrix" class="table-wrapper">
+            <table>
+              <caption id="cap-matrix">Quy đổi năng suất đơn/tháng thực tế T11/2026 cho mỗi 100 NIM thiếu hụt</caption>
+              <thead>
+                <tr>
+                  <th>Đòn bẩy Thay thế của DM</th>
+                  <th class="th-orange">SGN — Năng suất (Đơn/TX)</th>
+                  <th class="th-orange">SGN — Bù 100 NIM</th>
+                  <th>HAN — Năng suất (Đơn/TX)</th>
+                  <th>HAN — Bù 100 NIM</th>
+                  <th class="th-group text-left">Khuyến nghị Lọc Tệp (Từ Dữ liệu Tuần SGN &amp; HAN)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Đẩy <code>OLD_PT &rarr; OLD_FT</code></th>
+                  <td class="num">82.8 &rarr; 352.0 <strong>(+269.2)</strong></td>
+                  <td class="num highlight-ft"><strong>19.2 TX</strong> lên FT</td>
+                  <td class="num">72.5 &rarr; 396.9 <strong>(+324.4)</strong></td>
+                  <td class="num highlight-ft"><strong>13.4 TX</strong> lên FT</td>
+                  <td class="wrap-cell">Ưu tiên <strong>tuổi &ge;30 có năng suất cận FT</strong> (giữ 97%–100% quân số tại <code>W-1</code> ở cả 2 miền).</td>
+                </tr>
+                <tr>
+                  <th scope="row">Đẩy <code>NLM_PT &rarr; NLM_FT</code></th>
+                  <td class="num">59.3 &rarr; 311.8 <strong>(+252.5)</strong></td>
+                  <td class="num highlight-ft"><strong>20.4 TX</strong> lên FT</td>
+                  <td class="num">55.1 &rarr; 314.2 <strong>(+259.1)</strong></td>
+                  <td class="num highlight-ft"><strong>16.8 TX</strong> lên FT</td>
+                  <td class="wrap-cell">Ép chuyển đổi cohort T11–T12 xong <strong>trước Cutoff <code>W-4</code> (04/01)</strong>.</td>
+                </tr>
+                <tr>
+                  <th scope="row">Gọi dậy <code>Return_FT</code></th>
+                  <td class="num"><strong>+295.9 đơn/tháng</strong></td>
+                  <td class="num highlight-ret"><strong>17.4 TX</strong></td>
+                  <td class="num"><strong>+309.5 đơn/tháng</strong></td>
+                  <td class="num highlight-ret"><strong>14.0 TX</strong></td>
+                  <td class="wrap-cell">Nhắm cựu <code>FT</code> nghỉ 30–90 ngày, tuổi &ge;30 (giữ 100%–175% ở <code>W-1</code>).</td>
+                </tr>
+                <tr>
+                  <th scope="row">Gọi dậy <code>Return_PT</code></th>
+                  <td class="num"><strong>+31.3 đơn/tháng</strong></td>
+                  <td class="num highlight-ret"><strong>165 TX</strong></td>
+                  <td class="num"><strong>+29.4 đơn/tháng</strong></td>
+                  <td class="num highlight-ret"><strong>148 TX</strong></td>
+                  <td class="wrap-cell">HAN có tệp Return rất lớn (12%–15.6%); cần gắn <strong>Combo <code>W-2 + W-1</code></strong>.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: WEEKLY PRE-TET (SEGMENTS + AGE ONLY — NO RANK) -->
+      <div role="tabpanel" id="panel-weekly" aria-labelledby="tab-weekly" hidden="until-found">
+        <div class="panel-inner">
+          <h2 class="sec-title">Tầng 3: Chi Tiết Active Drivers Theo Tuần Trước &amp; Sau Tết (W-8 &rarr; W+3) — SGN &amp; HAN</h2>
+          <p class="sec-sub">Hiển thị mặc định <strong>Số lượng &amp; Tỷ trọng (% trong tuần) giống View Tháng</strong> cho 2 chiều trọng tâm: <strong>Segment (Vòng đời + FT/PT)</strong> và <strong>Độ tuổi</strong>.</p>
+
+          <div class="compare-callout">
+            <strong>🔍 Khác biệt cốt lõi SGN vs HAN trước Tết (từ dữ liệu 2 năm):</strong>
+            <strong>HAN</strong> tăng vọt quân số ở <code>W-2</code> (<strong>13,690 TX</strong> ở Tết 2026) nhờ lực lượng <strong>sinh viên &le;22 tuổi chiếm tới 46.4%</strong>, nhưng lập tức <strong>rớt mạnh -2,183 TX ở <code>W-1</code></strong> và <strong>mất 73.4% quân số ở tuần Tết <code>W0</code></strong> (chỉ còn 3,407 TX, trong khi SGN còn 4,834 TX = 39.6%). Nhóm trụ vững nhất ở cả 2 miền là <strong><code>OLD_FT</code> (giữ 97.7%–98.0% ở <code>W-1</code>)</strong> và <strong>tuổi <code>&ge;31</code> (giữ 91%–97% ở <code>W-1</code> và 40%–57% ở <code>W0</code>)</strong>.
+          </div>
+
+          <div class="filter-toolbar">
+            <div class="filter-group">
+              <span class="filter-label">Thành phố:</span>
+              <button type="button" class="pill-btn active" data-city="SGN" onclick="setWeeklyFilter('city', 'SGN', this)">🏙️ TP.HCM (SGN)</button>
+              <button type="button" class="pill-btn" data-city="HAN" onclick="setWeeklyFilter('city', 'HAN', this)">🏙️ HÀ NỘI (HAN)</button>
+            </div>
+            <div class="filter-group">
+              <span class="filter-label">Mùa Tết:</span>
+              <button type="button" class="pill-btn active" data-yr="tet2026" onclick="setWeeklyFilter('yr', 'tet2026', this)">Tết 2026 (M1: 17/02/26)</button>
+              <button type="button" class="pill-btn" data-yr="tet2025" onclick="setWeeklyFilter('yr', 'tet2025', this)">Tết 2025 (M1: 29/01/25)</button>
+            </div>
+            <div class="filter-group">
+              <span class="filter-label">Chế độ bảng:</span>
+              <button type="button" class="pill-btn active-blue" data-mode="share" onclick="setWeeklyFilter('mode', 'share', this)">📊 Số lượng &amp; Tỷ trọng (% tuần) — Chuẩn View Tháng</button>
+              <button type="button" class="pill-btn" data-mode="idx" onclick="setWeeklyFilter('mode', 'idx', this)">📈 Số lượng &amp; Index giữ quân (% vs W-6..W-4)</button>
+            </div>
+          </div>
+
+          <div class="charts-grid">
+            <div class="chart-box">
+              <div class="chart-title" id="w-chart1-title">Biểu đồ 3A: Cơ cấu Số lượng Active theo Tuần (W-8 &rarr; W+3) — SGN Tết 2026</div>
+              <div class="chart-desc">Trực quan hóa quy mô tuyệt đối từng nhóm nguồn mỗi tuần (giống View Tháng).</div>
+              <div class="chart-canvas-wrap"><canvas id="chartWeeklyStack"></canvas></div>
+            </div>
+            <div class="chart-box">
+              <div class="chart-title" id="w-chart2-title">Biểu đồ 3B: Đối chiếu Tốc độ Rút quân SGN vs HAN (Tết 2026 — Index % vs Baseline)</div>
+              <div class="chart-desc">So sánh trực tiếp độ bền nguồn cung SGN vs HAN cho Tổng Active, <code>OLD_FT</code> và nhóm tuổi <code>&le;22</code>.</div>
+              <div class="chart-canvas-wrap"><canvas id="chartSgnVsHan"></canvas></div>
+            </div>
+          </div>
+
+          <h3 class="sub-h3" id="w-tbl-seg-title">📊 Bảng 3A: Số lượng Active &amp; Tỷ trọng (%) theo Segment mỗi tuần — SGN (Tết 2026)</h3>
+          <div tabindex="0" role="region" aria-labelledby="cap-w-seg" class="table-wrapper">
+            <table>
+              <caption id="cap-w-seg">Cấu trúc đồng nhất View Tháng: Mỗi ô hiển thị Số lượng tài xế (Tỷ trọng % trong tuần)</caption>
+              <thead>
+                <tr>
+                  <th>Tuần vs Tết</th>
+                  <th class="th-orange">NIM</th>
+                  <th>NLM_FT</th>
+                  <th>NLM_PT</th>
+                  <th>OLD_FT</th>
+                  <th>OLD_PT</th>
+                  <th>Return_FT</th>
+                  <th>Return_PT</th>
+                  <th>TỔNG ACTIVE</th>
+                  <th class="th-group">% Nhóm NIM</th>
+                  <th class="th-group">% Nhóm NLM</th>
+                  <th class="th-group">% Nhóm OLD</th>
+                  <th class="th-group">% Nhóm Return</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-w-seg"></tbody>
+            </table>
+          </div>
+
+          <h3 class="sub-h3" id="w-tbl-age-title">👥 Bảng 3B: Số lượng Active &amp; Tỷ trọng (%) theo Độ tuổi (&le;22 đến &gt;40) — SGN (Tết 2026)</h3>
+          <div tabindex="0" role="region" aria-labelledby="cap-w-age" class="table-wrapper">
+            <table>
+              <caption id="cap-w-age">Phân bổ tài xế Active theo nhóm tuổi — theo dõi rõ làn sóng sinh viên &le;22 tuổi rút quân sớm</caption>
+              <thead>
+                <tr>
+                  <th>Tuần vs Tết</th>
+                  <th>&le;22 tuổi (22)</th>
+                  <th>23–25 tuổi (25)</th>
+                  <th>26–30 tuổi (30)</th>
+                  <th>31–40 tuổi (40)</th>
+                  <th>&gt;40 tuổi (41)</th>
+                  <th class="th-orange">TỔNG ACTIVE</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-w-age"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4 -->
+      <div role="tabpanel" id="panel-roadmap" aria-labelledby="tab-roadmap" hidden="until-found">
+        <div class="panel-inner">
+          <h2 class="sec-title">Tầng 4: Kế Hoạch Hành Động Tích Hợp 9 Tuần Cho Tết 2027 (Mùng 1: Thứ Bảy 06/02/2027)</h2>
+          <p class="sec-sub">Áp dụng đồng thời Định lượng Nguồn bù NIM (Tầng 2) và Nhịp Tuần Pre-Tết SGN &amp; HAN (Tầng 3) thành Action Plan chuẩn Ahamove.</p>
+
+          <div tabindex="0" role="region" aria-labelledby="cap-action" class="table-wrapper">
+            <table>
+              <caption id="cap-action">Bảng 4: Action Plan Chi Tiết Cho Cả 2 Miền SGN &amp; HAN (W-9 &rarr; W+1)</caption>
+              <thead>
+                <tr>
+                  <th class="th-orange text-left">HẠNG MỤC</th>
+                  <th class="th-orange text-left">NGUYÊN NHÂN / BỐI CẢNH DỮ LIỆU</th>
+                  <th class="th-orange text-left">HÀNH ĐỘNG CỤ THỂ (DM PLAYBOOK)</th>
+                  <th class="th-orange">DEADLINE (MỐC TUẦN)</th>
+                  <th class="th-orange">PIC</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="row-peak">
+                  <th scope="row">1. Chiến dịch "Step-Up PT &rarr; FT"</th>
+                  <td class="wrap-cell"><code>OLD_FT</code> chạm đáy 2 năm (SGN 2,663; HAN 1,115). 1 TX <code>OLD_PT &rarr; FT</code> bù <strong>5.2–7.5 NIM</strong> và giữ tới <strong>98%–100% quân số ở <code>W-1</code></strong> ở cả 2 miền.</td>
+                  <td class="wrap-cell">Lọc <code>OLD_PT</code> <strong>tuổi &ge;30 có mức đơn cận FT</strong> (140–220 đơn/tháng); chạy thưởng bậc thang cá nhân hóa đẩy <strong>+435 FT/miền</strong>.</td>
+                  <td class="num"><strong>W-8 &rarr; W-5</strong><div class="raw-sub">07/12 – 03/01/27</div></td>
+                  <td class="num">DM Retention &amp; Ops</td>
+                </tr>
+                <tr class="row-peak">
+                  <th scope="row">2. Chiến dịch "Win-Back Return Chọn lọc"</th>
+                  <td class="wrap-cell">HAN có nguồn <code>Return</code> rất lớn (12%–15.6%/tuần); tuy nhiên <code>Return_PT</code> tụt mạnh ở <code>W-1</code> (-10% đến -20%), còn <code>Return_FT</code> giữ 100%–175%.</td>
+                  <td class="wrap-cell">Gọi dậy nhóm ngủ đông 30–90 ngày <strong>tuổi &ge;30 từng chạy FT hoặc PT năng suất cao</strong>; mục tiêu <strong>+400 đến +500 Return/miền</strong> (tối thiểu 100 <code>Return_FT</code>).</td>
+                  <td class="num"><strong>W-8 &rarr; W-5</strong><div class="raw-sub">07/12 – 03/01/27</div></td>
+                  <td class="num">DM CRM &amp; Telesales</td>
+                </tr>
+                <tr class="row-current">
+                  <th scope="row">3. Chốt Cutoff Acquisition &amp; Fast-Track NLM</th>
+                  <td class="wrap-cell">Cả SGN và HAN đều ghi nhận <code>NIM</code> sụp từ <code>W-3</code> (chỉ còn 33%–64% ở <code>W-1</code>); tỷ lệ chuyển <code>NLM_FT</code> tại HAN chỉ còn 4.4%.</td>
+                  <td class="wrap-cell">Chốt dồn tuyển mới trước <code>W-4</code>; chạy gói *"30 Ngày Vàng"* chuyển hóa cohort T11–T12 lên <code>NLM_FT</code> đạt <strong>15% (SGN) &amp; 10% (HAN)</strong>.</td>
+                  <td class="num"><strong>Cutoff W-4</strong><div class="raw-sub">Trước 04/01/2027</div></td>
+                  <td class="num">Acquisition &amp; DM</td>
+                </tr>
+                <tr class="row-w1">
+                  <th scope="row">4. Khóa Chuỗi Chống Gãy Cung <code>W-1</code></th>
+                  <td class="wrap-cell"><code>W-1</code> SGN mất -13.4%; <strong>HAN mất tới -2,183 TX (-15.9% so với <code>W-2</code>)</strong> do sinh viên &le;22 tuổi chiếm 46.4% tại HAN bắt đầu nghỉ về quê.</td>
+                  <td class="wrap-cell">Áp dụng <strong>Combo Chuỗi 2 Tuần (<code>W-2 + W-1</code>)</strong> — tài xế tại HAN &amp; SGN phải hoàn thành mốc ngày active ở tuần <code>25/01–31/01/27</code> mới nhận thưởng cao.</td>
+                  <td class="num"><strong>W-3 &rarr; W-1</strong><div class="raw-sub">11/01 – 31/01/27</div></td>
+                  <td class="num">DM Pricing &amp; Ops</td>
+                </tr>
+                <tr class="row-tet">
+                  <th scope="row">5. Cam Kết Xuyên Tết <code>W0</code> (Trọng tâm HAN)</th>
+                  <td class="wrap-cell"><code>W0</code> HAN sập sâu hơn SGN (<strong>chỉ còn 26.6% vs SGN 39.6%</strong>). Nhưng lõi <code>OLD_FT</code> (58%–62%) và tuổi <code>&gt;40</code> (50%+) rất bền bỉ ở cả 2 miền.</td>
+                  <td class="wrap-cell">Khóa lịch <strong>Minimum Guarantee Xuyên Tết</strong> riêng cho lõi <code>OLD_FT</code> và tuổi <code>&ge;31</code> (đặc biệt tăng biên thưởng tại HAN ngày 26–29 Tết); tung Lì xì Mùng 4–6 cho <code>OLD_PT</code> tuổi 30–40 đẩy <code>W+1</code>.</td>
+                  <td class="num"><strong>W0 &rarr; W+1</strong><div class="raw-sub">01/02 – 14/02/27</div></td>
+                  <td class="num">DM Ops &amp; Regional Lead</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 5 -->
+      <div role="tabpanel" id="panel-raw25" aria-labelledby="tab-raw25" hidden="until-found">
+        <div class="panel-inner">
+          <h2 class="sec-title">Tầng 5: Toàn Cảnh Chuỗi 25 Tháng Chi Tiết (11/2024 – 11/2026) — SGN &amp; HAN</h2>
+          <p class="sec-sub">Dữ liệu dài hạn đầy đủ 25 tháng để theo dõi xu hướng giảm dần của <code>OLD_FT</code> và biên độ dao động của <code>NIM</code>, <code>NLM</code>, <code>Return</code>.</p>
+
+          <div class="charts-grid">
+            <div class="chart-box">
+              <div class="chart-title">Xu hướng 25 tháng — TP.HCM (SGN)</div>
+              <div class="chart-desc">Tổng Active vùng 14–15K; <code>OLD_FT</code> giảm từ 4,431 (01/25) về 2,663 (11/26).</div>
+              <div class="chart-canvas-wrap"><canvas id="chart25SGN"></canvas></div>
+            </div>
+            <div class="chart-box">
+              <div class="chart-title">Xu hướng 25 tháng — HÀ NỘI (HAN)</div>
+              <div class="chart-desc">Đỉnh Active 17,329 (01/26); <code>OLD_FT</code> giảm từ 2,819 (01/25) về 1,115 (11/26).</div>
+              <div class="chart-canvas-wrap"><canvas id="chart25HAN"></canvas></div>
+            </div>
+          </div>
+
+          <div class="filter-group" style="margin-bottom: 14px;">
+            <button type="button" class="pill-btn active" onclick="filter25('all', this)">Hiển thị tất cả 25 tháng</button>
+            <button type="button" class="pill-btn" onclick="filter25('peak', this)">Chỉ lọc Tháng 12, Tháng 1 &amp; Hiện tại</button>
+          </div>
+
+          <h3 class="sub-h3">📊 Bảng 5A: Dữ liệu 25 Tháng — TP.HCM (SGN)</h3>
+          <div tabindex="0" role="region" aria-labelledby="cap-25-sgn" class="table-wrapper">
+            <table class="filterable-25">
+              <caption id="cap-25-sgn">SGN: Số lượng và Tỷ trọng Active Drivers từ 11/2024 đến 11/2026</caption>
+              <thead>
+                <tr>
+                  <th>Tháng</th>
+                  <th class="th-orange">NIM</th>
+                  <th>NLM_FT</th>
+                  <th>NLM_PT</th>
+                  <th>OLD_FT</th>
+                  <th>OLD_PT</th>
+                  <th>Return_FT</th>
+                  <th>Return_PT</th>
+                  <th>TỔNG ACTIVE</th>
+                  <th class="th-group">% NIM</th>
+                  <th class="th-group">% NLM</th>
+                  <th class="th-group">% OLD</th>
+                  <th class="th-group">% Return</th>
+                </tr>
+              </thead>
+              <tbody><tr class="" data-peak="0"><th scope="row">2024-11 </th><td class="num highlight-nim"><strong>1,734</strong> <span class="pct">(10.5%)</span></td><td class="num">446 <span class="pct">(2.7%)</span></td><td class="num">1,282 <span class="pct">(7.7%)</span></td><td class="num highlight-ft"><strong>3,569</strong> <span class="pct">(21.5%)</span></td><td class="num">8,401 <span class="pct">(50.7%)</span></td><td class="num">32 <span class="pct">(0.2%)</span></td><td class="num highlight-ret">1,102 <span class="pct">(6.7%)</span></td><td class="num total-col"><strong>16,566</strong></td><td class="num">10.5%</td><td class="num">10.4%</td><td class="num"><strong>72.3%</strong></td><td class="num">6.8%</td></tr>
+<tr class="row-peak" data-peak="1"><th scope="row">2024-12 <span class="badge badge-peak">Peak</span></th><td class="num highlight-nim"><strong>1,340</strong> <span class="pct">(8.3%)</span></td><td class="num">306 <span class="pct">(1.9%)</span></td><td class="num">971 <span class="pct">(6.0%)</span></td><td class="num highlight-ft"><strong>3,740</strong> <span class="pct">(23.1%)</span></td><td class="num">8,596 <span class="pct">(53.1%)</span></td><td class="num">40 <span class="pct">(0.2%)</span></td><td class="num highlight-ret">1,191 <span class="pct">(7.4%)</span></td><td class="num total-col"><strong>16,184</strong></td><td class="num">8.3%</td><td class="num">7.9%</td><td class="num"><strong>76.2%</strong></td><td class="num">7.6%</td></tr>
+<tr class="row-peak" data-peak="1"><th scope="row">2025-01 <span class="badge badge-peak">Peak</span></th><td class="num highlight-nim"><strong>646</strong> <span class="pct">(4.4%)</span></td><td class="num">283 <span class="pct">(1.9%)</span></td><td class="num">715 <span class="pct">(4.9%)</span></td><td class="num highlight-ft"><strong>4,431</strong> <span class="pct">(30.3%)</span></td><td class="num">7,637 <span class="pct">(52.2%)</span></td><td class="num">58 <span class="pct">(0.4%)</span></td><td class="num highlight-ret">871 <span class="pct">(5.9%)</span></td><td class="num total-col"><strong>14,641</strong></td><td class="num">4.4%</td><td class="num">6.8%</td><td class="num"><strong>82.4%</strong></td><td class="num">6.3%</td></tr>
+<tr class="" data-peak="0"><th scope="row">2025-02 </th><td class="num highlight-nim"><strong>1,205</strong> <span class="pct">(8.3%)</span></td><td class="num">114 <span class="pct">(0.8%)</span></td><td class="num">348 <span class="pct">(2.4%)</span></td><td class="num highlight-ft"><strong>3,046</strong> <span class="pct">(21.0%)</span></td><td class="num">8,375 <span class="pct">(57.7%)</span></td><td class="num">58 <span class="pct">(0.4%)</span></td><td class="num highlight-ret">1,357 <span class="pct">(9.4%)</span></td><td class="num total-col"><strong>14,503</strong></td><td class="num">8.3%</td><td class="num">3.2%</td><td class="num"><strong>78.7%</strong></td><td class="num">9.8%</td></tr>
+<tr class="" data-peak="0"><th scope="row">2025-03 </th><td class="num highlight-nim"><strong>1,158</strong> <span class="pct">(7.8%)</span></td><td class="num">224 <span class="pct">(1.5%)</span></td><td class="num">719 <span class="pct">(4.8%)</span></td><td class="num highlight-ft"><strong>3,311</strong> <span class="pct">(22.3%)</span></td><td class="num">8,074 <span class="pct">(54.3%)</span></td><td class="num">41 <span class="pct">(0.3%)</span></td><td class="num highlight-ret">1,333 <span class="pct">(9.0%)</span></td><td class="num total-col"><strong>14,860</strong></td><td class="num">7.8%</td><td class="num">6.3%</td><td class="num"><strong>76.6%</strong></td><td class="num">9.2%</td></tr>
+<tr class="" data-peak="0"><th scope="row">2025-04 </th><td class="num highlight-nim"><strong>1,000</strong> <span class="pct">(7.2%)</span></td><td class="num">226 <span class="pct">(1.6%)</span></td><td class="num">635 <span class="pct">(4.6%)</span></td><td class="num highlight-ft"><strong>3,318</strong> <span class="pct">(23.9%)</span></td><td class="num">7,742 <span class="pct">(55.7%)</span></td><td class="num">24 <span class="pct">(0.2%)</span></td><td class="num highlight-ret">951 <span class="pct">(6.8%)</span></td><td class="num total-col"><strong>13,896</strong></td><td class="num">7.2%</td><td class="num">6.2%</td><td class="num"><strong>79.6%</strong></td><td class="num">7.0%</td></tr>
+<tr class="" data-peak="0"><th scope="row">2025-05 </th><td class="num highlight-nim"><strong>1,418</strong> <span class="pct">(10.1%)</span></td><td class="num">194 <span class="pct">(1.4%)</span></td><td class="num">542 <span class="pct">(3.8%)</span></td><td class="num highlight-ft"><strong>3,015</strong> <span class="pct">(21.4%)</span></td><td class="num">7,724 <span class="pct">(54.8%)</span></td><td class="num">29 <span class="pct">(0.2%)</span></td><td class="num highlight-ret">1,184 <span class="pct">(8.4%)</span></td><td class="num total-col"><strong>14,106</strong></td><td class="num">10.1%</td><td class="num">5.2%</td><td class="num"><strong>76.1%</strong></td><td class="num">8.6%</td></tr>
+<tr class="" data-peak="0"><th scope="row">2025-06 </th><td class="num highlight-nim"><strong>1,477</strong> <span class="pct">(10.4%)</span></td><td class="num">228 <span class="pct">(1.6%)</span></td><td class="num">857 <span class="pct">(6.0%)</span></td><td class="num highlight-ft"><strong>2,661</strong> <span class="pct">(18.8%)</span></td><td class="num">7,821 <span class="pct">(55.2%)</span></td><td class="num">24 <span class="pct">(0.2%)</span></td><td class="num highlight-ret">1,109 <span class="pct">(7.8%)</span></td><td class="num total-col"><strong>14,177</strong></td><td class="num">10.4%</td><td class="num">7.7%</td><td class="num"><strong>73.9%</strong></td><td class="num">8.0%</td></tr>
+<tr class="" data-peak="0"><th scope="row">2025-07 </th><td class="num highlight-nim"><strong>1,416</strong> <span class="pct">(10.1%)</span></td><td class="num">264 <span class="pct">(1.9%)</span></td><td class="num">796 <span class="pct">(5.7%)</span></td><td class="num highlight-ft"><strong>2,950</strong> <span class="pct">(21.0%)</span></td><td class="num">7,482 <span class="pct">(53.3%)</span></td><td class="num">38 <span class="pct">(0.3%)</span></td><td class="num highlight-ret">1,080 <span class="pct">(7.7%)</span></td><td class="num total-col"><strong>14,026</strong></td><td class="num">10.1%</td><td class="num">7.6%</td><td class="num"><strong>74.4%</strong></td><td class="num">8.0%</td></tr>
+<tr class="" data-peak="0"><th scope="row">2025-08 </th><td class="num highlight-nim"><strong>1,071</strong> <span class="pct">(8.0%)</span></td><td class="num">232 <span class="pct">(1.7%)</span></td><td class="num">850 <span class="pct">(6.4%)</span></td><td class="num highlight-ft"><strong>2,759</strong> <span class="pct">(20.7%)</span></td><td class="num">7,390 <span class="pct">(55.4%)</span></td><td class="num">26 <span class="pct">(0.2%)</span></td><td class="num highlight-ret">1,002 <span class="pct">(7.5%)</span></td><td class="num total-col"><strong>13,330</strong></td><td class="num">8.0%</td><td class="num">8.1%</td><td class="num"><strong>76.1%</strong></td><td class="num">7.7%</td></tr>
+<tr class="" data-peak="0"><th scope="row">2025-09 </th><td class="num highlight-nim"><strong>1,174</strong> <span class="pct">(9.0%)</span></td><td class="num">166 <span class="pct">(1.3%)</span></td><td class="num">664 <span class="pct">(5.1%)</span></td><td class="num highlight-ft"><strong>2,736</strong> <span class="pct">(21.0%)</span></td><td class="num">7,260 <span class="pct">(55.6%)</span></td><td class="num">29 <span class="pct">(0.2%)</span></td><td class="num highlight-ret">1,022 <span class="pct">(7.8%)</span></td><td class="num total-col"><strong>13,051</strong></td><td class="num">9.0%</td><td class="num">6.4%</td><td class="num"><strong>76.6%</strong></td><td class="num">8.1%</td></tr>
+<tr class="" data-peak="0"><th scope="row">2025-10 </th><td class="num highlight-nim"><strong>1,416</strong> <span class="pct">(10.6%)</span></td><td class="num">187 <span class="pct">(1.4%)</span></td><td class="num">741 <span class="pct">(5.6%)</span></td><td class="num highlight-ft"><strong>2,751</strong> <span class="pct">(20.6%)</span></td><td class="num">7,184 <span class="pct">(53.9%)</span></td><td class="num">42 <span class="pct">(0.3%)</span></td><td class="num highlight-ret">1,014 <span class="pct">(7.6%)</span></td><td class="num total-col"><strong>13,335</strong></td><td class="num">10.6%</td><td class="num">7.0%</td><td class="num"><strong>74.5%</strong></td><td class="num">7.9%</td></tr>
+<tr class="" data-peak="0"><th scope="row">2025-11 </th><td class="num highlight-nim"><strong>1,612</strong> <span class="pct">(11.8%)</span></td><td class="num">174 <span class="pct">(1.3%)</span></td><td class="num">924 <span class="pct">(6.7%)</span></td><td class="num highlight-ft"><strong>2,666</strong> <span class="pct">(19.5%)</span></td><td class="num">7,277 <span class="pct">(53.2%)</span></td><td class="num">19 <span class="pct">(0.1%)</span></td><td class="num highlight-ret">1,017 <span class="pct">(7.4%)</span></td><td class="num total-col"><strong>13,689</strong></td><td class="num">11.8%</td><td class="num">8.0%</td><td class="num"><strong>72.6%</strong></td><td class="num">7.6%</td></tr>
+<tr class="row-peak" data-peak="1"><th scope="row">2025-12 <span class="badge badge-peak">Peak</span></th><td class="num highlight-nim"><strong>2,679</strong> <span class="pct">(17.5%)</span></td><td class="num">202 <span class="pct">(1.3%)</span></td><td class="num">1,111 <span class="pct">(7.2%)</span></td><td class="num highlight-ft"><strong>3,067</strong> <span class="pct">(20.0%)</span></td><td class="num">7,056 <span class="pct">(46.0%)</span></td><td class="num">52 <span class="pct">(0.3%)</span></td><td class="num highlight-ret">1,169 <span class="pct">(7.6%)</span></td><td class="num total-col"><strong>15,336</strong></td><td class="num">17.5%</td><td class="num">8.6%</td><td class="num"><strong>66.0%</strong></td><td class="num">8.0%</td></tr>
+<tr class="row-peak" data-peak="1"><th scope="row">2026-01 <span class="badge badge-peak">Peak</span></th><td class="num highlight-nim"><strong>1,908</strong> <span class="pct">(12.4%)</span></td><td class="num">263 <span class="pct">(1.7%)</span></td><td class="num">1,713 <span class="pct">(11.1%)</span></td><td class="num highlight-ft"><strong>3,146</strong> <span class="pct">(20.4%)</span></td><td class="num">7,296 <span class="pct">(47.4%)</span></td><td class="num">27 <span class="pct">(0.2%)</span></td><td class="num highlight-ret">1,042 <span class="pct">(6.8%)</span></td><td class="num total-col"><strong>15,395</strong></td><td class="num">12.4%</td><td class="num">12.8%</td><td class="num"><strong>67.8%</strong></td><td class="num">6.9%</td></tr>
+<tr class="" data-peak="0"><th scope="row">2026-02 </th><td class="num highlight-nim"><strong>793</strong> <span class="pct">(5.8%)</span></td><td class="num">240 <span class="pct">(1.8%)</span></td><td class="num">1,109 <span class="pct">(8.2%)</span></td><td class="num highlight-ft"><strong>3,335</strong> <span class="pct">(24.6%)</span></td><td class="num">7,184 <span class="pct">(52.9%)</span></td><td class="num">42 <span class="pct">(0.3%)</span></td><td class="num highlight-ret">868 <span class="pct">(6.4%)</span></td><td class="num total-col"><strong>13,571</strong></td><td class="num">5.8%</td><td class="num">9.9%</td><td class="num"><strong>77.5%</strong></td><td class="num">6.7%</td></tr>
+<tr class="" data-peak="0"><th scope="row">2026-03 </th><td class="num highlight-nim"><strong>2,278</strong> <span class="pct">(15.0%)</span></td><td class="num">118 <span class="pct">(0.8%)</span></td><td class="num">550 <span class="pct">(3.6%)</span></td><td class="num highlight-ft"><strong>2,739</strong> <span class="pct">(18.0%)</span></td><td class="num">7,829 <span class="pct">(51.5%)</span></td><td class="num">56 <span class="pct">(0.4%)</span></td><td class="num highlight-ret">1,640 <span class="pct">(10.8%)</span></td><td class="num total-col"><strong>15,210</strong></td><td class="num">15.0%</td><td class="num">4.4%</td><td class="num"><strong>69.5%</strong></td><td class="num">11.2%</td></tr>
+<tr class="" data-peak="0"><th scope="row">2026-04 </th><td class="num highlight-nim"><strong>1,583</strong> <span class="pct">(10.8%)</span></td><td class="num">234 <span class="pct">(1.6%)</span></td><td class="num">1,417 <span class="pct">(9.6%)</span></td><td class="num highlight-ft"><strong>2,997</strong> <span class="pct">(20.4%)</span></td><td class="num">7,381 <span class="pct">(50.3%)</span></td><td class="num">25 <span class="pct">(0.2%)</span></td><td class="num highlight-ret">1,049 <span class="pct">(7.1%)</span></td><td class="num total-col"><strong>14,686</strong></td><td class="num">10.8%</td><td class="num">11.2%</td><td class="num"><strong>70.7%</strong></td><td class="num">7.3%</td></tr>
+<tr class="" data-peak="0"><th scope="row">2026-05 </th><td class="num highlight-nim"><strong>1,631</strong> <span class="pct">(10.9%)</span></td><td class="num">149 <span class="pct">(1.0%)</span></td><td class="num">1,081 <span class="pct">(7.2%)</span></td><td class="num highlight-ft"><strong>2,636</strong> <span class="pct">(17.7%)</span></td><td class="num">8,245 <span class="pct">(55.3%)</span></td><td class="num">25 <span class="pct">(0.2%)</span></td><td class="num highlight-ret">1,152 <span class="pct">(7.7%)</span></td><td class="num total-col"><strong>14,919</strong></td><td class="num">10.9%</td><td class="num">8.2%</td><td class="num"><strong>72.9%</strong></td><td class="num">7.9%</td></tr>
+<tr class="" data-peak="0"><th scope="row">2026-06 </th><td class="num highlight-nim"><strong>2,031</strong> <span class="pct">(13.5%)</span></td><td class="num">173 <span class="pct">(1.2%)</span></td><td class="num">1,060 <span class="pct">(7.1%)</span></td><td class="num highlight-ft"><strong>2,779</strong> <span class="pct">(18.5%)</span></td><td class="num">7,902 <span class="pct">(52.6%)</span></td><td class="num">27 <span class="pct">(0.2%)</span></td><td class="num highlight-ret">1,046 <span class="pct">(7.0%)</span></td><td class="num total-col"><strong>15,018</strong></td><td class="num">13.5%</td><td class="num">8.2%</td><td class="num"><strong>71.1%</strong></td><td class="num">7.1%</td></tr>
+<tr class="" data-peak="0"><th scope="row">2026-07 </th><td class="num highlight-nim"><strong>2,059</strong> <span class="pct">(13.5%)</span></td><td class="num">207 <span class="pct">(1.4%)</span></td><td class="num">1,311 <span class="pct">(8.6%)</span></td><td class="num highlight-ft"><strong>3,037</strong> <span class="pct">(19.9%)</span></td><td class="num">7,501 <span class="pct">(49.2%)</span></td><td class="num">28 <span class="pct">(0.2%)</span></td><td class="num highlight-ret">1,118 <span class="pct">(7.3%)</span></td><td class="num total-col"><strong>15,261</strong></td><td class="num">13.5%</td><td class="num">9.9%</td><td class="num"><strong>69.1%</strong></td><td class="num">7.5%</td></tr>
+<tr class="" data-peak="0"><th scope="row">2026-08 </th><td class="num highlight-nim"><strong>1,950</strong> <span class="pct">(13.0%)</span></td><td class="num">206 <span class="pct">(1.4%)</span></td><td class="num">1,239 <span class="pct">(8.3%)</span></td><td class="num highlight-ft"><strong>2,840</strong> <span class="pct">(19.0%)</span></td><td class="num">7,642 <span class="pct">(51.1%)</span></td><td class="num">26 <span class="pct">(0.2%)</span></td><td class="num highlight-ret">1,042 <span class="pct">(7.0%)</span></td><td class="num total-col"><strong>14,945</strong></td><td class="num">13.0%</td><td class="num">9.7%</td><td class="num"><strong>70.1%</strong></td><td class="num">7.1%</td></tr>
+<tr class="" data-peak="0"><th scope="row">2026-09 </th><td class="num highlight-nim"><strong>1,827</strong> <span class="pct">(12.3%)</span></td><td class="num">144 <span class="pct">(1.0%)</span></td><td class="num">1,246 <span class="pct">(8.4%)</span></td><td class="num highlight-ft"><strong>2,593</strong> <span class="pct">(17.5%)</span></td><td class="num">7,884 <span class="pct">(53.3%)</span></td><td class="num">16 <span class="pct">(0.1%)</span></td><td class="num highlight-ret">1,085 <span class="pct">(7.3%)</span></td><td class="num total-col"><strong>14,795</strong></td><td class="num">12.3%</td><td class="num">9.4%</td><td class="num"><strong>70.8%</strong></td><td class="num">7.4%</td></tr>
+<tr class="" data-peak="0"><th scope="row">2026-10 </th><td class="num highlight-nim"><strong>1,636</strong> <span class="pct">(11.3%)</span></td><td class="num">153 <span class="pct">(1.1%)</span></td><td class="num">1,180 <span class="pct">(8.2%)</span></td><td class="num highlight-ft"><strong>2,595</strong> <span class="pct">(18.0%)</span></td><td class="num">7,859 <span class="pct">(54.4%)</span></td><td class="num">16 <span class="pct">(0.1%)</span></td><td class="num highlight-ret">1,015 <span class="pct">(7.0%)</span></td><td class="num total-col"><strong>14,454</strong></td><td class="num">11.3%</td><td class="num">9.2%</td><td class="num"><strong>72.3%</strong></td><td class="num">7.1%</td></tr>
+<tr class="row-current" data-peak="1"><th scope="row">2026-11 <span class="badge badge-current">T11/26</span></th><td class="num highlight-nim"><strong>1,382</strong> <span class="pct">(9.7%)</span></td><td class="num">141 <span class="pct">(1.0%)</span></td><td class="num">1,025 <span class="pct">(7.2%)</span></td><td class="num highlight-ft"><strong>2,663</strong> <span class="pct">(18.7%)</span></td><td class="num">7,865 <span class="pct">(55.3%)</span></td><td class="num">22 <span class="pct">(0.2%)</span></td><td class="num highlight-ret">1,133 <span class="pct">(8.0%)</span></td><td class="num total-col"><strong>14,231</strong></td><td class="num">9.7%</td><td class="num">8.2%</td><td class="num"><strong>74.0%</strong></td><td class="num">8.1%</td></tr></tbody>
+            </table>
+          </div>
+
+          <h3 class="sub-h3">📊 Bảng 5B: Dữ liệu 25 Tháng — HÀ NỘI (HAN)</h3>
+          <div tabindex="0" role="region" aria-labelledby="cap-25-han" class="table-wrapper">
+            <table class="filterable-25">
+              <caption id="cap-25-han">HAN: Số lượng và Tỷ trọng Active Drivers từ 11/2024 đến 11/2026</caption>
+              <thead>
+                <tr>
+                  <th>Tháng</th>
+                  <th class="th-orange">NIM</th>
+                  <th>NLM_FT</th>
+                  <th>NLM_PT</th>
+                  <th>OLD_FT</th>
+                  <th>OLD_PT</th>
+                  <th>Return_FT</th>
+                  <th>Return_PT</th>
+                  <th>TỔNG ACTIVE</th>
+                  <th class="th-group">% NIM</th>
+                  <th class="th-group">% NLM</th>
+                  <th class="th-group">% OLD</th>
+                  <th class="th-group">% Return</th>
+                </tr>
+              </thead>
+              <tbody><tr class="" data-peak="0"><th scope="row">2024-11 </th><td class="num highlight-nim"><strong>2,336</strong> <span class="pct">(15.4%)</span></td><td class="num">221 <span class="pct">(1.5%)</span></td><td class="num">1,779 <span class="pct">(11.7%)</span></td><td class="num highlight-ft"><strong>1,835</strong> <span class="pct">(12.1%)</span></td><td class="num">7,969 <span class="pct">(52.4%)</span></td><td class="num">20 <span class="pct">(0.1%)</span></td><td class="num highlight-ret">1,042 <span class="pct">(6.9%)</span></td><td class="num total-col"><strong>15,202</strong></td><td class="num">15.4%</td><td class="num">13.2%</td><td class="num"><strong>64.5%</strong></td><td class="num">7.0%</td></tr>
+<tr class="row-peak" data-peak="1"><th scope="row">2024-12 <span class="badge badge-peak">Peak</span></th><td class="num highlight-nim"><strong>2,241</strong> <span class="pct">(14.5%)</span></td><td class="num">212 <span class="pct">(1.4%)</span></td><td class="num">1,674 <span class="pct">(10.8%)</span></td><td class="num highlight-ft"><strong>2,000</strong> <span class="pct">(12.9%)</span></td><td class="num">8,116 <span class="pct">(52.5%)</span></td><td class="num">27 <span class="pct">(0.2%)</span></td><td class="num highlight-ret">1,196 <span class="pct">(7.7%)</span></td><td class="num total-col"><strong>15,466</strong></td><td class="num">14.5%</td><td class="num">12.2%</td><td class="num"><strong>65.4%</strong></td><td class="num">7.9%</td></tr>
+<tr class="row-peak" data-peak="1"><th scope="row">2025-01 <span class="badge badge-peak">Peak</span></th><td class="num highlight-nim"><strong>1,172</strong> <span class="pct">(8.0%)</span></td><td class="num">300 <span class="pct">(2.0%)</span></td><td class="num">1,475 <span class="pct">(10.0%)</span></td><td class="num highlight-ft"><strong>2,819</strong> <span class="pct">(19.2%)</span></td><td class="num">7,699 <span class="pct">(52.3%)</span></td><td class="num">53 <span class="pct">(0.4%)</span></td><td class="num highlight-ret">1,192 <span class="pct">(8.1%)</span></td><td class="num total-col"><strong>14,710</strong></td><td class="num">8.0%</td><td class="num">12.1%</td><td class="num"><strong>71.5%</strong></td><td class="num">8.5%</td></tr>
+<tr class="" data-peak="0"><th scope="row">2025-02 </th><td class="num highlight-nim"><strong>1,502</strong> <span class="pct">(11.5%)</span></td><td class="num">81 <span class="pct">(0.6%)</span></td><td class="num">802 <span class="pct">(6.2%)</span></td><td class="num highlight-ft"><strong>1,389</strong> <span class="pct">(10.7%)</span></td><td class="num">8,138 <span class="pct">(62.5%)</span></td><td class="num">28 <span class="pct">(0.2%)</span></td><td class="num highlight-ret">1,080 <span class="pct">(8.3%)</span></td><td class="num total-col"><strong>13,020</strong></td><td class="num">11.5%</td><td class="num">6.8%</td><td class="num"><strong>73.2%</strong></td><td class="num">8.5%</td></tr>
+<tr class="" data-peak="0"><th scope="row">2025-03 </th><td class="num highlight-nim"><strong>1,773</strong> <span class="pct">(12.2%)</span></td><td class="num">153 <span class="pct">(1.0%)</span></td><td class="num">1,131 <span class="pct">(7.8%)</span></td><td class="num highlight-ft"><strong>1,615</strong> <span class="pct">(11.1%)</span></td><td class="num">8,110 <span class="pct">(55.6%)</span></td><td class="num">50 <span class="pct">(0.3%)</span></td><td class="num highlight-ret">1,754 <span class="pct">(12.0%)</span></td><td class="num total-col"><strong>14,586</strong></td><td class="num">12.2%</td><td class="num">8.8%</td><td class="num"><strong>66.7%</strong></td><td class="num">12.4%</td></tr>
+<tr class="" data-peak="0"><th scope="row">2025-04 </th><td class="num highlight-nim"><strong>1,124</strong> <span class="pct">(8.1%)</span></td><td class="num">167 <span class="pct">(1.2%)</span></td><td class="num">1,246 <span class="pct">(9.0%)</span></td><td class="num highlight-ft"><strong>1,881</strong> <span class="pct">(13.6%)</span></td><td class="num">8,193 <span class="pct">(59.2%)</span></td><td class="num">36 <span class="pct">(0.3%)</span></td><td class="num highlight-ret">1,192 <span class="pct">(8.6%)</span></td><td class="num total-col"><strong>13,839</strong></td><td class="num">8.1%</td><td class="num">10.2%</td><td class="num"><strong>72.8%</strong></td><td class="num">8.9%</td></tr>
+<tr class="" data-peak="0"><th scope="row">2025-05 </th><td class="num highlight-nim"><strong>1,985</strong> <span class="pct">(13.9%)</span></td><td class="num">108 <span class="pct">(0.8%)</span></td><td class="num">817 <span class="pct">(5.7%)</span></td><td class="num highlight-ft"><strong>1,690</strong> <span class="pct">(11.8%)</span></td><td class="num">8,404 <span class="pct">(58.9%)</span></td><td class="num">12 <span class="pct">(0.1%)</span></td><td class="num highlight-ret">1,262 <span class="pct">(8.8%)</span></td><td class="num total-col"><strong>14,278</strong></td><td class="num">13.9%</td><td class="num">6.5%</td><td class="num"><strong>70.7%</strong></td><td class="num">8.9%</td></tr>
+<tr class="" data-peak="0"><th scope="row">2025-06 </th><td class="num highlight-nim"><strong>2,086</strong> <span class="pct">(14.5%)</span></td><td class="num">154 <span class="pct">(1.1%)</span></td><td class="num">1,433 <span class="pct">(9.9%)</span></td><td class="num highlight-ft"><strong>1,468</strong> <span class="pct">(10.2%)</span></td><td class="num">8,112 <span class="pct">(56.2%)</span></td><td class="num">21 <span class="pct">(0.1%)</span></td><td class="num highlight-ret">1,161 <span class="pct">(8.0%)</span></td><td class="num total-col"><strong>14,435</strong></td><td class="num">14.5%</td><td class="num">11.0%</td><td class="num"><strong>66.4%</strong></td><td class="num">8.2%</td></tr>
+<tr class="" data-peak="0"><th scope="row">2025-07 </th><td class="num highlight-nim"><strong>2,236</strong> <span class="pct">(15.3%)</span></td><td class="num">178 <span class="pct">(1.2%)</span></td><td class="num">1,415 <span class="pct">(9.7%)</span></td><td class="num highlight-ft"><strong>1,536</strong> <span class="pct">(10.5%)</span></td><td class="num">7,944 <span class="pct">(54.3%)</span></td><td class="num">18 <span class="pct">(0.1%)</span></td><td class="num highlight-ret">1,313 <span class="pct">(9.0%)</span></td><td class="num total-col"><strong>14,640</strong></td><td class="num">15.3%</td><td class="num">10.9%</td><td class="num"><strong>64.8%</strong></td><td class="num">9.1%</td></tr>
+<tr class="" data-peak="0"><th scope="row">2025-08 </th><td class="num highlight-nim"><strong>1,788</strong> <span class="pct">(12.6%)</span></td><td class="num">156 <span class="pct">(1.1%)</span></td><td class="num">1,683 <span class="pct">(11.9%)</span></td><td class="num highlight-ft"><strong>1,556</strong> <span class="pct">(11.0%)</span></td><td class="num">7,674 <span class="pct">(54.3%)</span></td><td class="num">14 <span class="pct">(0.1%)</span></td><td class="num highlight-ret">1,266 <span class="pct">(9.0%)</span></td><td class="num total-col"><strong>14,137</strong></td><td class="num">12.6%</td><td class="num">13.0%</td><td class="num"><strong>65.3%</strong></td><td class="num">9.1%</td></tr>
+<tr class="" data-peak="0"><th scope="row">2025-09 </th><td class="num highlight-nim"><strong>2,117</strong> <span class="pct">(14.1%)</span></td><td class="num">142 <span class="pct">(0.9%)</span></td><td class="num">1,371 <span class="pct">(9.2%)</span></td><td class="num highlight-ft"><strong>1,517</strong> <span class="pct">(10.1%)</span></td><td class="num">8,215 <span class="pct">(54.8%)</span></td><td class="num">26 <span class="pct">(0.2%)</span></td><td class="num highlight-ret">1,591 <span class="pct">(10.6%)</span></td><td class="num total-col"><strong>14,979</strong></td><td class="num">14.1%</td><td class="num">10.1%</td><td class="num"><strong>65.0%</strong></td><td class="num">10.8%</td></tr>
+<tr class="" data-peak="0"><th scope="row">2025-10 </th><td class="num highlight-nim"><strong>1,766</strong> <span class="pct">(11.3%)</span></td><td class="num">157 <span class="pct">(1.0%)</span></td><td class="num">1,631 <span class="pct">(10.4%)</span></td><td class="num highlight-ft"><strong>1,455</strong> <span class="pct">(9.3%)</span></td><td class="num">9,022 <span class="pct">(57.7%)</span></td><td class="num">18 <span class="pct">(0.1%)</span></td><td class="num highlight-ret">1,599 <span class="pct">(10.2%)</span></td><td class="num total-col"><strong>15,648</strong></td><td class="num">11.3%</td><td class="num">11.4%</td><td class="num"><strong>67.0%</strong></td><td class="num">10.3%</td></tr>
+<tr class="" data-peak="0"><th scope="row">2025-11 </th><td class="num highlight-nim"><strong>2,031</strong> <span class="pct">(12.5%)</span></td><td class="num">86 <span class="pct">(0.5%)</span></td><td class="num">1,384 <span class="pct">(8.5%)</span></td><td class="num highlight-ft"><strong>1,339</strong> <span class="pct">(8.3%)</span></td><td class="num">9,788 <span class="pct">(60.5%)</span></td><td class="num">23 <span class="pct">(0.1%)</span></td><td class="num highlight-ret">1,537 <span class="pct">(9.5%)</span></td><td class="num total-col"><strong>16,188</strong></td><td class="num">12.5%</td><td class="num">9.1%</td><td class="num"><strong>68.7%</strong></td><td class="num">9.6%</td></tr>
+<tr class="row-peak" data-peak="1"><th scope="row">2025-12 <span class="badge badge-peak">Peak</span></th><td class="num highlight-nim"><strong>2,299</strong> <span class="pct">(13.4%)</span></td><td class="num">108 <span class="pct">(0.6%)</span></td><td class="num">1,622 <span class="pct">(9.4%)</span></td><td class="num highlight-ft"><strong>1,632</strong> <span class="pct">(9.5%)</span></td><td class="num">9,794 <span class="pct">(57.0%)</span></td><td class="num">23 <span class="pct">(0.1%)</span></td><td class="num highlight-ret">1,719 <span class="pct">(10.0%)</span></td><td class="num total-col"><strong>17,197</strong></td><td class="num">13.4%</td><td class="num">10.1%</td><td class="num"><strong>66.4%</strong></td><td class="num">10.1%</td></tr>
+<tr class="row-peak" data-peak="1"><th scope="row">2026-01 <span class="badge badge-peak">Peak</span></th><td class="num highlight-nim"><strong>1,878</strong> <span class="pct">(10.8%)</span></td><td class="num">80 <span class="pct">(0.5%)</span></td><td class="num">1,738 <span class="pct">(10.0%)</span></td><td class="num highlight-ft"><strong>1,593</strong> <span class="pct">(9.2%)</span></td><td class="num">10,254 <span class="pct">(59.2%)</span></td><td class="num">14 <span class="pct">(0.1%)</span></td><td class="num highlight-ret">1,772 <span class="pct">(10.2%)</span></td><td class="num total-col"><strong>17,329</strong></td><td class="num">10.8%</td><td class="num">10.5%</td><td class="num"><strong>68.4%</strong></td><td class="num">10.3%</td></tr>
+<tr class="" data-peak="0"><th scope="row">2026-02 </th><td class="num highlight-nim"><strong>875</strong> <span class="pct">(5.5%)</span></td><td class="num">124 <span class="pct">(0.8%)</span></td><td class="num">1,337 <span class="pct">(8.5%)</span></td><td class="num highlight-ft"><strong>1,940</strong> <span class="pct">(12.3%)</span></td><td class="num">10,043 <span class="pct">(63.6%)</span></td><td class="num">39 <span class="pct">(0.2%)</span></td><td class="num highlight-ret">1,428 <span class="pct">(9.0%)</span></td><td class="num total-col"><strong>15,786</strong></td><td class="num">5.5%</td><td class="num">9.3%</td><td class="num"><strong>75.9%</strong></td><td class="num">9.3%</td></tr>
+<tr class="" data-peak="0"><th scope="row">2026-03 </th><td class="num highlight-nim"><strong>2,550</strong> <span class="pct">(15.3%)</span></td><td class="num">38 <span class="pct">(0.2%)</span></td><td class="num">697 <span class="pct">(4.2%)</span></td><td class="num highlight-ft"><strong>1,271</strong> <span class="pct">(7.6%)</span></td><td class="num">9,933 <span class="pct">(59.7%)</span></td><td class="num">16 <span class="pct">(0.1%)</span></td><td class="num highlight-ret">2,135 <span class="pct">(12.8%)</span></td><td class="num total-col"><strong>16,640</strong></td><td class="num">15.3%</td><td class="num">4.4%</td><td class="num"><strong>67.3%</strong></td><td class="num">12.9%</td></tr>
+<tr class="" data-peak="0"><th scope="row">2026-04 </th><td class="num highlight-nim"><strong>1,813</strong> <span class="pct">(12.2%)</span></td><td class="num">83 <span class="pct">(0.6%)</span></td><td class="num">1,908 <span class="pct">(12.9%)</span></td><td class="num highlight-ft"><strong>1,349</strong> <span class="pct">(9.1%)</span></td><td class="num">8,446 <span class="pct">(56.9%)</span></td><td class="num">10 <span class="pct">(0.1%)</span></td><td class="num highlight-ret">1,231 <span class="pct">(8.3%)</span></td><td class="num total-col"><strong>14,840</strong></td><td class="num">12.2%</td><td class="num">13.4%</td><td class="num"><strong>66.0%</strong></td><td class="num">8.4%</td></tr>
+<tr class="" data-peak="0"><th scope="row">2026-05 </th><td class="num highlight-nim"><strong>1,699</strong> <span class="pct">(11.3%)</span></td><td class="num">62 <span class="pct">(0.4%)</span></td><td class="num">1,289 <span class="pct">(8.6%)</span></td><td class="num highlight-ft"><strong>1,142</strong> <span class="pct">(7.6%)</span></td><td class="num">9,255 <span class="pct">(61.7%)</span></td><td class="num">25 <span class="pct">(0.2%)</span></td><td class="num highlight-ret">1,538 <span class="pct">(10.2%)</span></td><td class="num total-col"><strong>15,010</strong></td><td class="num">11.3%</td><td class="num">9.0%</td><td class="num"><strong>69.3%</strong></td><td class="num">10.4%</td></tr>
+<tr class="" data-peak="0"><th scope="row">2026-06 </th><td class="num highlight-nim"><strong>1,988</strong> <span class="pct">(13.5%)</span></td><td class="num">87 <span class="pct">(0.6%)</span></td><td class="num">1,155 <span class="pct">(7.9%)</span></td><td class="num highlight-ft"><strong>1,201</strong> <span class="pct">(8.2%)</span></td><td class="num">8,954 <span class="pct">(61.0%)</span></td><td class="num">25 <span class="pct">(0.2%)</span></td><td class="num highlight-ret">1,272 <span class="pct">(8.7%)</span></td><td class="num total-col"><strong>14,682</strong></td><td class="num">13.5%</td><td class="num">8.5%</td><td class="num"><strong>69.2%</strong></td><td class="num">8.8%</td></tr>
+<tr class="" data-peak="0"><th scope="row">2026-07 </th><td class="num highlight-nim"><strong>1,907</strong> <span class="pct">(13.3%)</span></td><td class="num">94 <span class="pct">(0.7%)</span></td><td class="num">1,277 <span class="pct">(8.9%)</span></td><td class="num highlight-ft"><strong>1,251</strong> <span class="pct">(8.7%)</span></td><td class="num">8,257 <span class="pct">(57.7%)</span></td><td class="num">29 <span class="pct">(0.2%)</span></td><td class="num highlight-ret">1,506 <span class="pct">(10.5%)</span></td><td class="num total-col"><strong>14,321</strong></td><td class="num">13.3%</td><td class="num">9.6%</td><td class="num"><strong>66.4%</strong></td><td class="num">10.7%</td></tr>
+<tr class="" data-peak="0"><th scope="row">2026-08 </th><td class="num highlight-nim"><strong>1,673</strong> <span class="pct">(11.8%)</span></td><td class="num">93 <span class="pct">(0.7%)</span></td><td class="num">1,332 <span class="pct">(9.4%)</span></td><td class="num highlight-ft"><strong>1,085</strong> <span class="pct">(7.6%)</span></td><td class="num">8,347 <span class="pct">(58.8%)</span></td><td class="num">16 <span class="pct">(0.1%)</span></td><td class="num highlight-ret">1,640 <span class="pct">(11.6%)</span></td><td class="num total-col"><strong>14,186</strong></td><td class="num">11.8%</td><td class="num">10.0%</td><td class="num"><strong>66.5%</strong></td><td class="num">11.7%</td></tr>
+<tr class="" data-peak="0"><th scope="row">2026-09 </th><td class="num highlight-nim"><strong>2,140</strong> <span class="pct">(14.7%)</span></td><td class="num">75 <span class="pct">(0.5%)</span></td><td class="num">1,259 <span class="pct">(8.7%)</span></td><td class="num highlight-ft"><strong>1,071</strong> <span class="pct">(7.4%)</span></td><td class="num">8,414 <span class="pct">(57.9%)</span></td><td class="num">18 <span class="pct">(0.1%)</span></td><td class="num highlight-ret">1,558 <span class="pct">(10.7%)</span></td><td class="num total-col"><strong>14,535</strong></td><td class="num">14.7%</td><td class="num">9.2%</td><td class="num"><strong>65.3%</strong></td><td class="num">10.8%</td></tr>
+<tr class="" data-peak="0"><th scope="row">2026-10 </th><td class="num highlight-nim"><strong>2,273</strong> <span class="pct">(14.8%)</span></td><td class="num">112 <span class="pct">(0.7%)</span></td><td class="num">1,512 <span class="pct">(9.8%)</span></td><td class="num highlight-ft"><strong>1,215</strong> <span class="pct">(7.9%)</span></td><td class="num">8,505 <span class="pct">(55.3%)</span></td><td class="num">12 <span class="pct">(0.1%)</span></td><td class="num highlight-ret">1,750 <span class="pct">(11.4%)</span></td><td class="num total-col"><strong>15,379</strong></td><td class="num">14.8%</td><td class="num">10.6%</td><td class="num"><strong>63.2%</strong></td><td class="num">11.5%</td></tr>
+<tr class="row-current" data-peak="1"><th scope="row">2026-11 <span class="badge badge-current">T11/26</span></th><td class="num highlight-nim"><strong>1,922</strong> <span class="pct">(12.7%)</span></td><td class="num">78 <span class="pct">(0.5%)</span></td><td class="num">1,675 <span class="pct">(11.1%)</span></td><td class="num highlight-ft"><strong>1,115</strong> <span class="pct">(7.4%)</span></td><td class="num">8,828 <span class="pct">(58.5%)</span></td><td class="num">11 <span class="pct">(0.1%)</span></td><td class="num highlight-ret">1,466 <span class="pct">(9.7%)</span></td><td class="num total-col"><strong>15,095</strong></td><td class="num">12.7%</td><td class="num">11.6%</td><td class="num"><strong>65.9%</strong></td><td class="num">9.8%</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="footer">
+      <span><strong>Ahamove — Driver Management | Confidential</strong></span>
+      <span>Tích hợp đầy đủ: SGN &amp; HAN driver get NIM perf.xlsx (25 tháng) + by week.xlsx (SGN 110 tuần) + by week HAN.xlsx (HAN 110 tuần)</span>
+    </footer>
+  </div>
+
+  <script>
+    const BUNDLE = {"peakSGN": {"labels": ["2024-12", "2025-01", "2025-12", "2026-01", "2026-11"], "NIM": [1340, 646, 2679, 1908, 1382], "NLM": [1277, 998, 1313, 1976, 1166], "OLD_FT": [3740, 4431, 3067, 3146, 2663], "OLD_PT": [8596, 7637, 7056, 7296, 7865], "Return": [1231, 929, 1221, 1069, 1155]}, "peakHAN": {"labels": ["2024-12", "2025-01", "2025-12", "2026-01", "2026-11"], "NIM": [2241, 1172, 2299, 1878, 1922], "NLM": [1886, 1775, 1730, 1818, 1753], "OLD_FT": [2000, 2819, 1632, 1593, 1115], "OLD_PT": [8116, 7699, 9794, 10254, 8828], "Return": [1223, 1245, 1742, 1786, 1477]}, "m25SGN": {"labels": ["2024-11", "2024-12", "2025-01", "2025-02", "2025-03", "2025-04", "2025-05", "2025-06", "2025-07", "2025-08", "2025-09", "2025-10", "2025-11", "2025-12", "2026-01", "2026-02", "2026-03", "2026-04", "2026-05", "2026-06", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11"], "Total": [16566, 16184, 14641, 14503, 14860, 13896, 14106, 14177, 14026, 13330, 13051, 13335, 13689, 15336, 15395, 13571, 15210, 14686, 14919, 15018, 15261, 14945, 14795, 14454, 14231], "OLD_FT": [3569, 3740, 4431, 3046, 3311, 3318, 3015, 2661, 2950, 2759, 2736, 2751, 2666, 3067, 3146, 3335, 2739, 2997, 2636, 2779, 3037, 2840, 2593, 2595, 2663], "NIM": [1734, 1340, 646, 1205, 1158, 1000, 1418, 1477, 1416, 1071, 1174, 1416, 1612, 2679, 1908, 793, 2278, 1583, 1631, 2031, 2059, 1950, 1827, 1636, 1382], "Return": [1134, 1231, 929, 1415, 1374, 975, 1213, 1133, 1118, 1028, 1051, 1056, 1036, 1221, 1069, 910, 1696, 1074, 1177, 1073, 1146, 1068, 1101, 1031, 1155]}, "m25HAN": {"labels": ["2024-11", "2024-12", "2025-01", "2025-02", "2025-03", "2025-04", "2025-05", "2025-06", "2025-07", "2025-08", "2025-09", "2025-10", "2025-11", "2025-12", "2026-01", "2026-02", "2026-03", "2026-04", "2026-05", "2026-06", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11"], "Total": [15202, 15466, 14710, 13020, 14586, 13839, 14278, 14435, 14640, 14137, 14979, 15648, 16188, 17197, 17329, 15786, 16640, 14840, 15010, 14682, 14321, 14186, 14535, 15379, 15095], "OLD_FT": [1835, 2000, 2819, 1389, 1615, 1881, 1690, 1468, 1536, 1556, 1517, 1455, 1339, 1632, 1593, 1940, 1271, 1349, 1142, 1201, 1251, 1085, 1071, 1215, 1115], "NIM": [2336, 2241, 1172, 1502, 1773, 1124, 1985, 2086, 2236, 1788, 2117, 1766, 2031, 2299, 1878, 875, 2550, 1813, 1699, 1988, 1907, 1673, 2140, 2273, 1922], "Return": [1062, 1223, 1245, 1108, 1804, 1228, 1274, 1182, 1331, 1280, 1617, 1617, 1560, 1742, 1786, 1467, 2151, 1241, 1563, 1297, 1535, 1656, 1576, 1762, 1477]}, "illusion": {"labels": ["SGN: NIM", "SGN: OLD_FT", "SGN: OLD_PT", "HAN: NIM", "HAN: OLD_FT", "HAN: OLD_PT"], "headcountPct": [17.5, 20.0, 46.0, 13.4, 9.5, 57.0], "orderPct": [6.7, 52.6, 30.8, 7.5, 34.9, 45.1]}, "weekly": {"labels": ["W-8", "W-7", "W-6", "W-5", "W-4", "W-3", "W-2", "W-1", "W0 (Tết)", "W+1", "W+2", "W+3"], "SGN": {"seg": {"tet2025": {"dates": ["02/12/2024", "09/12/2024", "16/12/2024", "23/12/2024", "30/12/2024", "06/01/2025", "13/01/2025", "20/01/2025", "27/01/2025", "03/02/2025", "10/02/2025", "17/02/2025"], "raw": {"NIM_NIM": [131, 161, 165, 132, 113, 117, 106, 75, 16, 89, 131, 164], "NLM_FT": [17, 16, 12, 18, 22, 23, 25, 24, 7, 17, 18, 12], "NLM_PT": [322, 309, 299, 308, 277, 214, 195, 144, 41, 138, 174, 220], "OLD_FT": [1722, 1732, 1779, 1775, 1773, 1774, 1769, 1717, 988, 1585, 1670, 1732], "OLD_PT": [9540, 9599, 9572, 9481, 9369, 9256, 9110, 8516, 3695, 7786, 8725, 9029], "Return_FT": [10, 14, 15, 14, 13, 15, 13, 13, 7, 9, 8, 14], "Return_PT": [1495, 1548, 1569, 1529, 1416, 1409, 1454, 1341, 532, 1265, 1429, 1494], "Total": [13237, 13379, 13411, 13257, 12983, 12808, 12672, 11830, 5286, 10889, 12155, 12665]}, "share": {"NIM_NIM": [1.0, 1.2, 1.2, 1.0, 0.9, 0.9, 0.8, 0.6, 0.3, 0.8, 1.1, 1.3], "NLM_FT": [0.1, 0.1, 0.1, 0.1, 0.2, 0.2, 0.2, 0.2, 0.1, 0.2, 0.1, 0.1], "NLM_PT": [2.4, 2.3, 2.2, 2.3, 2.1, 1.7, 1.5, 1.2, 0.8, 1.3, 1.4, 1.7], "OLD_FT": [13.0, 12.9, 13.3, 13.4, 13.7, 13.9, 14.0, 14.5, 18.7, 14.6, 13.7, 13.7], "OLD_PT": [72.1, 71.7, 71.4, 71.5, 72.2, 72.3, 71.9, 72.0, 69.9, 71.5, 71.8, 71.3], "Return_FT": [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1], "Return_PT": [11.3, 11.6, 11.7, 11.5, 10.9, 11.0, 11.5, 11.3, 10.1, 11.6, 11.8, 11.8], "Total": [100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0]}, "idx": {"NIM_NIM": [95.9, 117.8, 120.7, 96.6, 82.7, 85.6, 77.6, 54.9, 11.7, 65.1, 95.9, 120.0], "NLM_FT": [98.1, 92.3, 69.2, 103.8, 126.9, 132.7, 144.2, 138.5, 40.4, 98.1, 103.8, 69.2], "NLM_PT": [109.3, 104.9, 101.5, 104.5, 94.0, 72.6, 66.2, 48.9, 13.9, 46.8, 59.0, 74.7], "OLD_FT": [97.0, 97.5, 100.2, 100.0, 99.8, 99.9, 99.6, 96.7, 55.6, 89.3, 94.0, 97.5], "OLD_PT": [100.7, 101.3, 101.0, 100.1, 98.9, 97.7, 96.2, 89.9, 39.0, 82.2, 92.1, 95.3], "Return_FT": [71.4, 100.0, 107.1, 100.0, 92.9, 107.1, 92.9, 92.9, 50.0, 64.3, 57.1, 100.0], "Return_PT": [99.4, 102.9, 104.3, 101.6, 94.1, 93.6, 96.6, 89.1, 35.4, 84.1, 95.0, 99.3], "Total": [100.2, 101.2, 101.5, 100.3, 98.2, 96.9, 95.9, 89.5, 40.0, 82.4, 92.0, 95.8]}}, "tet2026": {"dates": ["22/12/2025", "29/12/2025", "05/01/2026", "12/01/2026", "19/01/2026", "26/01/2026", "02/02/2026", "09/02/2026", "16/02/2026", "23/02/2026", "02/03/2026", "09/03/2026"], "raw": {"NIM_NIM": [249, 141, 189, 247, 260, 203, 115, 76, 12, 74, 217, 308], "NLM_FT": [21, 20, 21, 25, 28, 30, 20, 18, 13, 12, 8, 7], "NLM_PT": [522, 516, 619, 524, 501, 431, 375, 260, 62, 226, 279, 334], "OLD_FT": [2141, 2131, 2162, 2183, 2204, 2217, 2213, 2132, 1351, 2024, 2190, 2239], "OLD_PT": [7919, 7828, 8155, 8189, 8170, 8260, 8198, 7254, 3085, 6809, 7831, 7941], "Return_FT": [13, 10, 10, 10, 12, 12, 14, 13, 5, 10, 10, 12], "Return_PT": [994, 923, 1019, 1082, 1021, 967, 940, 827, 306, 741, 923, 914], "Total": [11859, 11569, 12175, 12260, 12196, 12120, 11875, 10580, 4834, 9896, 11458, 11755]}, "share": {"NIM_NIM": [2.1, 1.2, 1.6, 2.0, 2.1, 1.7, 1.0, 0.7, 0.2, 0.7, 1.9, 2.6], "NLM_FT": [0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.3, 0.1, 0.1, 0.1], "NLM_PT": [4.4, 4.5, 5.1, 4.3, 4.1, 3.6, 3.2, 2.5, 1.3, 2.3, 2.4, 2.8], "OLD_FT": [18.1, 18.4, 17.8, 17.8, 18.1, 18.3, 18.6, 20.2, 27.9, 20.5, 19.1, 19.0], "OLD_PT": [66.8, 67.7, 67.0, 66.8, 67.0, 68.2, 69.0, 68.6, 63.8, 68.8, 68.3, 67.6], "Return_FT": [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1], "Return_PT": [8.4, 8.0, 8.4, 8.8, 8.4, 8.0, 7.9, 7.8, 6.3, 7.5, 8.1, 7.8], "Total": [100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0]}, "idx": {"NIM_NIM": [107.3, 60.8, 81.5, 106.5, 112.1, 87.5, 49.6, 32.8, 5.2, 31.9, 93.5, 132.8], "NLM_FT": [85.1, 81.1, 85.1, 101.4, 113.5, 121.6, 81.1, 73.0, 52.7, 48.6, 32.4, 28.4], "NLM_PT": [95.3, 94.2, 113.0, 95.6, 91.4, 78.6, 68.4, 47.4, 11.3, 41.2, 50.9, 60.9], "OLD_FT": [98.1, 97.6, 99.0, 100.0, 101.0, 101.6, 101.4, 97.7, 61.9, 92.7, 100.3, 102.6], "OLD_PT": [96.9, 95.8, 99.8, 100.2, 100.0, 101.1, 100.3, 88.8, 37.8, 83.3, 95.8, 97.2], "Return_FT": [121.9, 93.8, 93.8, 93.8, 112.5, 112.5, 131.2, 121.9, 46.9, 93.8, 93.8, 112.5], "Return_PT": [95.5, 88.7, 97.9, 104.0, 98.1, 92.9, 90.3, 79.5, 29.4, 71.2, 88.7, 87.8], "Total": [97.1, 94.7, 99.7, 100.4, 99.9, 99.3, 97.3, 86.6, 39.6, 81.0, 93.8, 96.3]}}}, "lt": {"tet2025": {"dates": ["02/12/2024", "09/12/2024", "16/12/2024", "23/12/2024", "30/12/2024", "06/01/2025", "13/01/2025", "20/01/2025", "27/01/2025", "03/02/2025", "10/02/2025", "17/02/2025"], "raw": {"NIM": [131, 161, 165, 132, 113, 117, 106, 75, 16, 89, 131, 164], "NLM": [339, 325, 311, 326, 299, 237, 220, 168, 48, 155, 192, 232], "OLD": [11262, 11331, 11351, 11256, 11142, 11030, 10879, 10233, 4683, 9371, 10395, 10761], "Return": [1505, 1562, 1584, 1543, 1429, 1424, 1467, 1354, 539, 1274, 1437, 1508], "Total": [13237, 13379, 13411, 13257, 12983, 12808, 12672, 11830, 5286, 10889, 12155, 12665]}, "share": {"NIM": [1.0, 1.2, 1.2, 1.0, 0.9, 0.9, 0.8, 0.6, 0.3, 0.8, 1.1, 1.3], "NLM": [2.6, 2.4, 2.3, 2.5, 2.3, 1.9, 1.7, 1.4, 0.9, 1.4, 1.6, 1.8], "OLD": [85.1, 84.7, 84.6, 84.9, 85.8, 86.1, 85.9, 86.5, 88.6, 86.1, 85.5, 85.0], "Return": [11.4, 11.7, 11.8, 11.6, 11.0, 11.1, 11.6, 11.4, 10.2, 11.7, 11.8, 11.9], "Total": [100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0]}, "idx": {"NIM": [95.9, 117.8, 120.7, 96.6, 82.7, 85.6, 77.6, 54.9, 11.7, 65.1, 95.9, 120.0], "NLM": [108.7, 104.2, 99.7, 104.5, 95.8, 76.0, 70.5, 53.8, 15.4, 49.7, 61.5, 74.4], "OLD": [100.1, 100.7, 100.9, 100.1, 99.0, 98.0, 96.7, 91.0, 41.6, 83.3, 92.4, 95.7], "Return": [99.1, 102.9, 104.3, 101.6, 94.1, 93.8, 96.6, 89.2, 35.5, 83.9, 94.6, 99.3], "Total": [100.2, 101.2, 101.5, 100.3, 98.2, 96.9, 95.9, 89.5, 40.0, 82.4, 92.0, 95.8]}}, "tet2026": {"dates": ["22/12/2025", "29/12/2025", "05/01/2026", "12/01/2026", "19/01/2026", "26/01/2026", "02/02/2026", "09/02/2026", "16/02/2026", "23/02/2026", "02/03/2026", "09/03/2026"], "raw": {"NIM": [249, 141, 189, 247, 260, 203, 115, 76, 12, 74, 217, 308], "NLM": [543, 536, 640, 549, 529, 461, 395, 278, 75, 238, 287, 341], "OLD": [10060, 9959, 10317, 10372, 10374, 10477, 10411, 9386, 4436, 8833, 10021, 10180], "Return": [1007, 933, 1029, 1092, 1033, 979, 954, 840, 311, 751, 933, 926], "Total": [11859, 11569, 12175, 12260, 12196, 12120, 11875, 10580, 4834, 9896, 11458, 11755]}, "share": {"NIM": [2.1, 1.2, 1.6, 2.0, 2.1, 1.7, 1.0, 0.7, 0.2, 0.7, 1.9, 2.6], "NLM": [4.6, 4.6, 5.3, 4.5, 4.3, 3.8, 3.3, 2.6, 1.6, 2.4, 2.5, 2.9], "OLD": [84.8, 86.1, 84.7, 84.6, 85.1, 86.4, 87.7, 88.7, 91.8, 89.3, 87.5, 86.6], "Return": [8.5, 8.1, 8.5, 8.9, 8.5, 8.1, 8.0, 7.9, 6.4, 7.6, 8.1, 7.9], "Total": [100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0]}, "idx": {"NIM": [107.3, 60.8, 81.5, 106.5, 112.1, 87.5, 49.6, 32.8, 5.2, 31.9, 93.5, 132.8], "NLM": [94.8, 93.6, 111.8, 95.9, 92.4, 80.5, 69.0, 48.5, 13.1, 41.6, 50.1, 59.5], "OLD": [97.2, 96.2, 99.6, 100.2, 100.2, 101.2, 100.5, 90.6, 42.8, 85.3, 96.8, 98.3], "Return": [95.8, 88.7, 97.9, 103.9, 98.3, 93.1, 90.7, 79.9, 29.6, 71.4, 88.7, 88.1], "Total": [97.1, 94.7, 99.7, 100.4, 99.9, 99.3, 97.3, 86.6, 39.6, 81.0, 93.8, 96.3]}}}, "age": {"tet2025": {"dates": ["02/12/2024", "09/12/2024", "16/12/2024", "23/12/2024", "30/12/2024", "06/01/2025", "13/01/2025", "20/01/2025", "27/01/2025", "03/02/2025", "10/02/2025", "17/02/2025"], "raw": {"22": [720, 754, 762, 750, 721, 722, 707, 534, 121, 378, 571, 655], "25": [1103, 1108, 1120, 1104, 1075, 1077, 1055, 912, 211, 668, 841, 931], "30": [1957, 1986, 1965, 1916, 1858, 1842, 1826, 1692, 629, 1488, 1742, 1848], "40": [5050, 5075, 5091, 5019, 4912, 4785, 4753, 4509, 2009, 4223, 4647, 4824], "41": [4407, 4456, 4473, 4468, 4417, 4382, 4331, 4183, 2316, 4132, 4354, 4407], "Total": [13237, 13379, 13411, 13257, 12983, 12808, 12672, 11830, 5286, 10889, 12155, 12665]}, "share": {"22": [5.4, 5.6, 5.7, 5.7, 5.6, 5.6, 5.6, 4.5, 2.3, 3.5, 4.7, 5.2], "25": [8.3, 8.3, 8.4, 8.3, 8.3, 8.4, 8.3, 7.7, 4.0, 6.1, 6.9, 7.4], "30": [14.8, 14.8, 14.7, 14.5, 14.3, 14.4, 14.4, 14.3, 11.9, 13.7, 14.3, 14.6], "40": [38.2, 37.9, 38.0, 37.9, 37.8, 37.4, 37.5, 38.1, 38.0, 38.8, 38.2, 38.1], "41": [33.3, 33.3, 33.4, 33.7, 34.0, 34.2, 34.2, 35.4, 43.8, 37.9, 35.8, 34.8], "Total": [100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0]}, "idx": {"22": [96.7, 101.3, 102.4, 100.8, 96.9, 97.0, 95.0, 71.7, 16.3, 50.8, 76.7, 88.0], "25": [100.3, 100.8, 101.8, 100.4, 97.8, 97.9, 95.9, 82.9, 19.2, 60.7, 76.5, 84.7], "30": [102.3, 103.8, 102.7, 100.2, 97.1, 96.3, 95.5, 88.4, 32.9, 77.8, 91.1, 96.6], "40": [100.9, 101.4, 101.7, 100.2, 98.1, 95.6, 94.9, 90.0, 40.1, 84.3, 92.8, 96.3], "41": [99.0, 100.1, 100.5, 100.3, 99.2, 98.4, 97.3, 93.9, 52.0, 92.8, 97.8, 99.0], "Total": [100.2, 101.2, 101.5, 100.3, 98.2, 96.9, 95.9, 89.5, 40.0, 82.4, 92.0, 95.8]}}, "tet2026": {"dates": ["22/12/2025", "29/12/2025", "05/01/2026", "12/01/2026", "19/01/2026", "26/01/2026", "02/02/2026", "09/02/2026", "16/02/2026", "23/02/2026", "02/03/2026", "09/03/2026"], "raw": {"22": [1246, 1178, 1349, 1378, 1406, 1392, 1278, 877, 198, 701, 1065, 1184], "25": [846, 816, 875, 908, 883, 874, 843, 712, 230, 610, 776, 829], "30": [1546, 1528, 1620, 1625, 1640, 1625, 1581, 1439, 621, 1314, 1607, 1648], "40": [4153, 4042, 4230, 4246, 4219, 4206, 4190, 3842, 1851, 3674, 4148, 4206], "41": [4068, 4005, 4101, 4103, 4048, 4023, 3983, 3710, 1934, 3597, 3862, 3888], "Total": [11859, 11569, 12175, 12260, 12196, 12120, 11875, 10580, 4834, 9896, 11458, 11755]}, "share": {"22": [10.5, 10.2, 11.1, 11.2, 11.5, 11.5, 10.8, 8.3, 4.1, 7.1, 9.3, 10.1], "25": [7.1, 7.1, 7.2, 7.4, 7.2, 7.2, 7.1, 6.7, 4.8, 6.2, 6.8, 7.1], "30": [13.0, 13.2, 13.3, 13.3, 13.4, 13.4, 13.3, 13.6, 12.8, 13.3, 14.0, 14.0], "40": [35.0, 34.9, 34.7, 34.6, 34.6, 34.7, 35.3, 36.3, 38.3, 37.1, 36.2, 35.8], "41": [34.3, 34.6, 33.7, 33.5, 33.2, 33.2, 33.5, 35.1, 40.0, 36.3, 33.7, 33.1], "Total": [100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0]}, "idx": {"22": [90.4, 85.5, 97.9, 100.0, 102.1, 101.0, 92.8, 63.7, 14.4, 50.9, 77.3, 85.9], "25": [95.2, 91.8, 98.5, 102.2, 99.4, 98.3, 94.9, 80.1, 25.9, 68.6, 87.3, 93.3], "30": [94.9, 93.8, 99.5, 99.8, 100.7, 99.8, 97.1, 88.4, 38.1, 80.7, 98.7, 101.2], "40": [98.1, 95.5, 100.0, 100.3, 99.7, 99.4, 99.0, 90.8, 43.7, 86.8, 98.0, 99.4], "41": [99.6, 98.1, 100.4, 100.5, 99.1, 98.5, 97.5, 90.8, 47.4, 88.1, 94.6, 95.2], "Total": [97.1, 94.7, 99.7, 100.4, 99.9, 99.3, 97.3, 86.6, 39.6, 81.0, 93.8, 96.3]}}}}, "HAN": {"seg": {"tet2025": {"dates": ["02/12/2024", "09/12/2024", "16/12/2024", "23/12/2024", "30/12/2024", "06/01/2025", "13/01/2025", "20/01/2025", "27/01/2025", "03/02/2025", "10/02/2025", "17/02/2025"], "raw": {"NIM_NIM": [175, 226, 234, 185, 125, 168, 160, 116, 10, 63, 113, 116], "NLM_FT": [24, 28, 30, 31, 26, 26, 22, 22, 5, 12, 8, 10], "NLM_PT": [530, 531, 594, 601, 492, 489, 434, 317, 61, 166, 244, 291], "OLD_FT": [820, 828, 847, 851, 847, 860, 860, 849, 417, 705, 742, 773], "OLD_PT": [8627, 8604, 8718, 8861, 8775, 8975, 9058, 8438, 2720, 6687, 7937, 8278], "Return_FT": [15, 16, 17, 18, 19, 20, 24, 18, 6, 12, 15, 19], "Return_PT": [1690, 1686, 1739, 1706, 1698, 1851, 1939, 1801, 498, 1292, 1522, 1618], "Total": [11881, 11919, 12179, 12253, 11982, 12389, 12497, 11561, 3717, 8937, 10581, 11105]}, "share": {"NIM_NIM": [1.5, 1.9, 1.9, 1.5, 1.0, 1.4, 1.3, 1.0, 0.3, 0.7, 1.1, 1.0], "NLM_FT": [0.2, 0.2, 0.2, 0.3, 0.2, 0.2, 0.2, 0.2, 0.1, 0.1, 0.1, 0.1], "NLM_PT": [4.5, 4.5, 4.9, 4.9, 4.1, 3.9, 3.5, 2.7, 1.6, 1.9, 2.3, 2.6], "OLD_FT": [6.9, 6.9, 7.0, 6.9, 7.1, 6.9, 6.9, 7.3, 11.2, 7.9, 7.0, 7.0], "OLD_PT": [72.6, 72.2, 71.6, 72.3, 73.2, 72.4, 72.5, 73.0, 73.2, 74.8, 75.0, 74.5], "Return_FT": [0.1, 0.1, 0.1, 0.1, 0.2, 0.2, 0.2, 0.2, 0.2, 0.1, 0.1, 0.2], "Return_PT": [14.2, 14.1, 14.3, 13.9, 14.2, 14.9, 15.5, 15.6, 13.4, 14.5, 14.4, 14.6], "Total": [100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0]}, "idx": {"NIM_NIM": [96.5, 124.6, 129.0, 102.0, 68.9, 92.6, 88.2, 64.0, 5.5, 34.7, 62.3, 64.0], "NLM_FT": [82.8, 96.6, 103.4, 106.9, 89.7, 89.7, 75.9, 75.9, 17.2, 41.4, 27.6, 34.5], "NLM_PT": [94.3, 94.4, 105.6, 106.9, 87.5, 87.0, 77.2, 56.4, 10.8, 29.5, 43.4, 51.7], "OLD_FT": [96.7, 97.6, 99.8, 100.3, 99.8, 101.4, 101.4, 100.1, 49.2, 83.1, 87.5, 91.1], "OLD_PT": [98.2, 97.9, 99.2, 100.9, 99.9, 102.2, 103.1, 96.1, 31.0, 76.1, 90.4, 94.2], "Return_FT": [83.3, 88.9, 94.4, 100.0, 105.6, 111.1, 133.3, 100.0, 33.3, 66.7, 83.3, 105.6], "Return_PT": [98.6, 98.3, 101.4, 99.5, 99.0, 108.0, 113.1, 105.1, 29.0, 75.4, 88.8, 94.4], "Total": [97.9, 98.2, 100.3, 100.9, 98.7, 102.1, 103.0, 95.2, 30.6, 73.6, 87.2, 91.5]}}, "tet2026": {"dates": ["22/12/2025", "29/12/2025", "05/01/2026", "12/01/2026", "19/01/2026", "26/01/2026", "02/02/2026", "09/02/2026", "16/02/2026", "23/02/2026", "02/03/2026", "09/03/2026"], "raw": {"NIM_NIM": [180, 94, 150, 159, 155, 125, 102, 79, 16, 51, 161, 224], "NLM_FT": [6, 7, 8, 10, 13, 15, 15, 14, 6, 7, 2, 4], "NLM_PT": [385, 315, 353, 369, 353, 396, 399, 235, 40, 176, 256, 347], "OLD_FT": [911, 909, 913, 918, 933, 929, 930, 903, 534, 844, 899, 906], "OLD_PT": [9911, 9124, 9654, 9964, 9839, 10386, 10640, 8879, 2471, 7616, 9231, 9297], "Return_FT": [7, 8, 7, 8, 9, 10, 11, 14, 5, 12, 10, 7], "Return_PT": [1519, 1286, 1489, 1580, 1545, 1574, 1593, 1383, 335, 1027, 1536, 1586], "Total": [12919, 11743, 12574, 13008, 12847, 13435, 13690, 11507, 3407, 9733, 12095, 12371]}, "share": {"NIM_NIM": [1.4, 0.8, 1.2, 1.2, 1.2, 0.9, 0.7, 0.7, 0.5, 0.5, 1.3, 1.8], "NLM_FT": [0.0, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.2, 0.1, 0.0, 0.0], "NLM_PT": [3.0, 2.7, 2.8, 2.8, 2.7, 2.9, 2.9, 2.0, 1.2, 1.8, 2.1, 2.8], "OLD_FT": [7.1, 7.7, 7.3, 7.1, 7.3, 6.9, 6.8, 7.8, 15.7, 8.7, 7.4, 7.3], "OLD_PT": [76.7, 77.7, 76.8, 76.6, 76.6, 77.3, 77.7, 77.2, 72.5, 78.2, 76.3, 75.2], "Return_FT": [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1], "Return_PT": [11.8, 11.0, 11.8, 12.1, 12.0, 11.7, 11.6, 12.0, 9.8, 10.6, 12.7, 12.8], "Total": [100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0]}, "idx": {"NIM_NIM": [116.4, 60.8, 97.0, 102.8, 100.2, 80.8, 65.9, 51.1, 10.3, 33.0, 104.1, 144.8], "NLM_FT": [58.1, 67.7, 77.4, 96.8, 125.8, 145.2, 145.2, 135.5, 58.1, 67.7, 19.4, 38.7], "NLM_PT": [107.4, 87.9, 98.5, 103.0, 98.5, 110.5, 111.3, 65.6, 11.2, 49.1, 71.4, 96.8], "OLD_FT": [98.9, 98.7, 99.1, 99.6, 101.3, 100.8, 100.9, 98.0, 58.0, 91.6, 97.6, 98.3], "OLD_PT": [100.9, 92.9, 98.3, 101.5, 100.2, 105.8, 108.4, 90.4, 25.2, 77.6, 94.0, 94.7], "Return_FT": [87.5, 100.0, 87.5, 100.0, 112.5, 125.0, 137.5, 175.0, 62.5, 150.0, 125.0, 87.5], "Return_PT": [98.8, 83.6, 96.8, 102.7, 100.5, 102.3, 103.6, 89.9, 21.8, 66.8, 99.9, 103.1], "Total": [100.9, 91.7, 98.2, 101.5, 100.3, 104.9, 106.9, 89.8, 26.6, 76.0, 94.4, 96.6]}}}, "lt": {"tet2025": {"dates": ["02/12/2024", "09/12/2024", "16/12/2024", "23/12/2024", "30/12/2024", "06/01/2025", "13/01/2025", "20/01/2025", "27/01/2025", "03/02/2025", "10/02/2025", "17/02/2025"], "raw": {"NIM": [175, 226, 234, 185, 125, 168, 160, 116, 10, 63, 113, 116], "NLM": [554, 559, 624, 632, 518, 515, 456, 339, 66, 178, 252, 301], "OLD": [9447, 9432, 9565, 9712, 9622, 9835, 9918, 9287, 3137, 7392, 8679, 9051], "Return": [1705, 1702, 1756, 1724, 1717, 1871, 1963, 1819, 504, 1304, 1537, 1637], "Total": [11881, 11919, 12179, 12253, 11982, 12389, 12497, 11561, 3717, 8937, 10581, 11105]}, "share": {"NIM": [1.5, 1.9, 1.9, 1.5, 1.0, 1.4, 1.3, 1.0, 0.3, 0.7, 1.1, 1.0], "NLM": [4.7, 4.7, 5.1, 5.2, 4.3, 4.2, 3.6, 2.9, 1.8, 2.0, 2.4, 2.7], "OLD": [79.5, 79.1, 78.5, 79.3, 80.3, 79.4, 79.4, 80.3, 84.4, 82.7, 82.0, 81.5], "Return": [14.4, 14.3, 14.4, 14.1, 14.3, 15.1, 15.7, 15.7, 13.6, 14.6, 14.5, 14.7], "Total": [100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0]}, "idx": {"NIM": [96.5, 124.6, 129.0, 102.0, 68.9, 92.6, 88.2, 64.0, 5.5, 34.7, 62.3, 64.0], "NLM": [93.7, 94.5, 105.5, 106.9, 87.6, 87.1, 77.1, 57.3, 11.2, 30.1, 42.6, 50.9], "OLD": [98.1, 97.9, 99.3, 100.8, 99.9, 102.1, 103.0, 96.4, 32.6, 76.7, 90.1, 94.0], "Return": [98.4, 98.2, 101.4, 99.5, 99.1, 108.0, 113.3, 105.0, 29.1, 75.3, 88.7, 94.5], "Total": [97.9, 98.2, 100.3, 100.9, 98.7, 102.1, 103.0, 95.2, 30.6, 73.6, 87.2, 91.5]}}, "tet2026": {"dates": ["22/12/2025", "29/12/2025", "05/01/2026", "12/01/2026", "19/01/2026", "26/01/2026", "02/02/2026", "09/02/2026", "16/02/2026", "23/02/2026", "02/03/2026", "09/03/2026"], "raw": {"NIM": [180, 94, 150, 159, 155, 125, 102, 79, 16, 51, 161, 224], "NLM": [391, 322, 361, 379, 366, 411, 414, 249, 46, 183, 258, 351], "OLD": [10822, 10033, 10567, 10882, 10772, 11315, 11570, 9782, 3005, 8460, 10130, 10203], "Return": [1526, 1294, 1496, 1588, 1554, 1584, 1604, 1397, 340, 1039, 1546, 1593], "Total": [12919, 11743, 12574, 13008, 12847, 13435, 13690, 11507, 3407, 9733, 12095, 12371]}, "share": {"NIM": [1.4, 0.8, 1.2, 1.2, 1.2, 0.9, 0.7, 0.7, 0.5, 0.5, 1.3, 1.8], "NLM": [3.0, 2.7, 2.9, 2.9, 2.8, 3.1, 3.0, 2.2, 1.4, 1.9, 2.1, 2.8], "OLD": [83.8, 85.4, 84.0, 83.7, 83.8, 84.2, 84.5, 85.0, 88.2, 86.9, 83.8, 82.5], "Return": [11.8, 11.0, 11.9, 12.2, 12.1, 11.8, 11.7, 12.1, 10.0, 10.7, 12.8, 12.9], "Total": [100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0]}, "idx": {"NIM": [116.4, 60.8, 97.0, 102.8, 100.2, 80.8, 65.9, 51.1, 10.3, 33.0, 104.1, 144.8], "NLM": [106.1, 87.3, 97.9, 102.8, 99.3, 111.5, 112.3, 67.5, 12.5, 49.6, 70.0, 95.2], "OLD": [100.8, 93.4, 98.4, 101.3, 100.3, 105.4, 107.7, 91.1, 28.0, 78.8, 94.3, 95.0], "Return": [98.7, 83.7, 96.8, 102.7, 100.5, 102.5, 103.8, 90.4, 22.0, 67.2, 100.0, 103.0], "Total": [100.9, 91.7, 98.2, 101.5, 100.3, 104.9, 106.9, 89.8, 26.6, 76.0, 94.4, 96.6]}}}, "age": {"tet2025": {"dates": ["02/12/2024", "09/12/2024", "16/12/2024", "23/12/2024", "30/12/2024", "06/01/2025", "13/01/2025", "20/01/2025", "27/01/2025", "03/02/2025", "10/02/2025", "17/02/2025"], "raw": {"22": [2707, 2775, 2846, 2882, 2785, 2979, 2995, 2398, 323, 1522, 2281, 2552], "25": [2172, 2176, 2196, 2199, 2131, 2212, 2302, 2089, 383, 1313, 1691, 1822], "30": [1861, 1867, 1904, 1901, 1870, 1896, 1906, 1816, 534, 1413, 1577, 1666], "40": [3154, 3117, 3206, 3227, 3145, 3233, 3217, 3161, 1315, 2740, 2985, 3010], "41": [1987, 1984, 2027, 2044, 2051, 2069, 2077, 2097, 1162, 1949, 2047, 2055], "Total": [11881, 11919, 12179, 12253, 11982, 12389, 12497, 11561, 3717, 8937, 10581, 11105]}, "share": {"22": [22.8, 23.3, 23.4, 23.5, 23.2, 24.0, 24.0, 20.7, 8.7, 17.0, 21.6, 23.0], "25": [18.3, 18.3, 18.0, 17.9, 17.8, 17.9, 18.4, 18.1, 10.3, 14.7, 16.0, 16.4], "30": [15.7, 15.7, 15.6, 15.5, 15.6, 15.3, 15.3, 15.7, 14.4, 15.8, 14.9, 15.0], "40": [26.5, 26.2, 26.3, 26.3, 26.2, 26.1, 25.7, 27.3, 35.4, 30.7, 28.2, 27.1], "41": [16.7, 16.6, 16.6, 16.7, 17.1, 16.7, 16.6, 18.1, 31.3, 21.8, 19.3, 18.5], "Total": [100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0]}, "idx": {"22": [95.4, 97.8, 100.3, 101.6, 98.1, 105.0, 105.5, 84.5, 11.4, 53.6, 80.4, 89.9], "25": [99.8, 100.0, 101.0, 101.1, 98.0, 101.7, 105.8, 96.0, 17.6, 60.4, 77.7, 83.8], "30": [98.4, 98.7, 100.7, 100.5, 98.9, 100.2, 100.8, 96.0, 28.2, 74.7, 83.4, 88.1], "40": [98.8, 97.6, 100.4, 101.1, 98.5, 101.3, 100.8, 99.0, 41.2, 85.8, 93.5, 94.3], "41": [97.4, 97.2, 99.3, 100.2, 100.5, 101.4, 101.8, 102.8, 56.9, 95.5, 100.3, 100.7], "Total": [97.9, 98.2, 100.3, 100.9, 98.7, 102.1, 103.0, 95.2, 30.6, 73.6, 87.2, 91.5]}}, "tet2026": {"dates": ["22/12/2025", "29/12/2025", "05/01/2026", "12/01/2026", "19/01/2026", "26/01/2026", "02/02/2026", "09/02/2026", "16/02/2026", "23/02/2026", "02/03/2026", "09/03/2026"], "raw": {"22": [5599, 4865, 5476, 5798, 5771, 6194, 6347, 4562, 740, 3707, 5444, 5633], "25": [1654, 1534, 1599, 1631, 1608, 1703, 1776, 1560, 368, 1160, 1401, 1393], "30": [1453, 1361, 1399, 1441, 1418, 1457, 1487, 1408, 453, 1185, 1346, 1364], "40": [2534, 2383, 2473, 2500, 2446, 2466, 2479, 2404, 993, 2152, 2349, 2385], "41": [1679, 1600, 1627, 1638, 1604, 1615, 1601, 1573, 853, 1529, 1555, 1596], "Total": [12919, 11743, 12574, 13008, 12847, 13435, 13690, 11507, 3407, 9733, 12095, 12371]}, "share": {"22": [43.3, 41.4, 43.6, 44.6, 44.9, 46.1, 46.4, 39.6, 21.7, 38.1, 45.0, 45.5], "25": [12.8, 13.1, 12.7, 12.5, 12.5, 12.7, 13.0, 13.6, 10.8, 11.9, 11.6, 11.3], "30": [11.2, 11.6, 11.1, 11.1, 11.0, 10.8, 10.9, 12.2, 13.3, 12.2, 11.1, 11.0], "40": [19.6, 20.3, 19.7, 19.2, 19.0, 18.4, 18.1, 20.9, 29.1, 22.1, 19.4, 19.3], "41": [13.0, 13.6, 12.9, 12.6, 12.5, 12.0, 11.7, 13.7, 25.0, 15.7, 12.9, 12.9], "Total": [100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0]}, "idx": {"22": [98.5, 85.6, 96.4, 102.0, 101.6, 109.0, 111.7, 80.3, 13.0, 65.2, 95.8, 99.1], "25": [102.6, 95.1, 99.2, 101.1, 99.7, 105.6, 110.1, 96.7, 22.8, 71.9, 86.9, 86.4], "30": [102.4, 95.9, 98.6, 101.5, 99.9, 102.7, 104.8, 99.2, 31.9, 83.5, 94.8, 96.1], "40": [102.5, 96.4, 100.0, 101.1, 98.9, 99.7, 100.2, 97.2, 40.2, 87.0, 95.0, 96.4], "41": [103.5, 98.6, 100.2, 100.9, 98.8, 99.5, 98.6, 96.9, 52.6, 94.2, 95.8, 98.3], "Total": [100.9, 91.7, 98.2, 101.5, 100.3, 104.9, 106.9, 89.8, 26.6, 76.0, 94.4, 96.6]}}}}}};
+    const W = BUNDLE.weekly;
+
+    const tablist = document.querySelector('[role="tablist"]');
+    const tabs = Array.from(tablist.querySelectorAll('[role="tab"]'));
+    const panels = tabs.map(t => document.querySelector(`[aria-labelledby="${t.id}"]`));
+
+    function selectTab(targetTab, moveFocus = false) {
+      tabs.forEach((tab, idx) => {
+        const isSelected = tab === targetTab;
+        tab.setAttribute('aria-selected', String(isSelected));
+        tab.toggleAttribute('focusgroupstart', isSelected);
+        tab.tabIndex = isSelected ? 0 : -1;
+        const panel = panels[idx];
+        if (isSelected) panel.removeAttribute('hidden');
+        else panel.setAttribute('hidden', 'until-found');
+      });
+      if (moveFocus) targetTab.focus();
+      targetTab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      setTimeout(() => Object.values(Chart.instances).forEach(c => c.resize()), 30);
+    }
+
+    tabs.forEach((tab, idx) => {
+      tab.tabIndex = idx === 0 ? 0 : -1;
+      tab.addEventListener('click', () => selectTab(tab, false));
+      tab.addEventListener('keydown', e => {
+        let nextIdx = null;
+        if (e.key === 'ArrowRight') nextIdx = (idx + 1) % tabs.length;
+        else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + tabs.length) % tabs.length;
+        else if (e.key === 'Home') nextIdx = 0;
+        else if (e.key === 'End') nextIdx = tabs.length - 1;
+        if (nextIdx !== null) { e.preventDefault(); selectTab(tabs[nextIdx], true); }
+      });
+    });
+    panels.forEach((panel, idx) => panel.addEventListener('beforematch', () => selectTab(tabs[idx], false)));
+
+    function recalcSim() {
+      const sgnGap = Math.max(0, Number(document.getElementById('inp-sgn-gap').value) || 0);
+      const hanGap = Math.max(0, Number(document.getElementById('inp-han-gap').value) || 0);
+      const sgnOrd = Math.round(sgnGap * 51.6);
+      const sgnOldFt = Math.ceil(sgnOrd / 269.2);
+      document.getElementById('out-sgn-ord').textContent = `-${sgnOrd.toLocaleString()} đơn/tháng`;
+      document.getElementById('out-sgn-oldft').textContent = `${sgnOldFt.toLocaleString()} TX (${(sgnOldFt/7865*100).toFixed(1)}% bể PT)`;
+      document.getElementById('out-sgn-nlmft').textContent = `${Math.ceil(sgnOrd / 252.5).toLocaleString()} TX`;
+      document.getElementById('out-sgn-retpt').textContent = `${Math.ceil(sgnOrd / 31.3).toLocaleString()} TX`;
+      document.getElementById('out-sgn-retft').textContent = `${Math.ceil(sgnOrd / 295.9).toLocaleString()} TX`;
+
+      const hanOrd = Math.round(hanGap * 43.4);
+      const hanOldFt = Math.ceil(hanOrd / 324.4);
+      document.getElementById('out-han-ord').textContent = `-${hanOrd.toLocaleString()} đơn/tháng`;
+      document.getElementById('out-han-oldft').textContent = `${hanOldFt.toLocaleString()} TX (${(hanOldFt/8828*100).toFixed(1)}% bể PT)`;
+      document.getElementById('out-han-nlmft').textContent = `${Math.ceil(hanOrd / 259.1).toLocaleString()} TX`;
+      document.getElementById('out-han-retpt').textContent = `${Math.ceil(hanOrd / 29.4).toLocaleString()} TX`;
+      document.getElementById('out-han-retft').textContent = `${Math.ceil(hanOrd / 309.5).toLocaleString()} TX`;
+    }
+    recalcSim();
+
+    function filter25(mode, btn) {
+      btn.parentElement.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('.filterable-25 tbody tr').forEach(row => {
+        row.style.display = (mode === 'all' || row.getAttribute('data-peak') === '1') ? '' : 'none';
+      });
+    }
+
+    let wState = { city: 'SGN', yr: 'tet2026', mode: 'share' };
+    let chartWeeklyStack = null;
+    let chartSgnVsHan = null;
+
+    function setWeeklyFilter(key, val, btn) {
+      wState[key] = val;
+      const activeCls = key === 'mode' ? 'active-blue' : 'active';
+      btn.parentElement.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active', 'active-blue'));
+      btn.classList.add(activeCls);
+      renderWeeklyTab();
+    }
+
+    function fmtCell(raw, pctVal, mode, cls = '', bold = false) {
+      const suffix = mode === 'share' ? `(${pctVal}%)` : `[${pctVal}%]`;
+      const rawTxt = bold ? `<strong>${raw.toLocaleString()}</strong>` : raw.toLocaleString();
+      return `<td class="num ${cls}">${rawTxt} <span class="pct">${suffix}</span></td>`;
+    }
+
+    function renderWeeklyTab() {
+      const { city, yr, mode } = wState;
+      const cityLabel = city === 'SGN' ? 'TP.HCM (SGN)' : 'HÀ NỘI (HAN)';
+      const yrLabel = yr === 'tet2026' ? 'Tết 2026 (M1: 17/02/2026)' : 'Tết 2025 (M1: 29/01/2025)';
+      const modeLabel = mode === 'share' ? 'Số lượng & Tỷ trọng (% trong tuần)' : 'Số lượng & Index giữ quân (% vs Baseline W-6..W-4)';
+      const secKey = mode === 'share' ? 'share' : 'idx';
+
+      document.getElementById('w-chart1-title').textContent = `Biểu đồ 3A: Cơ cấu Số lượng Active theo Tuần (W-8 → W+3) — ${cityLabel} | ${yrLabel}`;
+      document.getElementById('w-chart2-title').textContent = `Biểu đồ 3B: Đối chiếu Tốc độ Rút quân SGN vs HAN — ${yrLabel} (Index % vs Baseline)`;
+      document.getElementById('w-tbl-seg-title').textContent = `📊 Bảng 3A: ${modeLabel} theo Segment — ${cityLabel} | ${yrLabel}`;
+      document.getElementById('w-tbl-age-title').textContent = `👥 Bảng 3B: ${modeLabel} theo Độ tuổi — ${cityLabel} | ${yrLabel}`;
+
+      const segD = W[city].seg[yr];
+      const ltD = W[city].lt[yr];
+      const ageD = W[city].age[yr];
+
+      let htmlSeg = '';
+      W.labels.forEach((lbl, i) => {
+        const dt = segD.dates[i];
+        const cls = lbl.startsWith('W0') ? 'row-tet' : (lbl === 'W-1' ? 'row-w1' : '');
+        const badge = lbl.startsWith('W0') ? '<span class="badge badge-tet">Tuần Tết</span>' : (lbl === 'W-1' ? '<span class="badge badge-w1">Cận Tết</span>' : '');
+        const totSub = mode === 'idx' ? ` <span class="pct">[${segD.idx.Total[i]}%]</span>` : '';
+        htmlSeg += `<tr class="${cls}">`
+          + `<th scope="row">${lbl} ${badge}<div class="raw-sub">${dt}</div></th>`
+          + fmtCell(segD.raw.NIM_NIM[i], segD[secKey].NIM_NIM[i], mode, 'highlight-nim', true)
+          + fmtCell(segD.raw.NLM_FT[i], segD[secKey].NLM_FT[i], mode, '', false)
+          + fmtCell(segD.raw.NLM_PT[i], segD[secKey].NLM_PT[i], mode, '', false)
+          + fmtCell(segD.raw.OLD_FT[i], segD[secKey].OLD_FT[i], mode, 'highlight-ft', true)
+          + fmtCell(segD.raw.OLD_PT[i], segD[secKey].OLD_PT[i], mode, '', false)
+          + fmtCell(segD.raw.Return_FT[i], segD[secKey].Return_FT[i], mode, '', false)
+          + fmtCell(segD.raw.Return_PT[i], segD[secKey].Return_PT[i], mode, 'highlight-ret', false)
+          + `<td class="num total-col"><strong>${segD.raw.Total[i].toLocaleString()}</strong>${totSub}</td>`
+          + `<td class="num">${ltD.share.NIM[i]}%</td>`
+          + `<td class="num">${ltD.share.NLM[i]}%</td>`
+          + `<td class="num"><strong>${ltD.share.OLD[i]}%</strong></td>`
+          + `<td class="num">${ltD.share.Return[i]}%</td>`
+          + `</tr>`;
+      });
+      document.getElementById('tbody-w-seg').innerHTML = htmlSeg;
+
+      let htmlAge = '';
+      W.labels.forEach((lbl, i) => {
+        const dt = ageD.dates[i];
+        const cls = lbl.startsWith('W0') ? 'row-tet' : (lbl === 'W-1' ? 'row-w1' : '');
+        const totSub = mode === 'idx' ? ` <span class="pct">[${ageD.idx.Total[i]}%]</span>` : '';
+        htmlAge += `<tr class="${cls}">`
+          + `<th scope="row">${lbl}<div class="raw-sub">${dt}</div></th>`
+          + fmtCell(ageD.raw['22'][i], ageD[secKey]['22'][i], mode, 'highlight-young', true)
+          + fmtCell(ageD.raw['25'][i], ageD[secKey]['25'][i], mode, '', false)
+          + fmtCell(ageD.raw['30'][i], ageD[secKey]['30'][i], mode, '', false)
+          + fmtCell(ageD.raw['40'][i], ageD[secKey]['40'][i], mode, 'highlight-ft', false)
+          + fmtCell(ageD.raw['41'][i], ageD[secKey]['41'][i], mode, 'highlight-ft', true)
+          + `<td class="num total-col"><strong>${ageD.raw.Total[i].toLocaleString()}</strong>${totSub}</td>`
+          + `</tr>`;
+      });
+      document.getElementById('tbody-w-age').innerHTML = htmlAge;
+
+      if (chartWeeklyStack) chartWeeklyStack.destroy();
+      chartWeeklyStack = new Chart(document.getElementById('chartWeeklyStack'), {
+        type: 'bar',
+        data: {
+          labels: W.labels,
+          datasets: [
+            { label: 'OLD_FT', data: segD.raw.OLD_FT, backgroundColor: '#10B981' },
+            { label: 'OLD_PT', data: segD.raw.OLD_PT, backgroundColor: '#94A3B8' },
+            { label: 'Return (FT+PT)', data: ltD.raw.Return, backgroundColor: '#2563EB' },
+            { label: 'NLM (FT+PT)', data: ltD.raw.NLM, backgroundColor: '#F59E0B' },
+            { label: 'NIM', data: segD.raw.NIM_NIM, backgroundColor: '#FF6B00' }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } },
+          scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, grid: { color: '#E2E8F0' } } }
+        }
+      });
+
+      if (chartSgnVsHan) chartSgnVsHan.destroy();
+      chartSgnVsHan = new Chart(document.getElementById('chartSgnVsHan'), {
+        type: 'line',
+        data: {
+          labels: W.labels,
+          datasets: [
+            { label: 'SGN — Tổng Active', data: W.SGN.seg[yr].idx.Total, borderColor: '#1E293B', borderWidth: 3, tension: 0.25 },
+            { label: 'HAN — Tổng Active', data: W.HAN.seg[yr].idx.Total, borderColor: '#FF6B00', borderWidth: 3, tension: 0.25 },
+            { label: 'SGN — OLD_FT', data: W.SGN.seg[yr].idx.OLD_FT, borderColor: '#10B981', borderWidth: 2, borderDash: [5,4], tension: 0.25 },
+            { label: 'HAN — OLD_FT', data: W.HAN.seg[yr].idx.OLD_FT, borderColor: '#059669', borderWidth: 2, tension: 0.25 },
+            { label: 'SGN — Tuổi ≤22', data: W.SGN.age[yr].idx['22'], borderColor: '#9333EA', borderWidth: 2, borderDash: [4,4], tension: 0.25 },
+            { label: 'HAN — Tuổi ≤22', data: W.HAN.age[yr].idx['22'], borderColor: '#EF4444', borderWidth: 2.5, tension: 0.25 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } },
+            tooltip: { callbacks: { label: c => `${c.dataset.label}: ${c.parsed.y}%` } }
+          },
+          scales: {
+            y: { min: 0, max: 125, ticks: { callback: v => v + '%' }, grid: { color: '#E2E8F0' } },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+    }
+
+    const makeStackedBar = (elId, d) => new Chart(document.getElementById(elId), {
+      type: 'bar',
+      data: {
+        labels: d.labels,
+        datasets: [
+          { label: 'OLD_FT', data: d.OLD_FT, backgroundColor: '#10B981' },
+          { label: 'OLD_PT', data: d.OLD_PT, backgroundColor: '#94A3B8' },
+          { label: 'NIM (Tuyển mới)', data: d.NIM, backgroundColor: '#FF6B00' },
+          { label: 'NLM (Mới T-1)', data: d.NLM, backgroundColor: '#F59E0B' },
+          { label: 'Return', data: d.Return, backgroundColor: '#2563EB' }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11.5 } } } },
+        scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, grid: { color: '#E2E8F0' } } }
+      }
+    });
+    makeStackedBar('chartPeakSGN', BUNDLE.peakSGN);
+    makeStackedBar('chartPeakHAN', BUNDLE.peakHAN);
+
+    new Chart(document.getElementById('chartIllusion'), {
+      type: 'bar',
+      data: {
+        labels: BUNDLE.illusion.labels,
+        datasets: [
+          { label: '% Quân số (Headcount Share)', data: BUNDLE.illusion.headcountPct, backgroundColor: '#94A3B8' },
+          { label: '% Sản lượng Đơn (Order Volume Share)', data: BUNDLE.illusion.orderPct, backgroundColor: '#FF6B00' }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: c => `${c.dataset.label}: ${c.parsed.y}%` } } },
+        scales: { y: { ticks: { callback: v => v + '%' }, grid: { color: '#E2E8F0' } }, x: { grid: { display: false } } }
+      }
+    });
+
+    const make25m = (elId, d) => new Chart(document.getElementById(elId), {
+      type: 'line',
+      data: {
+        labels: d.labels,
+        datasets: [
+          { label: 'Tổng Active', data: d.Total, borderColor: '#1E293B', borderWidth: 2.5, tension: 0.2 },
+          { label: 'OLD_FT', data: d.OLD_FT, borderColor: '#10B981', borderWidth: 3, tension: 0.2 },
+          { label: 'NIM', data: d.NIM, borderColor: '#FF6B00', borderWidth: 2, tension: 0.2 },
+          { label: 'Return', data: d.Return, borderColor: '#2563EB', borderWidth: 2, borderDash: [4,3], tension: 0.2 }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } },
+        scales: { y: { beginAtZero: true, grid: { color: '#E2E8F0' } }, x: { grid: { display: false } } }
+      }
+    });
+    make25m('chart25SGN', BUNDLE.m25SGN);
+    make25m('chart25HAN', BUNDLE.m25HAN);
+
+    renderWeeklyTab();
+  </script>
+</body>
+</html>

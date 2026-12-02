@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ahamove — Báo Cáo Tuần Pre-Tết SGN &amp; HAN (W-8 → W+3)</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --aha-orange: #FF6B00; --aha-orange-soft: #FFF3EB; --aha-navy: #1E293B;
+      --aha-slate: #64748B; --aha-bg: #F8FAFC; --aha-card: #FFFFFF; --aha-border: #E2E8F0;
+      --aha-green: #10B981; --aha-red: #EF4444; --aha-blue: #2563EB; --aha-blue-soft: #EFF6FF;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: var(--aha-bg); color: var(--aha-navy); line-height: 1.5; padding: 20px; }
+    .container { max-width: 1480px; margin: 0 auto; }
+    .report-header { background: var(--aha-card); border: 1px solid var(--aha-border); border-top: 5px solid var(--aha-orange); border-radius: 12px; padding: 20px 24px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; }
+    .category-tag { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--aha-orange); margin-bottom: 4px; }
+    .main-title { font-size: 21px; font-weight: 800; color: var(--aha-navy); margin-bottom: 4px; }
+    .subtitle { font-size: 13.5px; color: var(--aha-slate); }
+    .brand-badge { background: var(--aha-orange); color: #fff; font-weight: 800; font-size: 14px; padding: 8px 14px; border-radius: 8px; }
+    .card { background: var(--aha-card); border: 1px solid var(--aha-border); border-radius: 12px; padding: 20px 22px; margin-bottom: 18px; }
+    .filter-toolbar { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; background: #F8FAFC; border: 1px solid var(--aha-border); border-radius: 10px; padding: 12px 16px; margin-bottom: 18px; }
+    .filter-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .filter-label { font-size: 11.5px; font-weight: 800; text-transform: uppercase; color: var(--aha-slate); margin-right: 4px; }
+    .pill-btn { border: 1px solid var(--aha-border); background: #FFFFFF; color: var(--aha-navy); padding: 6px 13px; font-size: 12.5px; font-weight: 700; border-radius: 6px; cursor: pointer; }
+    .pill-btn.active { background: var(--aha-orange); border-color: var(--aha-orange); color: #FFFFFF; }
+    .pill-btn.active-blue { background: var(--aha-blue); border-color: var(--aha-blue); color: #FFFFFF; }
+    .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 18px; margin-bottom: 22px; }
+    .chart-box { background: #FFFFFF; border: 1px solid var(--aha-border); border-radius: 10px; padding: 16px 18px; }
+    .chart-title { font-size: 14px; font-weight: 800; color: var(--aha-navy); margin-bottom: 3px; }
+    .chart-desc { font-size: 12px; color: var(--aha-slate); margin-bottom: 10px; }
+    .chart-canvas-wrap { position: relative; height: 300px; width: 100%; }
+    .sub-h3 { font-size: 14.5px; font-weight: 800; color: var(--aha-orange); margin: 18px 0 10px; }
+    .table-wrapper { overflow: auto; max-inline-size: 100%; max-block-size: min(620px, 75vh); container-type: inline-size; border: 1px solid var(--aha-border); border-radius: 8px; margin-bottom: 16px; }
+    table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12.5px; }
+    caption { text-align: left; padding: 10px 14px; font-weight: 700; font-size: 12.5px; color: var(--aha-slate); background: #F8FAFC; border-bottom: 1px solid var(--aha-border); }
+    thead { position: sticky; inset-block-start: 0; z-index: 3; }
+    thead th { background: var(--aha-navy); color: #fff; font-weight: 700; text-align: right; padding: 10px 11px; white-space: nowrap; border-bottom: 2px solid var(--aha-orange); }
+    thead th:first-child { text-align: left; position: sticky; inset-inline-start: 0; z-index: 4; background: var(--aha-navy); }
+    thead th.th-orange { background: var(--aha-orange); }
+    thead th.th-group { background: #334155; }
+    tbody th { position: sticky; inset-inline-start: 0; z-index: 2; background: #fff; text-align: left; padding: 9px 11px; font-weight: 700; white-space: nowrap; border-bottom: 1px solid var(--aha-border); border-right: 1px solid var(--aha-border); }
+    tbody td { padding: 9px 11px; border-bottom: 1px solid var(--aha-border); white-space: nowrap; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .pct { color: var(--aha-slate); font-size: 11.5px; margin-left: 2px; }
+    .raw-sub { font-size: 10.5px; color: var(--aha-slate); font-weight: 400; }
+    .total-col { background: #F8FAFC; font-weight: 700; border-left: 1px solid var(--aha-border); border-right: 1px solid var(--aha-border); }
+    .highlight-nim { background: rgba(255, 107, 0, 0.06); }
+    .highlight-ft { background: rgba(16, 185, 129, 0.08); color: #065F46; }
+    .highlight-ret { background: rgba(37, 99, 235, 0.06); }
+    .highlight-young { background: rgba(239, 68, 68, 0.07); color: #991B1B; }
+    .row-w1 th, .row-w1 td { background-color: #FEF3C7; }
+    .row-w1 .highlight-ft { background-color: #D1FAE5; }
+    .row-tet th, .row-tet td { background-color: #FEE2E2; }
+    .row-tet th { color: #991B1B; }
+    .badge { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; margin-left: 5px; text-transform: uppercase; }
+    .badge-tet { background: var(--aha-red); color: #fff; }
+    .badge-w1 { background: #D97706; color: #fff; }
+    .footer { font-size: 12px; color: var(--aha-slate); display: flex; justify-content: space-between; padding: 8px 4px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="report-header">
+      <div>
+        <div class="category-tag">DRIVER MANAGEMENT • PRE-TẾT WEEKLY SUPPLY DASHBOARD (SGN &amp; HAN)</div>
+        <h1 class="main-title">SỐ LƯỢNG &amp; TỶ TRỌNG ACTIVE DRIVERS THEO TUẦN TRƯỚC TẾT (W-8 &rarr; W+3)</h1>
+        <p class="subtitle">Cấu trúc đồng nhất View Tháng theo Segment Vòng đời (NIM / NLM / OLD / Return — FT/PT) và Độ tuổi cho SGN &amp; HAN</p>
+      </div>
+      <div class="brand-badge">AHAMOVE OPS</div>
+    </header>
+
+    <div class="card">
+      <div class="filter-toolbar">
+        <div class="filter-group">
+          <span class="filter-label">Thành phố:</span>
+          <button type="button" class="pill-btn active" onclick="setF('city', 'SGN', this)">🏙️ TP.HCM (SGN)</button>
+          <button type="button" class="pill-btn" onclick="setF('city', 'HAN', this)">🏙️ HÀ NỘI (HAN)</button>
+        </div>
+        <div class="filter-group">
+          <span class="filter-label">Mùa Tết:</span>
+          <button type="button" class="pill-btn active" onclick="setF('yr', 'tet2026', this)">Tết 2026 (M1: 17/02/26)</button>
+          <button type="button" class="pill-btn" onclick="setF('yr', 'tet2025', this)">Tết 2025 (M1: 29/01/25)</button>
+        </div>
+        <div class="filter-group">
+          <span class="filter-label">Chế độ bảng:</span>
+          <button type="button" class="pill-btn active-blue" onclick="setF('mode', 'share', this)">📊 Số lượng &amp; Tỷ trọng (% tuần)</button>
+          <button type="button" class="pill-btn" onclick="setF('mode', 'idx', this)">📈 Số lượng &amp; Index giữ quân (% vs W-6..W-4)</button>
+        </div>
+      </div>
+
+      <div class="charts-grid">
+        <div class="chart-box">
+          <div class="chart-title" id="c1-title">Biểu đồ A: Cơ cấu Số lượng Active theo Tuần</div>
+          <div class="chart-desc">Quy mô tuyệt đối từng nhóm nguồn qua các tuần trước &amp; sau Tết.</div>
+          <div class="chart-canvas-wrap"><canvas id="cStack"></canvas></div>
+        </div>
+        <div class="chart-box">
+          <div class="chart-title" id="c2-title">Biểu đồ B: Đối chiếu SGN vs HAN (Index % vs Baseline)</div>
+          <div class="chart-desc">So sánh trực tiếp Tổng Active, <code>OLD_FT</code> và nhóm tuổi <code>&le;22</code> giữa 2 thành phố.</div>
+          <div class="chart-canvas-wrap"><canvas id="cCompare"></canvas></div>
+        </div>
+      </div>
+
+      <h3 class="sub-h3" id="t1-title">📊 Bảng 1: Theo Segment (Vòng đời &amp; FT/PT)</h3>
+      <div tabindex="0" role="region" aria-labelledby="cap-seg" class="table-wrapper">
+        <table>
+          <caption id="cap-seg">Hiển thị chuẩn View Tháng: Số lượng (Tỷ trọng % trong tuần)</caption>
+          <thead>
+            <tr>
+              <th>Tuần vs Tết</th>
+              <th class="th-orange">NIM</th>
+              <th>NLM_FT</th>
+              <th>NLM_PT</th>
+              <th>OLD_FT</th>
+              <th>OLD_PT</th>
+              <th>Return_FT</th>
+              <th>Return_PT</th>
+              <th>TỔNG ACTIVE</th>
+              <th class="th-group">% NIM</th>
+              <th class="th-group">% NLM</th>
+              <th class="th-group">% OLD</th>
+              <th class="th-group">% Return</th>
+            </tr>
+          </thead>
+          <tbody id="tb-seg"></tbody>
+        </table>
+      </div>
+
+      <h3 class="sub-h3" id="t2-title">👥 Bảng 2: Theo Độ tuổi (&le;22 đến &gt;40)</h3>
+      <div tabindex="0" role="region" aria-labelledby="cap-age" class="table-wrapper">
+        <table>
+          <caption id="cap-age">Phân bổ tài xế Active theo 5 nhóm độ tuổi quanh Tết</caption>
+          <thead>
+            <tr>
+              <th>Tuần vs Tết</th>
+              <th>&le;22 tuổi (22)</th>
+              <th>23–25 tuổi (25)</th>
+              <th>26–30 tuổi (30)</th>
+              <th>31–40 tuổi (40)</th>
+              <th>&gt;40 tuổi (41)</th>
+              <th class="th-orange">TỔNG ACTIVE</th>
+            </tr>
+          </thead>
+          <tbody id="tb-age"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <footer class="footer">
+      <span><strong>Ahamove — Driver Management | Confidential</strong></span>
+      <span>Nguồn: by week.xlsx (SGN) &amp; by week HAN.xlsx (HAN)</span>
+    </footer>
+  </div>
+  <script>
+    const W = {"labels": ["W-8", "W-7", "W-6", "W-5", "W-4", "W-3", "W-2", "W-1", "W0 (Tết)", "W+1", "W+2", "W+3"], "SGN": {"seg": {"tet2025": {"dates": ["02/12/2024", "09/12/2024", "16/12/2024", "23/12/2024", "30/12/2024", "06/01/2025", "13/01/2025", "20/01/2025", "27/01/2025", "03/02/2025", "10/02/2025", "17/02/2025"], "raw": {"NIM_NIM": [131, 161, 165, 132, 113, 117, 106, 75, 16, 89, 131, 164], "NLM_FT": [17, 16, 12, 18, 22, 23, 25, 24, 7, 17, 18, 12], "NLM_PT": [322, 309, 299, 308, 277, 214, 195, 144, 41, 138, 174, 220], "OLD_FT": [1722, 1732, 1779, 1775, 1773, 1774, 1769, 1717, 988, 1585, 1670, 1732], "OLD_PT": [9540, 9599, 9572, 9481, 9369, 9256, 9110, 8516, 3695, 7786, 8725, 9029], "Return_FT": [10, 14, 15, 14, 13, 15, 13, 13, 7, 9, 8, 14], "Return_PT": [1495, 1548, 1569, 1529, 1416, 1409, 1454, 1341, 532, 1265, 1429, 1494], "Total": [13237, 13379, 13411, 13257, 12983, 12808, 12672, 11830, 5286, 10889, 12155, 12665]}, "share": {"NIM_NIM": [1.0, 1.2, 1.2, 1.0, 0.9, 0.9, 0.8, 0.6, 0.3, 0.8, 1.1, 1.3], "NLM_FT": [0.1, 0.1, 0.1, 0.1, 0.2, 0.2, 0.2, 0.2, 0.1, 0.2, 0.1, 0.1], "NLM_PT": [2.4, 2.3, 2.2, 2.3, 2.1, 1.7, 1.5, 1.2, 0.8, 1.3, 1.4, 1.7], "OLD_FT": [13.0, 12.9, 13.3, 13.4, 13.7, 13.9, 14.0, 14.5, 18.7, 14.6, 13.7, 13.7], "OLD_PT": [72.1, 71.7, 71.4, 71.5, 72.2, 72.3, 71.9, 72.0, 69.9, 71.5, 71.8, 71.3], "Return_FT": [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1], "Return_PT": [11.3, 11.6, 11.7, 11.5, 10.9, 11.0, 11.5, 11.3, 10.1, 11.6, 11.8, 11.8], "Total": [100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0]}, "idx": {"NIM_NIM": [95.9, 117.8, 120.7, 96.6, 82.7, 85.6, 77.6, 54.9, 11.7, 65.1, 95.9, 120.0], "NLM_FT": [98.1, 92.3, 69.2, 103.8, 126.9, 132.7, 144.2, 138.5, 40.4, 98.1, 103.8, 69.2], "NLM_PT": [109.3, 104.9, 101.5, 104.5, 94.0, 72.6, 66.2, 48.9, 13.9, 46.8, 59.0, 74.7], "OLD_FT": [97.0, 97.5, 100.2, 100.0, 99.8, 99.9, 99.6, 96.7, 55.6, 89.3, 94.0, 97.5], "OLD_PT": [100.7, 101.3, 101.0, 100.1, 98.9, 97.7, 96.2, 89.9, 39.0, 82.2, 92.1, 95.3], "Return_FT": [71.4, 100.0, 107.1, 100.0, 92.9, 107.1, 92.9, 92.9, 50.0, 64.3, 57.1, 100.0], "Return_PT": [99.4, 102.9, 104.3, 101.6, 94.1, 93.6, 96.6, 89.1, 35.4, 84.1, 95.0, 99.3], "Total": [100.2, 101.2, 101.5, 100.3, 98.2, 96.9, 95.9, 89.5, 40.0, 82.4, 92.0, 95.8]}}, "tet2026": {"dates": ["22/12/2025", "29/12/2025", "05/01/2026", "12/01/2026", "19/01/2026", "26/01/2026", "02/02/2026", "09/02/2026", "16/02/2026", "23/02/2026", "02/03/2026", "09/03/2026"], "raw": {"NIM_NIM": [249, 141, 189, 247, 260, 203, 115, 76, 12, 74, 217, 308], "NLM_FT": [21, 20, 21, 25, 28, 30, 20, 18, 13, 12, 8, 7], "NLM_PT": [522, 516, 619, 524, 501, 431, 375, 260, 62, 226, 279, 334], "OLD_FT": [2141, 2131, 2162, 2183, 2204, 2217, 2213, 2132, 1351, 2024, 2190, 2239], "OLD_PT": [7919, 7828, 8155, 8189, 8170, 8260, 8198, 7254, 3085, 6809, 7831, 7941], "Return_FT": [13, 10, 10, 10, 12, 12, 14, 13, 5, 10, 10, 12], "Return_PT": [994, 923, 1019, 1082, 1021, 967, 940, 827, 306, 741, 923, 914], "Total": [11859, 11569, 12175, 12260, 12196, 12120, 11875, 10580, 4834, 9896, 11458, 11755]}, "share": {"NIM_NIM": [2.1, 1.2, 1.6, 2.0, 2.1, 1.7, 1.0, 0.7, 0.2, 0.7, 1.9, 2.6], "NLM_FT": [0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.3, 0.1, 0.1, 0.1], "NLM_PT": [4.4, 4.5, 5.1, 4.3, 4.1, 3.6, 3.2, 2.5, 1.3, 2.3, 2.4, 2.8], "OLD_FT": [18.1, 18.4, 17.8, 17.8, 18.1, 18.3, 18.6, 20.2, 27.9, 20.5, 19.1, 19.0], "OLD_PT": [66.8, 67.7, 67.0, 66.8, 67.0, 68.2, 69.0, 68.6, 63.8, 68.8, 68.3, 67.6], "Return_FT": [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1], "Return_PT": [8.4, 8.0, 8.4, 8.8, 8.4, 8.0, 7.9, 7.8, 6.3, 7.5, 8.1, 7.8], "Total": [100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0]}, "idx": {"NIM_NIM": [107.3, 60.8, 81.5, 106.5, 112.1, 87.5, 49.6, 32.8, 5.2, 31.9, 93.5, 132.8], "NLM_FT": [85.1, 81.1, 85.1, 101.4, 113.5, 121.6, 81.1, 73.0, 52.7, 48.6, 32.4, 28.4], "NLM_PT": [95.3, 94.2, 113.0, 95.6, 91.4, 78.6, 68.4, 47.4, 11.3, 41.2, 50.9, 60.9], "OLD_FT": [98.1, 97.6, 99.0, 100.0, 101.0, 101.6, 101.4, 97.7, 61.9, 92.7, 100.3, 102.6], "OLD_PT": [96.9, 95.8, 99.8, 100.2, 100.0, 101.1, 100.3, 88.8, 37.8, 83.3, 95.8, 97.2], "Return_FT": [121.9, 93.8, 93.8, 93.8, 112.5, 112.5, 131.2, 121.9, 46.9, 93.8, 93.8, 112.5], "Return_PT": [95.5, 88.7, 97.9, 104.0, 98.1, 92.9, 90.3, 79.5, 29.4, 71.2, 88.7, 87.8], "Total": [97.1, 94.7, 99.7, 100.4, 99.9, 99.3, 97.3, 86.6, 39.6, 81.0, 93.8, 96.3]}}}, "lt": {"tet2025": {"dates": ["02/12/2024", "09/12/2024", "16/12/2024", "23/12/2024", "30/12/2024", "06/01/2025", "13/01/2025", "20/01/2025", "27/01/2025", "03/02/2025", "10/02/2025", "17/02/2025"], "raw": {"NIM": [131, 161, 165, 132, 113, 117, 106, 75, 16, 89, 131, 164], "NLM": [339, 325, 311, 326, 299, 237, 220, 168, 48, 155, 192, 232], "OLD": [11262, 11331, 11351, 11256, 11142, 11030, 10879, 10233, 4683, 9371, 10395, 10761], "Return": [1505, 1562, 1584, 1543, 1429, 1424, 1467, 1354, 539, 1274, 1437, 1508], "Total": [13237, 13379, 13411, 13257, 12983, 12808, 12672, 11830, 5286, 10889, 12155, 12665]}, "share": {"NIM": [1.0, 1.2, 1.2, 1.0, 0.9, 0.9, 0.8, 0.6, 0.3, 0.8, 1.1, 1.3], "NLM": [2.6, 2.4, 2.3, 2.5, 2.3, 1.9, 1.7, 1.4, 0.9, 1.4, 1.6, 1.8], "OLD": [85.1, 84.7, 84.6, 84.9, 85.8, 86.1, 85.9, 86.5, 88.6, 86.1, 85.5, 85.0], "Return": [11.4, 11.7, 11.8, 11.6, 11.0, 11.1, 11.6, 11.4, 10.2, 11.7, 11.8, 11.9], "Total": [100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0]}, "idx": {"NIM": [95.9, 117.8, 120.7, 96.6, 82.7, 85.6, 77.6, 54.9, 11.7, 65.1, 95.9, 120.0], "NLM": [108.7, 104.2, 99.7, 104.5, 95.8, 76.0, 70.5, 53.8, 15.4, 49.7, 61.5, 74.4], "OLD": [100.1, 100.7, 100.9, 100.1, 99.0, 98.0, 96.7, 91.0, 41.6, 83.3, 92.4, 95.7], "Return": [99.1, 102.9, 104.3, 101.6, 94.1, 93.8, 96.6, 89.2, 35.5, 83.9, 94.6, 99.3], "Total": [100.2, 101.2, 101.5, 100.3, 98.2, 96.9, 95.9, 89.5, 40.0, 82.4, 92.0, 95.8]}}, "tet2026": {"dates": ["22/12/2025", "29/12/2025", "05/01/2026", "12/01/2026", "19/01/2026", "26/01/2026", "02/02/2026", "09/02/2026", "16/02/2026", "23/02/2026", "02/03/2026", "09/03/2026"], "raw": {"NIM": [249, 141, 189, 247, 260, 203, 115, 76, 12, 74, 217, 308], "NLM": [543, 536, 640, 549, 529, 461, 395, 278, 75, 238, 287, 341], "OLD": [10060, 9959, 10317, 10372, 10374, 10477, 10411, 9386, 4436, 8833, 10021, 10180], "Return": [1007, 933, 1029, 1092, 1033, 979, 954, 840, 311, 751, 933, 926], "Total": [11859, 11569, 12175, 12260, 12196, 12120, 11875, 10580, 4834, 9896, 11458, 11755]}, "share": {"NIM": [2.1, 1.2, 1.6, 2.0, 2.1, 1.7, 1.0, 0.7, 0.2, 0.7, 1.9, 2.6], "NLM": [4.6, 4.6, 5.3, 4.5, 4.3, 3.8, 3.3, 2.6, 1.6, 2.4, 2.5, 2.9], "OLD": [84.8, 86.1, 84.7, 84.6, 85.1, 86.4, 87.7, 88.7, 91.8, 89.3, 87.5, 86.6], "Return": [8.5, 8.1, 8.5, 8.9, 8.5, 8.1, 8.0, 7.9, 6.4, 7.6, 8.1, 7.9], "Total": [100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0]}, "idx": {"NIM": [107.3, 60.8, 81.5, 106.5, 112.1, 87.5, 49.6, 32.8, 5.2, 31.9, 93.5, 132.8], "NLM": [94.8, 93.6, 111.8, 95.9, 92.4, 80.5, 69.0, 48.5, 13.1, 41.6, 50.1, 59.5], "OLD": [97.2, 96.2, 99.6, 100.2, 100.2, 101.2, 100.5, 90.6, 42.8, 85.3, 96.8, 98.3], "Return": [95.8, 88.7, 97.9, 103.9, 98.3, 93.1, 90.7, 79.9, 29.6, 71.4, 88.7, 88.1], "Total": [97.1, 94.7, 99.7, 100.4, 99.9, 99.3, 97.3, 86.6, 39.6, 81.0, 93.8, 96.3]}}}, "age": {"tet2025": {"dates": ["02/12/2024", "09/12/2024", "16/12/2024", "23/12/2024", "30/12/2024", "06/01/2025", "13/01/2025", "20/01/2025", "27/01/2025", "03/02/2025", "10/02/2025", "17/02/2025"], "raw": {"22": [720, 754, 762, 750, 721, 722, 707, 534, 121, 378, 571, 655], "25": [1103, 1108, 1120, 1104, 1075, 1077, 1055, 912, 211, 668, 841, 931], "30": [1957, 1986, 1965, 1916, 1858, 1842, 1826, 1692, 629, 1488, 1742, 1848], "40": [5050, 5075, 5091, 5019, 4912, 4785, 4753, 4509, 2009, 4223, 4647, 4824], "41": [4407, 4456, 4473, 4468, 4417, 4382, 4331, 4183, 2316, 4132, 4354, 4407], "Total": [13237, 13379, 13411, 13257, 12983, 12808, 12672, 11830, 5286, 10889, 12155, 12665]}, "share": {"22": [5.4, 5.6, 5.7, 5.7, 5.6, 5.6, 5.6, 4.5, 2.3, 3.5, 4.7, 5.2], "25": [8.3, 8.3, 8.4, 8.3, 8.3, 8.4, 8.3, 7.7, 4.0, 6.1, 6.9, 7.4], "30": [14.8, 14.8, 14.7, 14.5, 14.3, 14.4, 14.4, 14.3, 11.9, 13.7, 14.3, 14.6], "40": [38.2, 37.9, 38.0, 37.9, 37.8, 37.4, 37.5, 38.1, 38.0, 38.8, 38.2, 38.1], "41": [33.3, 33.3, 33.4, 33.7, 34.0, 34.2, 34.2, 35.4, 43.8, 37.9, 35.8, 34.8], "Total": [100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0]}, "idx": {"22": [96.7, 101.3, 102.4, 100.8, 96.9, 97.0, 95.0, 71.7, 16.3, 50.8, 76.7, 88.0], "25": [100.3, 100.8, 101.8, 100.4, 97.8, 97.9, 95.9, 82.9, 19.2, 60.7, 76.5, 84.7], "30": [102.3, 103.8, 102.7, 100.2, 97.1, 96.3, 95.5, 88.4, 32.9, 77.8, 91.1, 96.6], "40": [100.9, 101.4, 101.7, 100.2, 98.1, 95.6, 94.9, 90.0, 40.1, 84.3, 92.8, 96.3], "41": [99.0, 100.1, 100.5, 100.3, 99.2, 98.4, 97.3, 93.9, 52.0, 92.8, 97.8, 99.0], "Total": [100.2, 101.2, 101.5, 100.3, 98.2, 96.9, 95.9, 89.5, 40.0, 82.4, 92.0, 95.8]}}, "tet2026": {"dates": ["22/12/2025", "29/12/2025", "05/01/2026", "12/01/2026", "19/01/2026", "26/01/2026", "02/02/2026", "09/02/2026", "16/02/2026", "23/02/2026", "02/03/2026", "09/03/2026"], "raw": {"22": [1246, 1178, 1349, 1378, 1406, 1392, 1278, 877, 198, 701, 1065, 1184], "25": [846, 816, 875, 908, 883, 874, 843, 712, 230, 610, 776, 829], "30": [1546, 1528, 1620, 1625, 1640, 1625, 1581, 1439, 621, 1314, 1607, 1648], "40": [4153, 4042, 4230, 4246, 4219, 4206, 4190, 3842, 1851, 3674, 4148, 4206], "41": [4068, 4005, 4101, 4103, 4048, 4023, 3983, 3710, 1934, 3597, 3862, 3888], "Total": [11859, 11569, 12175, 12260, 12196, 12120, 11875, 10580, 4834, 9896, 11458, 11755]}, "share": {"22": [10.5, 10.2, 11.1, 11.2, 11.5, 11.5, 10.8, 8.3, 4.1, 7.1, 9.3, 10.1], "25": [7.1, 7.1, 7.2, 7.4, 7.2, 7.2, 7.1, 6.7, 4.8, 6.2, 6.8, 7.1], "30": [13.0, 13.2, 13.3, 13.3, 13.4, 13.4, 13.3, 13.6, 12.8, 13.3, 14.0, 14.0], "40": [35.0, 34.9, 34.7, 34.6, 34.6, 34.7, 35.3, 36.3, 38.3, 37.1, 36.2, 35.8], "41": [34.3, 34.6, 33.7, 33.5, 33.2, 33.2, 33.5, 35.1, 40.0, 36.3, 33.7, 33.1], "Total": [100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0]}, "idx": {"22": [90.4, 85.5, 97.9, 100.0, 102.1, 101.0, 92.8, 63.7, 14.4, 50.9, 77.3, 85.9], "25": [95.2, 91.8, 98.5, 102.2, 99.4, 98.3, 94.9, 80.1, 25.9, 68.6, 87.3, 93.3], "30": [94.9, 93.8, 99.5, 99.8, 100.7, 99.8, 97.1, 88.4, 38.1, 80.7, 98.7, 101.2], "40": [98.1, 95.5, 100.0, 100.3, 99.7, 99.4, 99.0, 90.8, 43.7, 86.8, 98.0, 99.4], "41": [99.6, 98.1, 100.4, 100.5, 99.1, 98.5, 97.5, 90.8, 47.4, 88.1, 94.6, 95.2], "Total": [97.1, 94.7, 99.7, 100.4, 99.9, 99.3, 97.3, 86.6, 39.6, 81.0, 93.8, 96.3]}}}}, "HAN": {"seg": {"tet2025": {"dates": ["02/12/2024", "09/12/2024", "16/12/2024", "23/12/2024", "30/12/2024", "06/01/2025", "13/01/2025", "20/01/2025", "27/01/2025", "03/02/2025", "10/02/2025", "17/02/2025"], "raw": {"NIM_NIM": [175, 226, 234, 185, 125, 168, 160, 116, 10, 63, 113, 116], "NLM_FT": [24, 28, 30, 31, 26, 26, 22, 22, 5, 12, 8, 10], "NLM_PT": [530, 531, 594, 601, 492, 489, 434, 317, 61, 166, 244, 291], "OLD_FT": [820, 828, 847, 851, 847, 860, 860, 849, 417, 705, 742, 773], "OLD_PT": [8627, 8604, 8718, 8861, 8775, 8975, 9058, 8438, 2720, 6687, 7937, 8278], "Return_FT": [15, 16, 17, 18, 19, 20, 24, 18, 6, 12, 15, 19], "Return_PT": [1690, 1686, 1739, 1706, 1698, 1851, 1939, 1801, 498, 1292, 1522, 1618], "Total": [11881, 11919, 12179, 12253, 11982, 12389, 12497, 11561, 3717, 8937, 10581, 11105]}, "share": {"NIM_NIM": [1.5, 1.9, 1.9, 1.5, 1.0, 1.4, 1.3, 1.0, 0.3, 0.7, 1.1, 1.0], "NLM_FT": [0.2, 0.2, 0.2, 0.3, 0.2, 0.2, 0.2, 0.2, 0.1, 0.1, 0.1, 0.1], "NLM_PT": [4.5, 4.5, 4.9, 4.9, 4.1, 3.9, 3.5, 2.7, 1.6, 1.9, 2.3, 2.6], "OLD_FT": [6.9, 6.9, 7.0, 6.9, 7.1, 6.9, 6.9, 7.3, 11.2, 7.9, 7.0, 7.0], "OLD_PT": [72.6, 72.2, 71.6, 72.3, 73.2, 72.4, 72.5, 73.0, 73.2, 74.8, 75.0, 74.5], "Return_FT": [0.1, 0.1, 0.1, 0.1, 0.2, 0.2, 0.2, 0.2, 0.2, 0.1, 0.1, 0.2], "Return_PT": [14.2, 14.1, 14.3, 13.9, 14.2, 14.9, 15.5, 15.6, 13.4, 14.5, 14.4, 14.6], "Total": [100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0]}, "idx": {"NIM_NIM": [96.5, 124.6, 129.0, 102.0, 68.9, 92.6, 88.2, 64.0, 5.5, 34.7, 62.3, 64.0], "NLM_FT": [82.8, 96.6, 103.4, 106.9, 89.7, 89.7, 75.9, 75.9, 17.2, 41.4, 27.6, 34.5], "NLM_PT": [94.3, 94.4, 105.6, 106.9, 87.5, 87.0, 77.2, 56.4, 10.8, 29.5, 43.4, 51.7], "OLD_FT": [96.7, 97.6, 99.8, 100.3, 99.8, 101.4, 101.4, 100.1, 49.2, 83.1, 87.5, 91.1], "OLD_PT": [98.2, 97.9, 99.2, 100.9, 99.9, 102.2, 103.1, 96.1, 31.0, 76.1, 90.4, 94.2], "Return_FT": [83.3, 88.9, 94.4, 100.0, 105.6, 111.1, 133.3, 100.0, 33.3, 66.7, 83.3, 105.6], "Return_PT": [98.6, 98.3, 101.4, 99.5, 99.0, 108.0, 113.1, 105.1, 29.0, 75.4, 88.8, 94.4], "Total": [97.9, 98.2, 100.3, 100.9, 98.7, 102.1, 103.0, 95.2, 30.6, 73.6, 87.2, 91.5]}}, "tet2026": {"dates": ["22/12/2025", "29/12/2025", "05/01/2026", "12/01/2026", "19/01/2026", "26/01/2026", "02/02/2026", "09/02/2026", "16/02/2026", "23/02/2026", "02/03/2026", "09/03/2026"], "raw": {"NIM_NIM": [180, 94, 150, 159, 155, 125, 102, 79, 16, 51, 161, 224], "NLM_FT": [6, 7, 8, 10, 13, 15, 15, 14, 6, 7, 2, 4], "NLM_PT": [385, 315, 353, 369, 353, 396, 399, 235, 40, 176, 256, 347], "OLD_FT": [911, 909, 913, 918, 933, 929, 930, 903, 534, 844, 899, 906], "OLD_PT": [9911, 9124, 9654, 9964, 9839, 10386, 10640, 8879, 2471, 7616, 9231, 9297], "Return_FT": [7, 8, 7, 8, 9, 10, 11, 14, 5, 12, 10, 7], "Return_PT": [1519, 1286, 1489, 1580, 1545, 1574, 1593, 1383, 335, 1027, 1536, 1586], "Total": [12919, 11743, 12574, 13008, 12847, 13435, 13690, 11507, 3407, 9733, 12095, 12371]}, "share": {"NIM_NIM": [1.4, 0.8, 1.2, 1.2, 1.2, 0.9, 0.7, 0.7, 0.5, 0.5, 1.3, 1.8], "NLM_FT": [0.0, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.2, 0.1, 0.0, 0.0], "NLM_PT": [3.0, 2.7, 2.8, 2.8, 2.7, 2.9, 2.9, 2.0, 1.2, 1.8, 2.1, 2.8], "OLD_FT": [7.1, 7.7, 7.3, 7.1, 7.3, 6.9, 6.8, 7.8, 15.7, 8.7, 7.4, 7.3], "OLD_PT": [76.7, 77.7, 76.8, 76.6, 76.6, 77.3, 77.7, 77.2, 72.5, 78.2, 76.3, 75.2], "Return_FT": [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1], "Return_PT": [11.8, 11.0, 11.8, 12.1, 12.0, 11.7, 11.6, 12.0, 9.8, 10.6, 12.7, 12.8], "Total": [100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0]}, "idx": {"NIM_NIM": [116.4, 60.8, 97.0, 102.8, 100.2, 80.8, 65.9, 51.1, 10.3, 33.0, 104.1, 144.8], "NLM_FT": [58.1, 67.7, 77.4, 96.8, 125.8, 145.2, 145.2, 135.5, 58.1, 67.7, 19.4, 38.7], "NLM_PT": [107.4, 87.9, 98.5, 103.0, 98.5, 110.5, 111.3, 65.6, 11.2, 49.1, 71.4, 96.8], "OLD_FT": [98.9, 98.7, 99.1, 99.6, 101.3, 100.8, 100.9, 98.0, 58.0, 91.6, 97.6, 98.3], "OLD_PT": [100.9, 92.9, 98.3, 101.5, 100.2, 105.8, 108.4, 90.4, 25.2, 77.6, 94.0, 94.7], "Return_FT": [87.5, 100.0, 87.5, 100.0, 112.5, 125.0, 137.5, 175.0, 62.5, 150.0, 125.0, 87.5], "Return_PT": [98.8, 83.6, 96.8, 102.7, 100.5, 102.3, 103.6, 89.9, 21.8, 66.8, 99.9, 103.1], "Total": [100.9, 91.7, 98.2, 101.5, 100.3, 104.9, 106.9, 89.8, 26.6, 76.0, 94.4, 96.6]}}}, "lt": {"tet2025": {"dates": ["02/12/2024", "09/12/2024", "16/12/2024", "23/12/2024", "30/12/2024", "06/01/2025", "13/01/2025", "20/01/2025", "27/01/2025", "03/02/2025", "10/02/2025", "17/02/2025"], "raw": {"NIM": [175, 226, 234, 185, 125, 168, 160, 116, 10, 63, 113, 116], "NLM": [554, 559, 624, 632, 518, 515, 456, 339, 66, 178, 252, 301], "OLD": [9447, 9432, 9565, 9712, 9622, 9835, 9918, 9287, 3137, 7392, 8679, 9051], "Return": [1705, 1702, 1756, 1724, 1717, 1871, 1963, 1819, 504, 1304, 1537, 1637], "Total": [11881, 11919, 12179, 12253, 11982, 12389, 12497, 11561, 3717, 8937, 10581, 11105]}, "share": {"NIM": [1.5, 1.9, 1.9, 1.5, 1.0, 1.4, 1.3, 1.0, 0.3, 0.7, 1.1, 1.0], "NLM": [4.7, 4.7, 5.1, 5.2, 4.3, 4.2, 3.6, 2.9, 1.8, 2.0, 2.4, 2.7], "OLD": [79.5, 79.1, 78.5, 79.3, 80.3, 79.4, 79.4, 80.3, 84.4, 82.7, 82.0, 81.5], "Return": [14.4, 14.3, 14.4, 14.1, 14.3, 15.1, 15.7, 15.7, 13.6, 14.6, 14.5, 14.7], "Total": [100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0]}, "idx": {"NIM": [96.5, 124.6, 129.0, 102.0, 68.9, 92.6, 88.2, 64.0, 5.5, 34.7, 62.3, 64.0], "NLM": [93.7, 94.5, 105.5, 106.9, 87.6, 87.1, 77.1, 57.3, 11.2, 30.1, 42.6, 50.9], "OLD": [98.1, 97.9, 99.3, 100.8, 99.9, 102.1, 103.0, 96.4, 32.6, 76.7, 90.1, 94.0], "Return": [98.4, 98.2, 101.4, 99.5, 99.1, 108.0, 113.3, 105.0, 29.1, 75.3, 88.7, 94.5], "Total": [97.9, 98.2, 100.3, 100.9, 98.7, 102.1, 103.0, 95.2, 30.6, 73.6, 87.2, 91.5]}}, "tet2026": {"dates": ["22/12/2025", "29/12/2025", "05/01/2026", "12/01/2026", "19/01/2026", "26/01/2026", "02/02/2026", "09/02/2026", "16/02/2026", "23/02/2026", "02/03/2026", "09/03/2026"], "raw": {"NIM": [180, 94, 150, 159, 155, 125, 102, 79, 16, 51, 161, 224], "NLM": [391, 322, 361, 379, 366, 411, 414, 249, 46, 183, 258, 351], "OLD": [10822, 10033, 10567, 10882, 10772, 11315, 11570, 9782, 3005, 8460, 10130, 10203], "Return": [1526, 1294, 1496, 1588, 1554, 1584, 1604, 1397, 340, 1039, 1546, 1593], "Total": [12919, 11743, 12574, 13008, 12847, 13435, 13690, 11507, 3407, 9733, 12095, 12371]}, "share": {"NIM": [1.4, 0.8, 1.2, 1.2, 1.2, 0.9, 0.7, 0.7, 0.5, 0.5, 1.3, 1.8], "NLM": [3.0, 2.7, 2.9, 2.9, 2.8, 3.1, 3.0, 2.2, 1.4, 1.9, 2.1, 2.8], "OLD": [83.8, 85.4, 84.0, 83.7, 83.8, 84.2, 84.5, 85.0, 88.2, 86.9, 83.8, 82.5], "Return": [11.8, 11.0, 11.9, 12.2, 12.1, 11.8, 11.7, 12.1, 10.0, 10.7, 12.8, 12.9], "Total": [100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0]}, "idx": {"NIM": [116.4, 60.8, 97.0, 102.8, 100.2, 80.8, 65.9, 51.1, 10.3, 33.0, 104.1, 144.8], "NLM": [106.1, 87.3, 97.9, 102.8, 99.3, 111.5, 112.3, 67.5, 12.5, 49.6, 70.0, 95.2], "OLD": [100.8, 93.4, 98.4, 101.3, 100.3, 105.4, 107.7, 91.1, 28.0, 78.8, 94.3, 95.0], "Return": [98.7, 83.7, 96.8, 102.7, 100.5, 102.5, 103.8, 90.4, 22.0, 67.2, 100.0, 103.0], "Total": [100.9, 91.7, 98.2, 101.5, 100.3, 104.9, 106.9, 89.8, 26.6, 76.0, 94.4, 96.6]}}}, "age": {"tet2025": {"dates": ["02/12/2024", "09/12/2024", "16/12/2024", "23/12/2024", "30/12/2024", "06/01/2025", "13/01/2025", "20/01/2025", "27/01/2025", "03/02/2025", "10/02/2025", "17/02/2025"], "raw": {"22": [2707, 2775, 2846, 2882, 2785, 2979, 2995, 2398, 323, 1522, 2281, 2552], "25": [2172, 2176, 2196, 2199, 2131, 2212, 2302, 2089, 383, 1313, 1691, 1822], "30": [1861, 1867, 1904, 1901, 1870, 1896, 1906, 1816, 534, 1413, 1577, 1666], "40": [3154, 3117, 3206, 3227, 3145, 3233, 3217, 3161, 1315, 2740, 2985, 3010], "41": [1987, 1984, 2027, 2044, 2051, 2069, 2077, 2097, 1162, 1949, 2047, 2055], "Total": [11881, 11919, 12179, 12253, 11982, 12389, 12497, 11561, 3717, 8937, 10581, 11105]}, "share": {"22": [22.8, 23.3, 23.4, 23.5, 23.2, 24.0, 24.0, 20.7, 8.7, 17.0, 21.6, 23.0], "25": [18.3, 18.3, 18.0, 17.9, 17.8, 17.9, 18.4, 18.1, 10.3, 14.7, 16.0, 16.4], "30": [15.7, 15.7, 15.6, 15.5, 15.6, 15.3, 15.3, 15.7, 14.4, 15.8, 14.9, 15.0], "40": [26.5, 26.2, 26.3, 26.3, 26.2, 26.1, 25.7, 27.3, 35.4, 30.7, 28.2, 27.1], "41": [16.7, 16.6, 16.6, 16.7, 17.1, 16.7, 16.6, 18.1, 31.3, 21.8, 19.3, 18.5], "Total": [100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0]}, "idx": {"22": [95.4, 97.8, 100.3, 101.6, 98.1, 105.0, 105.5, 84.5, 11.4, 53.6, 80.4, 89.9], "25": [99.8, 100.0, 101.0, 101.1, 98.0, 101.7, 105.8, 96.0, 17.6, 60.4, 77.7, 83.8], "30": [98.4, 98.7, 100.7, 100.5, 98.9, 100.2, 100.8, 96.0, 28.2, 74.7, 83.4, 88.1], "40": [98.8, 97.6, 100.4, 101.1, 98.5, 101.3, 100.8, 99.0, 41.2, 85.8, 93.5, 94.3], "41": [97.4, 97.2, 99.3, 100.2, 100.5, 101.4, 101.8, 102.8, 56.9, 95.5, 100.3, 100.7], "Total": [97.9, 98.2, 100.3, 100.9, 98.7, 102.1, 103.0, 95.2, 30.6, 73.6, 87.2, 91.5]}}, "tet2026": {"dates": ["22/12/2025", "29/12/2025", "05/01/2026", "12/01/2026", "19/01/2026", "26/01/2026", "02/02/2026", "09/02/2026", "16/02/2026", "23/02/2026", "02/03/2026", "09/03/2026"], "raw": {"22": [5599, 4865, 5476, 5798, 5771, 6194, 6347, 4562, 740, 3707, 5444, 5633], "25": [1654, 1534, 1599, 1631, 1608, 1703, 1776, 1560, 368, 1160, 1401, 1393], "30": [1453, 1361, 1399, 1441, 1418, 1457, 1487, 1408, 453, 1185, 1346, 1364], "40": [2534, 2383, 2473, 2500, 2446, 2466, 2479, 2404, 993, 2152, 2349, 2385], "41": [1679, 1600, 1627, 1638, 1604, 1615, 1601, 1573, 853, 1529, 1555, 1596], "Total": [12919, 11743, 12574, 13008, 12847, 13435, 13690, 11507, 3407, 9733, 12095, 12371]}, "share": {"22": [43.3, 41.4, 43.6, 44.6, 44.9, 46.1, 46.4, 39.6, 21.7, 38.1, 45.0, 45.5], "25": [12.8, 13.1, 12.7, 12.5, 12.5, 12.7, 13.0, 13.6, 10.8, 11.9, 11.6, 11.3], "30": [11.2, 11.6, 11.1, 11.1, 11.0, 10.8, 10.9, 12.2, 13.3, 12.2, 11.1, 11.0], "40": [19.6, 20.3, 19.7, 19.2, 19.0, 18.4, 18.1, 20.9, 29.1, 22.1, 19.4, 19.3], "41": [13.0, 13.6, 12.9, 12.6, 12.5, 12.0, 11.7, 13.7, 25.0, 15.7, 12.9, 12.9], "Total": [100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0]}, "idx": {"22": [98.5, 85.6, 96.4, 102.0, 101.6, 109.0, 111.7, 80.3, 13.0, 65.2, 95.8, 99.1], "25": [102.6, 95.1, 99.2, 101.1, 99.7, 105.6, 110.1, 96.7, 22.8, 71.9, 86.9, 86.4], "30": [102.4, 95.9, 98.6, 101.5, 99.9, 102.7, 104.8, 99.2, 31.9, 83.5, 94.8, 96.1], "40": [102.5, 96.4, 100.0, 101.1, 98.9, 99.7, 100.2, 97.2, 40.2, 87.0, 95.0, 96.4], "41": [103.5, 98.6, 100.2, 100.9, 98.8, 99.5, 98.6, 96.9, 52.6, 94.2, 95.8, 98.3], "Total": [100.9, 91.7, 98.2, 101.5, 100.3, 104.9, 106.9, 89.8, 26.6, 76.0, 94.4, 96.6]}}}}};
+    let st = { city: 'SGN', yr: 'tet2026', mode: 'share' };
+    let cStack = null, cComp = null;
+
+    function setF(k, v, btn) {
+      st[k] = v;
+      btn.parentElement.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active', 'active-blue'));
+      btn.classList.add(k === 'mode' ? 'active-blue' : 'active');
+      render();
+    }
+    function fc(raw, pct, mode, cls='', bold=false) {
+      const s = mode === 'share' ? `(${pct}%)` : `[${pct}%]`;
+      return `<td class="num ${cls}">${bold ? `<strong>${raw.toLocaleString()}</strong>` : raw.toLocaleString()} <span class="pct">${s}</span></td>`;
+    }
+    function render() {
+      const { city, yr, mode } = st;
+      const cl = city === 'SGN' ? 'TP.HCM (SGN)' : 'HÀ NỘI (HAN)';
+      const yl = yr === 'tet2026' ? 'Tết 2026' : 'Tết 2025';
+      const sk = mode === 'share' ? 'share' : 'idx';
+      document.getElementById('c1-title').textContent = `Biểu đồ A: Cơ cấu Số lượng Active theo Tuần — ${cl} (${yl})`;
+      document.getElementById('c2-title').textContent = `Biểu đồ B: Đối chiếu SGN vs HAN — ${yl} (Index % vs Baseline)`;
+      document.getElementById('t1-title').textContent = `📊 Bảng 1: Theo Segment — ${cl} (${yl})`;
+      document.getElementById('t2-title').textContent = `👥 Bảng 2: Theo Độ tuổi — ${cl} (${yl})`;
+
+      const segD = W[city].seg[yr], ltD = W[city].lt[yr], ageD = W[city].age[yr];
+      let hs = '', ha = '';
+      W.labels.forEach((lbl, i) => {
+        const cls = lbl.startsWith('W0') ? 'row-tet' : (lbl === 'W-1' ? 'row-w1' : '');
+        const bdg = lbl.startsWith('W0') ? '<span class="badge badge-tet">Tết</span>' : (lbl === 'W-1' ? '<span class="badge badge-w1">Cận Tết</span>' : '');
+        const ts = mode === 'idx' ? ` <span class="pct">[${segD.idx.Total[i]}%]</span>` : '';
+        hs += `<tr class="${cls}"><th scope="row">${lbl} ${bdg}<div class="raw-sub">${segD.dates[i]}</div></th>`
+          + fc(segD.raw.NIM_NIM[i], segD[sk].NIM_NIM[i], mode, 'highlight-nim', true)
+          + fc(segD.raw.NLM_FT[i], segD[sk].NLM_FT[i], mode)
+          + fc(segD.raw.NLM_PT[i], segD[sk].NLM_PT[i], mode)
+          + fc(segD.raw.OLD_FT[i], segD[sk].OLD_FT[i], mode, 'highlight-ft', true)
+          + fc(segD.raw.OLD_PT[i], segD[sk].OLD_PT[i], mode)
+          + fc(segD.raw.Return_FT[i], segD[sk].Return_FT[i], mode)
+          + fc(segD.raw.Return_PT[i], segD[sk].Return_PT[i], mode, 'highlight-ret')
+          + `<td class="num total-col"><strong>${segD.raw.Total[i].toLocaleString()}</strong>${ts}</td>`
+          + `<td class="num">${ltD.share.NIM[i]}%</td><td class="num">${ltD.share.NLM[i]}%</td>`
+          + `<td class="num"><strong>${ltD.share.OLD[i]}%</strong></td><td class="num">${ltD.share.Return[i]}%</td></tr>`;
+        ha += `<tr class="${cls}"><th scope="row">${lbl}<div class="raw-sub">${ageD.dates[i]}</div></th>`
+          + fc(ageD.raw['22'][i], ageD[sk]['22'][i], mode, 'highlight-young', true)
+          + fc(ageD.raw['25'][i], ageD[sk]['25'][i], mode)
+          + fc(ageD.raw['30'][i], ageD[sk]['30'][i], mode)
+          + fc(ageD.raw['40'][i], ageD[sk]['40'][i], mode, 'highlight-ft')
+          + fc(ageD.raw['41'][i], ageD[sk]['41'][i], mode, 'highlight-ft', true)
+          + `<td class="num total-col"><strong>${ageD.raw.Total[i].toLocaleString()}</strong>${ts}</td></tr>`;
+      });
+      document.getElementById('tb-seg').innerHTML = hs;
+      document.getElementById('tb-age').innerHTML = ha;
+
+      if (cStack) cStack.destroy();
+      cStack = new Chart(document.getElementById('cStack'), {
+        type: 'bar',
+        data: {
+          labels: W.labels,
+          datasets: [
+            { label: 'OLD_FT', data: segD.raw.OLD_FT, backgroundColor: '#10B981' },
+            { label: 'OLD_PT', data: segD.raw.OLD_PT, backgroundColor: '#94A3B8' },
+            { label: 'Return', data: ltD.raw.Return, backgroundColor: '#2563EB' },
+            { label: 'NLM', data: ltD.raw.NLM, backgroundColor: '#F59E0B' },
+            { label: 'NIM', data: segD.raw.NIM_NIM, backgroundColor: '#FF6B00' }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true } } }
+      });
+
+      if (cComp) cComp.destroy();
+      cComp = new Chart(document.getElementById('cCompare'), {
+        type: 'line',
+        data: {
+          labels: W.labels,
+          datasets: [
+            { label: 'SGN — Tổng', data: W.SGN.seg[yr].idx.Total, borderColor: '#1E293B', borderWidth: 3, tension: 0.25 },
+            { label: 'HAN — Tổng', data: W.HAN.seg[yr].idx.Total, borderColor: '#FF6B00', borderWidth: 3, tension: 0.25 },
+            { label: 'SGN — OLD_FT', data: W.SGN.seg[yr].idx.OLD_FT, borderColor: '#10B981', borderWidth: 2, borderDash: [5,4], tension: 0.25 },
+            { label: 'HAN — OLD_FT', data: W.HAN.seg[yr].idx.OLD_FT, borderColor: '#059669', borderWidth: 2, tension: 0.25 },
+            { label: 'SGN — Tuổi ≤22', data: W.SGN.age[yr].idx['22'], borderColor: '#9333EA', borderWidth: 2, borderDash: [4,4], tension: 0.25 },
+            { label: 'HAN — Tuổi ≤22', data: W.HAN.age[yr].idx['22'], borderColor: '#EF4444', borderWidth: 2.5, tension: 0.25 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { y: { min: 0, max: 125, ticks: { callback: v => v + '%' } } } }
+      });
+    }
+    render();
+  </script>
+</body>
+</html>
