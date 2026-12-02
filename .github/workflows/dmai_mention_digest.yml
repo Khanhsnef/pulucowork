@@ -1,0 +1,26 @@
+name: DMAIChat_Bot 2-Hour Mention & To-Do Digest
+
+on:
+  schedule:
+    # Every 2 hours from 08:00 to 22:00 Vietnam Time (UTC+7):
+    # 08:00, 10:00, 12:00, 14:00, 16:00, 18:00, 20:00, 22:00 ICT
+    - cron: '0 1,3,5,7,9,11,13,15 * * *'
+  workflow_dispatch:
+
+jobs:
+  trigger-mention-digest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+
+    steps:
+      - name: Trigger @DMAIChat_Bot Mention Digest on Vercel
+        env:
+          DMAI_CRON_SECRET: ${{ secrets.DMAI_CRON_SECRET }}
+        run: |
+          RESPONSE=$(curl -sS -w "\n%{http_code}" \
+            -H "X-Cron-Secret: ${DMAI_CRON_SECRET}" \
+            "https://dmai-chat-bot.vercel.app/api/webhook?action=mention_digest")
+          HTTP_CODE=$(echo "$RESPONSE" | tail -n1)
+          BODY=$(echo "$RESPONSE" | sed '$d')
+          echo "HTTP ${HTTP_CODE}: ${BODY}"
+          test "$HTTP_CODE" -eq 200
