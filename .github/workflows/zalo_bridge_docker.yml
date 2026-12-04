@@ -1,0 +1,42 @@
+name: Build & Push zalo-driver-bridge Docker Image (GHCR)
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'projects/zalo-driver-bridge/**'
+      - '.github/workflows/zalo_bridge_docker.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: false
+          fetch-depth: 1
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push linux/amd64 image
+        uses: docker/build-push-action@v6
+        with:
+          context: projects/zalo-driver-bridge
+          file: projects/zalo-driver-bridge/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: ghcr.io/khanhsnef/zalo-driver-bridge:latest
