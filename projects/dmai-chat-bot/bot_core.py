@@ -1842,15 +1842,33 @@ def handle_command(chat_id, text, msg_id, message=None):
         if len(parts) < 2 or not parts[0] or not parts[1]:
             send_telegram_html(
                 chat_id,
-                "💡 Cú pháp: <code>/zalo_add &lt;alias&gt; | &lt;zalo_group_id&gt; | &lt;tên hiển thị&gt;</code>\n"
-                "Ví dụ: <code>/zalo_add sgn | 1234567890123 | Tài xế SGN</code>",
+                "💡 Cú pháp: <code>/zalo_add &lt;alias&gt; | &lt;group_id hoặc link zalo.me/g/...&gt; | &lt;tên hiển thị&gt;</code>\n"
+                "Ví dụ: <code>/zalo_add sgn | https://zalo.me/g/abcxyz | Tài xế SGN</code>",
                 reply_to_message_id=msg_id,
                 log_to_memory=False,
             )
             return
         alias = parts[0]
         gid = parts[1]
-        gname = parts[2] if len(parts) >= 3 and parts[2] else alias.upper()
+        gname = parts[2] if len(parts) >= 3 and parts[2] else ""
+
+        if "zalo.me/" in gid.lower():
+            send_typing(chat_id, message_thread_id=thread_id)
+            ok, info = zalo_adapter.resolve_zalo_link_from_bridge(gid)
+            if not ok or not isinstance(info, dict):
+                send_telegram_html(
+                    chat_id,
+                    f"⚠️ Không lấy được Group ID từ link: <code>{_html.escape(str(info))}</code>",
+                    reply_to_message_id=msg_id,
+                    log_to_memory=False,
+                )
+                return
+            gid = str(info["groupId"])
+            if not gname:
+                gname = str(info.get("name") or alias.upper())
+
+        if not gname:
+            gname = alias.upper()
         item = zalo_adapter.upsert_zalo_group(alias, gid, gname)
         send_telegram_html(
             chat_id,
@@ -1889,7 +1907,11 @@ def handle_command(chat_id, text, msg_id, message=None):
             return
         lines = ["🔄 <b>CÁC NHÓM ZALO TRÊN BRIDGE:</b>\nDùng <code>/zalo_add alias | group_id | tên</code> để đăng ký gửi:"]
         for g in payload[:25]:
-            lines.append(f"• <b>{_html.escape(str(g.get('name', 'Group')))}</b> — ID: <code>{_html.escape(str(g.get('id', '')))}</code>")
+            pending_tag = " <i>(Chờ bấm Tham gia)</i>" if g.get("pendingInvite") else ""
+            lines.append(
+                f"• <b>{_html.escape(str(g.get('name', 'Group')))}</b>{pending_tag} — ID: <code>{_html.escape(str(g.get('id', '')))}</code>"
+            )
+        lines.append("\n💡 <i>Mẹo: Nếu là Cộng đồng/nhóm mới chưa hiện, chỉ cần dán thẳng link mời vào:</i> <code>/zalo_add DE | https://zalo.me/g/... | Nhóm DE</code>")
         send_telegram_html(chat_id, "\n".join(lines), reply_to_message_id=msg_id, log_to_memory=False)
         return
 

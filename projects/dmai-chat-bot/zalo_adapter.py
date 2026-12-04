@@ -136,6 +136,36 @@ def sync_groups_from_bridge() -> tuple[bool, list[dict[str, Any]] | str]:
         return False, f"Không kết nối được Bridge: {exc}"
 
 
+def resolve_zalo_link_from_bridge(link: str) -> tuple[bool, dict[str, Any] | str]:
+    """Resolve a Zalo group/community invite link (https://zalo.me/g/...) into groupId & name."""
+    if not ZALO_BRIDGE_URL:
+        return False, "Chưa cấu hình ZALO_BRIDGE_URL trên Vercel."
+    url = f"{ZALO_BRIDGE_URL}/resolve-link"
+    headers = {
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+        "User-Agent": "DMAIChat_Bot/3.4",
+    }
+    if ZALO_BRIDGE_SECRET:
+        headers["X-Bridge-Secret"] = ZALO_BRIDGE_SECRET
+    req = urllib.request.Request(
+        url,
+        data=json.dumps({"link": str(link).strip()}, ensure_ascii=False).encode("utf-8"),
+        headers=headers,
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        if not data.get("ok") or not data.get("groupId"):
+            return False, str(data.get("error") or "Không phân giải được link nhóm Zalo")
+        return True, data
+    except urllib.error.HTTPError as e:
+        return False, f"Bridge HTTP {e.code}"
+    except Exception as exc:
+        return False, f"Không kết nối được Bridge: {exc}"
+
+
 # ── BROADCAST DRAFT & HISTORY STORE ───────────────────────────────────────────
 def _load_broadcasts() -> dict[str, dict[str, Any]]:
     data = group_memory._read_json_file(ZALO_BROADCASTS_FILENAME, {}, force=True)
