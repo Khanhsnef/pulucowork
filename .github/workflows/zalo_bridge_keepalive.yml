@@ -1,0 +1,21 @@
+name: Keep Zalo Driver Bridge Awake on Render
+
+on:
+  schedule:
+    # Every 10 minutes during 07:00 - 23:50 ICT (00:00 - 16:50 UTC)
+    - cron: '*/10 0-16 * * *'
+  workflow_dispatch:
+
+jobs:
+  ping-render-bridge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+
+    steps:
+      - name: Ping Render Bridge /health
+        run: |
+          RESPONSE=$(curl -sS -w "\n%{http_code}" --max-time 30 "https://zalo-driver-bridge-latest.onrender.com/health")
+          HTTP_CODE=$(echo "$RESPONSE" | tail -n1)
+          BODY=$(echo "$RESPONSE" | sed '$d')
+          echo "HTTP ${HTTP_CODE}: ${BODY}"
+          test "$HTTP_CODE" -eq 200
