@@ -10,6 +10,7 @@ import { Zalo, ThreadType } from "zca-js";
 const PORT = Number(process.env.PORT || 3939);
 const BRIDGE_SECRET = (process.env.BRIDGE_SECRET || "").trim();
 const CREDENTIALS_PATH = path.resolve(process.env.CREDENTIALS_PATH || "./credentials.json");
+const ZALO_CREDENTIALS_B64 = (process.env.ZALO_CREDENTIALS_B64 || "").trim();
 const ENABLE_ZALO_AI_LISTENER = String(process.env.ENABLE_ZALO_AI_LISTENER || "false").toLowerCase() === "true";
 
 const app = express();
@@ -48,7 +49,12 @@ async function initZalo() {
   });
 
   try {
-    if (fs.existsSync(CREDENTIALS_PATH)) {
+    if (ZALO_CREDENTIALS_B64) {
+      const decoded = Buffer.from(ZALO_CREDENTIALS_B64, "base64").toString("utf-8");
+      const saved = JSON.parse(decoded);
+      console.log("🔑 Logging in using ZALO_CREDENTIALS_B64 env var...");
+      zaloApi = await zalo.login(saved);
+    } else if (fs.existsSync(CREDENTIALS_PATH)) {
       const saved = JSON.parse(fs.readFileSync(CREDENTIALS_PATH, "utf-8"));
       console.log("🔑 Logging in using saved credentials...");
       zaloApi = await zalo.login(saved);
