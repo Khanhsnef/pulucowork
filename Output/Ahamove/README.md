@@ -165,9 +165,9 @@ Output/Ahamove/
 | `copyweekly-ops-dashboard.xlsx` | Copy backup dashboard |
 | `daily-ops-report-template.xlsx` | Template báo cáo ops hàng ngày |
 | `bao_cao_operation_plan_tet_duong_den_tet_am_2027.md` | **Báo cáo phân tích lịch sử & Operation Plan Tết 2027 (Lark Docs)** — Phân tích tuần T2–CN, ngày đỉnh volume, 5 phân khúc tài xế & kế hoạch hành động |
-| `2026-12-tet-2027-regional-ops-dashboard-v2.html` | **Dashboard Phân Tích Vận Hành Khu Vực V2 (HAN · SGN · EXP)** — Tách biệt HAN/SGN/EXP, đồng bộ trục tuần/ngày, tỷ lệ AR/FR/Util tách thang đo, công thức minh bạch & Action Plan gắn Timeline 2027 |
+| `2026-12-tet-2027-regional-ops-dashboard-v2.html` | **Dashboard Phân Tích Vận Hành Khu Vực V2 (HAN · SGN)** — 12 tuần tròn W1–W12 (8W Tết W5–W12), đồng bộ trục tuần/ngày HAN vs SGN, tách thang đo Volume/tỷ lệ & trọng tâm phân tích 4 tuần trước Tết (W8–W11) |
 | `2026-12-tet-2027-regional-ops-plan.xlsx` | **Workbook Excel 7 Sheets Operation Plan Tết 2027 (HAN · SGN · EXP)** — Báo cáo tuần T2–CN, biểu đồ native Excel tách volume & tỷ lệ, chuỗi 90 ngày đồng bộ, phân khúc & kiểm định dữ liệu |
-| `2026-12-tet-2027-regional-ops-dashboard-v2.xlsx` | **Dashboard Excel V2 Đồng Bộ Định Dạng HTML (HAN · SGN · EXP)** — Sheet `01_Dashboard_V2` bố cục 2 cột + 3 cột chuẩn dashboard, 14 biểu đồ native, công thức động & Action Plan gắn Timeline 2027 |
+| `2026-12-tet-2027-regional-ops-dashboard-v2.xlsx` | **Dashboard Excel V2 Đồng Bộ HTML (HAN · SGN)** — Sheet `01_Dashboard_V2` 15 biểu đồ native so sánh song song HAN vs SGN trên 8W đầy đủ (W5–W12), trọng tâm đánh giá 4 tuần trước Tết (W8–W11) & Action Plan Timeline 2027 |
 
 #### 🏷️ Tag Request Portal — Web App (3-Gate Approval + RBAC + SLA)
 | File | Mô tả |
