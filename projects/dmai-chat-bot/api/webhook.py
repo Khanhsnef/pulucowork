@@ -17,6 +17,7 @@ if str(ROOT_DIR) not in sys.path:
 import bot_core  # noqa: E402
 import group_memory  # noqa: E402
 import ops_metrics  # noqa: E402
+import zalo_adapter  # noqa: E402
 
 
 def _handle_my_chat_member(update_member: dict[str, Any]) -> None:
@@ -179,6 +180,7 @@ def process_update(update: dict[str, Any]) -> None:
         owner_only_cmds = {
             "/reply", "/rep", "/todo", "/mentions", "/tasks",
             "/groups", "/sendto", "/clear_group",
+            "/zalo_groups", "/zalo_add", "/zalo_del", "/zalo_sync",
             "/mac", "/health", "/mac_clean", "/status", "/whoami",
         }
         if not is_owner and cmd in owner_only_cmds:
@@ -317,11 +319,12 @@ class handler(BaseHTTPRequestHandler):
                 "ok": True,
                 "service": "dmai-chat-bot",
                 "bot": "@DMAIChat_Bot",
-                "version": "3.2-open-group-whitelist",
+                "version": "3.3-zalo-broadcast-adapter",
                 "mode": "vercel-webhook",
                 "bot_configured": bool(bot_core.TOKEN),
                 "owner_only": bool(group_memory.OWNER_USER_ID),
                 "open_groups": sorted(group_memory.OPEN_GROUP_IDS),
+                "zalo_adapter_mode": zalo_adapter.get_adapter_mode(),
                 "memory_gist_configured": group_memory._gist_configured(),
                 "mention_cron_ready": bool(os.environ.get("CRON_SECRET")),
                 "vision_enabled": bool(bot_core.GEMINI_API_KEY),

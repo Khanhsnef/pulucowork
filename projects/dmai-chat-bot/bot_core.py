@@ -11,6 +11,7 @@ import html as _html
 import re
 
 import group_memory
+import zalo_adapter
 
 # ── LOAD ENV CONFIG ──────────────────────────────────────────────────────────
 TOKEN = None
@@ -257,6 +258,104 @@ def edit_telegram_html(chat_id, message_id, html_text, reply_markup=None):
     except Exception as e:
         print(f"⚠️ editMessageText warning: {e}")
         return None
+
+
+def edit_telegram_caption(chat_id, message_id, caption_html, reply_markup=None):
+    url = f"https://api.telegram.org/bot{TOKEN}/editMessageCaption"
+    payload = {
+        "chat_id": chat_id,
+        "message_id": message_id,
+        "caption": caption_html[:1020],
+        "parse_mode": "HTML",
+    }
+    if reply_markup is not None:
+        payload["reply_markup"] = reply_markup
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            return json.loads(resp.read().decode())
+    except Exception as e:
+        print(f"⚠️ editMessageCaption warning: {e}")
+        return None
+
+
+def send_telegram_photo_preview(
+    chat_id,
+    photo_file_id,
+    caption_html,
+    reply_to_message_id=None,
+    reply_markup=None,
+    message_thread_id=None,
+):
+    """Send Telegram photo preview with HTML caption; falls back to photo + text message if caption > 980 chars."""
+    if not photo_file_id:
+        return send_telegram_html(
+            chat_id,
+            caption_html,
+            reply_to_message_id=reply_to_message_id,
+            reply_markup=reply_markup,
+            message_thread_id=message_thread_id,
+            log_to_memory=False,
+        )
+
+    url = f"https://api.telegram.org/bot{TOKEN}/sendPhoto"
+    if len(caption_html) <= 980:
+        payload = {
+            "chat_id": chat_id,
+            "photo": photo_file_id,
+            "caption": caption_html,
+            "parse_mode": "HTML",
+        }
+        if reply_to_message_id:
+            payload["reply_to_message_id"] = reply_to_message_id
+        if message_thread_id:
+            payload["message_thread_id"] = int(message_thread_id)
+        if reply_markup:
+            payload["reply_markup"] = reply_markup
+        req = urllib.request.Request(
+            url,
+            data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=12) as resp:
+                return json.loads(resp.read().decode())
+        except Exception as exc:
+            print(f"⚠️ sendPhoto preview warning: {exc}. Falling back to text...")
+
+    # Fallback when caption exceeds Telegram 1024-char limit or sendPhoto with markup fails
+    header_payload = {
+        "chat_id": chat_id,
+        "photo": photo_file_id,
+        "caption": "🖼️ <i>Ảnh đính kèm bản nháp Zalo:</i>",
+        "parse_mode": "HTML",
+    }
+    if reply_to_message_id:
+        header_payload["reply_to_message_id"] = reply_to_message_id
+    if message_thread_id:
+        header_payload["message_thread_id"] = int(message_thread_id)
+    try:
+        req_img = urllib.request.Request(
+            url,
+            data=json.dumps(header_payload, ensure_ascii=False).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+        )
+        urllib.request.urlopen(req_img, timeout=12)
+    except Exception:
+        pass
+
+    return send_telegram_html(
+        chat_id,
+        caption_html,
+        reply_to_message_id=reply_to_message_id,
+        reply_markup=reply_markup,
+        message_thread_id=message_thread_id,
+        log_to_memory=False,
+    )
 
 
 def answer_callback_query(callback_query_id, text=""):
@@ -1063,20 +1162,262 @@ def handle_groups_menu(chat_id, reply_to_msg_id=None, edit_msg_id=None):
         send_telegram_html(chat_id, html_text, reply_to_message_id=reply_to_msg_id, reply_markup=markup, log_to_memory=False)
 
 
+def _zalo_draft_keyboard(bid, mention_all=False):
+    all_label = "🔔 @All: BẬT" if mention_all else "🔕 @All: TẮT"
+    return {
+        "inline_keyboard": [
+            [{"text": "✅ Duyệt & Gửi sang Zalo", "callback_data": f"zalo_approve:{bid}"}],
+            [
+                {"text": "✨ Chuốt giọng Tài xế", "callback_data": f"zalo_polish:{bid}"},
+                {"text": all_label, "callback_data": f"zalo_toggle_all:{bid}"},
+            ],
+            [{"text": "❌ Hủy", "callback_data": f"zalo_reject:{bid}"}],
+        ]
+    }
+
+
+def _render_zalo_preview_html(rec):
+    mode = zalo_adapter.get_adapter_mode()
+    mode_tag = {"dry_run": "DRY-RUN", "bridge": "Pilot Bridge", "oa_gmf": "Zalo OA GMF"}.get(mode, mode)
+    targets = zalo_adapter.resolve_target_groups(rec.get("target_aliases") or ["all"])
+    if targets:
+        target_names = ", ".join(g.get("name") or g.get("alias") for g in targets)
+    else:
+        target_names = ", ".join(rec.get("target_aliases") or ["all"]) + " (chưa đăng ký ID)"
+    all_txt = "BẬT (@All)" if rec.get("mention_all") else "TẮT"
+    creator = _html.escape(rec.get("creator_name") or "Thành viên")
+    body = _html.escape(rec.get("text") or "(chỉ gửi ảnh)")
+    return (
+        f"📢 <b>NHÁP GỬI ZALO TÀI XẾ</b> <code>[{mode_tag}]</code>\n"
+        f"• <b>Nhóm đích:</b> {_html.escape(target_names)}\n"
+        f"• <b>@All:</b> <code>{all_txt}</code> | <b>Người soạn:</b> {creator}\n\n"
+        f"<pre>{body}</pre>\n\n"
+        f"<i>Chỉ anh Khanh mới bấm Duyệt &amp; Gửi sang Zalo được.</i>"
+    )
+
+
+def handle_zalo_command(chat_id, arg, msg_id, message, is_owner):
+    """Create a Zalo driver broadcast draft (text and/or photo) with Maker-Checker approval."""
+    thread_id = (message or {}).get("message_thread_id")
+    reply_to = (message or {}).get("reply_to_message")
+    sender = (message or {}).get("from") or {}
+    creator_id = sender.get("id") or 0
+    creator_name = group_memory._format_sender(sender)
+
+    # Extract photo from current message OR replied message
+    photo_id = group_memory._extract_photo_file_id(message or {})
+    if not photo_id and isinstance(reply_to, dict):
+        photo_id = group_memory._extract_photo_file_id(reply_to)
+
+    raw = (arg or "").strip()
+    target_aliases = ["all"]
+    content = raw
+
+    if "|" in raw:
+        alias_part, content_part = raw.split("|", 1)
+        target_aliases = [x.strip().lower() for x in re.split(r"[,;\s]+", alias_part.strip()) if x.strip()] or ["all"]
+        content = content_part.strip()
+    elif raw:
+        # Check if first token matches an existing Zalo group alias
+        first_tok, _, rest = raw.partition(" ")
+        registered = zalo_adapter.list_zalo_groups()
+        first_low = first_tok.strip().lower()
+        if first_low == "all" or first_low in registered:
+            target_aliases = [first_low]
+            content = rest.strip()
+
+    # If user replied to a message and left content empty, inherit replied text/caption
+    if not content and isinstance(reply_to, dict):
+        content = (reply_to.get("text") or reply_to.get("caption") or "").strip()
+
+    if not content and not photo_id:
+        guide = (
+            "📢 <b>SOẠN THÔNG BÁO ZALO TÀI XẾ</b>\n"
+            "• <code>/zalo &lt;nội dung&gt;</code> — Gửi tới tất cả nhóm đã đăng ký.\n"
+            "• <code>/zalo sgn | &lt;nội dung&gt;</code> — Gửi riêng cho nhóm theo alias (VD: <code>sgn</code>, <code>han</code>).\n"
+            "• Kèm ảnh trực tiếp với caption <code>/zalo ...</code> hoặc <b>Reply</b> vào ảnh/tin nhắn bất kỳ rồi gõ <code>/zalo</code>.\n"
+            "• Anh Khanh bấm <b>✅ Duyệt &amp; Gửi sang Zalo</b> để phát sóng."
+        )
+        send_telegram_html(chat_id, guide, reply_to_message_id=msg_id, message_thread_id=thread_id, log_to_memory=False)
+        return
+
+    rec = zalo_adapter.create_broadcast_draft(
+        creator_id=int(creator_id),
+        creator_name=creator_name,
+        source_chat_id=int(chat_id),
+        source_msg_id=msg_id,
+        target_aliases=target_aliases,
+        text=content,
+        photo_file_id=photo_id,
+        mention_all=False,
+    )
+    bid = rec["bid"]
+    preview_html = _render_zalo_preview_html(rec)
+    kb = _zalo_draft_keyboard(bid, mention_all=rec["mention_all"])
+
+    sent_res = send_telegram_photo_preview(
+        chat_id,
+        photo_id,
+        preview_html,
+        reply_to_message_id=msg_id,
+        reply_markup=kb,
+        message_thread_id=thread_id,
+    )
+    if sent_res and (sent_res.get("result") or {}).get("message_id"):
+        zalo_adapter.update_broadcast(bid, preview_msg_id=sent_res["result"]["message_id"])
+
+    # If created by a team member (non-Owner), notify Owner in DM with approve buttons as well
+    if not is_owner:
+        owner_dm = group_memory.get_owner_chat_id()
+        if owner_dm and int(owner_dm) != int(chat_id):
+            send_telegram_photo_preview(
+                owner_dm,
+                photo_id,
+                f"🛎️ <i>Yêu cầu duyệt gửi Zalo mới từ nhóm</i>\n\n{preview_html}",
+                reply_markup=kb,
+            )
+
+
+def _polish_zalo_driver_text(raw_text):
+    """Rewrite draft into friendly, clear, easy-to-scan Vietnamese Driver Comms style for Zalo."""
+    if not raw_text:
+        return raw_text
+    sys_prompt = (
+        "Bạn là Chuyên viên Truyền thông Tài xế (Driver Comms) tại Ahamove.\n"
+        "NHIỆM VỤ: Chuốt lại thông báo gửi vào nhóm Zalo cộng đồng tài xế xe máy Ahamove.\n"
+        "QUY TẮC BẮT BUỘC:\n"
+        "1. Trả về DUY NHẤT nội dung tin nhắn Zalo — không lời dẫn, không ngoặc kép, không Markdown tiêu đề `###`.\n"
+        "2. Văn phong gần gũi, tôn trọng bác tài ('Anh Em Tài xế' / 'Bác tài'), rõ ràng, ngắn gọn, dễ đọc trên màn hình điện thoại.\n"
+        "3. Làm nổi bật đúng các ý quan trọng: QUYỀN LỢI / MỨC THƯỞNG, THỜI GIAN ÁP DỤNG, ĐIỀU KIỆN / KHU VỰC, CÁCH THAM GIA.\n"
+        "4. Dùng emoji vừa phải, gọn gàng cho Zalo; TUYỆT ĐỐI giữ nguyên 100% các con số, mốc giờ, khu vực và điều kiện từ bản gốc — không tự bịa thêm."
+    )
+    polished = call_ai(f"Chuốt lại nội dung thông báo sau cho tài xế đọc trên Zalo:\n\n{raw_text}", sys_prompt, use_search=False)
+    return polished.strip() if polished else raw_text
+
+
 def handle_callback_query(callback_query):
-    """Handle inline button presses (strictly Owner-only)."""
+    """Handle inline button presses (Owner-only, except creator draft polish/toggle/cancel in open group)."""
     cb_id = callback_query.get("id")
     sender = callback_query.get("from")
-    if not group_memory.is_owner_user(sender):
-        if cb_id:
-            answer_callback_query(cb_id, "")
-        return
+    is_owner = group_memory.is_owner_user(sender)
 
     data = (callback_query.get("data") or "").strip()
     msg = callback_query.get("message") or {}
     dm_chat_id = (msg.get("chat") or {}).get("id")
     msg_id = msg.get("message_id")
     if not dm_chat_id:
+        return
+
+    # ── ZALO BROADCAST MAKER-CHECKER CALLBACKS ────────────────────────────────
+    if data.startswith("zalo_"):
+        action, _, bid = data.partition(":")
+        rec = zalo_adapter.get_broadcast(bid)
+        if not rec:
+            answer_callback_query(cb_id, "Bản nháp Zalo không còn tồn tại.")
+            return
+
+        sender_id = int((sender or {}).get("id") or 0)
+        is_creator_in_open_grp = (
+            group_memory.is_open_group(dm_chat_id)
+            and sender_id == int(rec.get("creator_id") or -1)
+        )
+
+        if action == "zalo_approve":
+            if not is_owner:
+                answer_callback_query(cb_id, "Chỉ anh Khanh mới có quyền duyệt gửi sang Zalo.")
+                return
+            if rec.get("status") == "sent":
+                answer_callback_query(cb_id, "Thông báo này đã gửi trước đó rồi.")
+                return
+            if rec.get("status") == "rejected":
+                answer_callback_query(cb_id, "Bản nháp này đã bị hủy.")
+                return
+
+            answer_callback_query(cb_id, "Đang đẩy thông báo sang Zalo...")
+            exec_res = zalo_adapter.execute_broadcast(bid, approver_id=sender_id, bot_token=TOKEN)
+            is_photo_msg = bool(msg.get("photo"))
+            if not exec_res.get("ok") and not exec_res.get("results"):
+                err_txt = _html.escape(str(exec_res.get("error") or "Gửi thất bại"))
+                fail_html = f"⚠️ <b>Gửi Zalo chưa thành công:</b> {err_txt}"
+                if is_photo_msg:
+                    edit_telegram_caption(dm_chat_id, msg_id, fail_html, reply_markup=_zalo_draft_keyboard(bid, rec.get("mention_all")))
+                else:
+                    edit_telegram_html(dm_chat_id, msg_id, fail_html, reply_markup=_zalo_draft_keyboard(bid, rec.get("mention_all")))
+                return
+
+            mode_lbl = {"dry_run": "DRY-RUN", "bridge": "Pilot Bridge", "oa_gmf": "Zalo OA GMF"}.get(
+                exec_res.get("mode", ""), exec_res.get("mode", "")
+            )
+            res_lines = [
+                f"{'✅' if r['ok'] else '❌'} <b>{_html.escape(str(r.get('name') or r.get('alias')))}</b>: {_html.escape(str(r.get('detail', '')))}"
+                for r in (exec_res.get("results") or [])
+            ]
+            body_preview = _html.escape((rec.get("text") or "")[:300])
+            status_title = "✅ <b>ĐÃ DUYỆT &amp; GỬI ZALO</b>" if exec_res.get("status") == "sent" else "⚠️ <b>GỬI ZALO MỘT PHẦN / LỖI</b>"
+            done_html = (
+                f"{status_title} <code>[{mode_lbl}]</code> ({exec_res.get('ok_count', 0)}/{exec_res.get('total', 0)} nhóm)\n"
+                + "\n".join(res_lines)
+                + (f"\n\n<pre>{body_preview}</pre>" if body_preview else "")
+            )
+            if is_photo_msg:
+                edit_telegram_caption(dm_chat_id, msg_id, done_html)
+            else:
+                edit_telegram_html(dm_chat_id, msg_id, done_html)
+            return
+
+        if not is_owner and not is_creator_in_open_grp:
+            answer_callback_query(cb_id, "Bạn không có quyền chỉnh bản nháp này.")
+            return
+
+        if rec.get("status") in ("sent", "rejected"):
+            answer_callback_query(cb_id, "Bản nháp đã kết thúc, hãy tạo lệnh /zalo mới.")
+            return
+
+        is_photo_msg = bool(msg.get("photo"))
+        if action == "zalo_reject":
+            zalo_adapter.update_broadcast(bid, status="rejected")
+            answer_callback_query(cb_id, "Đã hủy bản nháp Zalo")
+            cancel_html = f"🗑️ <i>Đã hủy bản nháp gửi Zalo ({_html.escape((sender or {}).get('first_name') or 'User')}).</i>"
+            if is_photo_msg:
+                edit_telegram_caption(dm_chat_id, msg_id, cancel_html)
+            else:
+                edit_telegram_html(dm_chat_id, msg_id, cancel_html)
+            return
+
+        if action == "zalo_toggle_all":
+            new_all = not bool(rec.get("mention_all"))
+            rec = zalo_adapter.update_broadcast(bid, mention_all=new_all) or rec
+            answer_callback_query(cb_id, f"@All: {'BẬT' if new_all else 'TẮT'}")
+            new_html = _render_zalo_preview_html(rec)
+            new_kb = _zalo_draft_keyboard(bid, new_all)
+            if is_photo_msg:
+                edit_telegram_caption(dm_chat_id, msg_id, new_html, reply_markup=new_kb)
+            else:
+                edit_telegram_html(dm_chat_id, msg_id, new_html, reply_markup=new_kb)
+            return
+
+        if action == "zalo_polish":
+            if not rec.get("text"):
+                answer_callback_query(cb_id, "Bản nháp chưa có nội dung chữ để chuốt.")
+                return
+            answer_callback_query(cb_id, "Đang chuốt lại giọng văn Tài xế...")
+            polished = _polish_zalo_driver_text(rec["text"])
+            rec = zalo_adapter.update_broadcast(bid, text=polished) or rec
+            new_html = _render_zalo_preview_html(rec)
+            new_kb = _zalo_draft_keyboard(bid, bool(rec.get("mention_all")))
+            if is_photo_msg:
+                if len(new_html) <= 980:
+                    edit_telegram_caption(dm_chat_id, msg_id, new_html, reply_markup=new_kb)
+                else:
+                    edit_telegram_caption(dm_chat_id, msg_id, "🖼️ <i>Ảnh đính kèm bản nháp Zalo (đã chuốt bên dưới):</i>")
+                    send_telegram_html(dm_chat_id, new_html, reply_markup=new_kb, log_to_memory=False)
+            else:
+                edit_telegram_html(dm_chat_id, msg_id, new_html, reply_markup=new_kb)
+            return
+
+    if not is_owner:
+        if cb_id:
+            answer_callback_query(cb_id, "")
         return
 
     if data == "grp_list":
@@ -1371,6 +1712,7 @@ def handle_command(chat_id, text, msg_id, message=None):
     owner_only_cmds = {
         "/reply", "/rep", "/todo", "/mentions", "/tasks",
         "/groups", "/sendto", "/clear_group",
+        "/zalo_groups", "/zalo_add", "/zalo_del", "/zalo_sync",
         "/mac", "/health", "/mac_clean", "/status", "/whoami",
     }
     if not is_owner and cmd in owner_only_cmds:
@@ -1466,6 +1808,89 @@ def handle_command(chat_id, text, msg_id, message=None):
             reply_to_msg_id=msg_id,
             send_directly=False,
         )
+        return
+
+    if cmd == "/zalo":
+        handle_zalo_command(chat_id, arg, msg_id, message=message, is_owner=is_owner)
+        return
+
+    if cmd == "/zalo_groups" and is_owner:
+        groups = zalo_adapter.list_zalo_groups()
+        mode = zalo_adapter.get_adapter_mode()
+        if not groups:
+            send_telegram_html(
+                chat_id,
+                f"📡 <b>Cổng Zalo hiện tại:</b> <code>{mode}</code>\n"
+                "Chưa có nhóm Zalo nào được đăng ký.\n"
+                "• Thêm nhanh: <code>/zalo_add sgn | &lt;group_id&gt; | Cộng đồng Tài xế SGN</code>\n"
+                "• Hoặc đồng bộ từ Bridge: <code>/zalo_sync</code>",
+                reply_to_message_id=msg_id,
+                log_to_memory=False,
+            )
+            return
+        lines = [f"📡 <b>DANH SÁCH NHÓM ZALO ĐÍCH</b> (<code>mode: {mode}</code>)"]
+        for g in groups.values():
+            lines.append(
+                f"• <code>{_html.escape(g['alias'])}</code> — <b>{_html.escape(g['name'])}</b> "
+                f"(ID: <code>{_html.escape(g['group_id'])}</code>)"
+            )
+        send_telegram_html(chat_id, "\n".join(lines), reply_to_message_id=msg_id, log_to_memory=False)
+        return
+
+    if cmd == "/zalo_add" and is_owner:
+        parts = [p.strip() for p in arg.split("|")]
+        if len(parts) < 2 or not parts[0] or not parts[1]:
+            send_telegram_html(
+                chat_id,
+                "💡 Cú pháp: <code>/zalo_add &lt;alias&gt; | &lt;zalo_group_id&gt; | &lt;tên hiển thị&gt;</code>\n"
+                "Ví dụ: <code>/zalo_add sgn | 1234567890123 | Tài xế SGN</code>",
+                reply_to_message_id=msg_id,
+                log_to_memory=False,
+            )
+            return
+        alias = parts[0]
+        gid = parts[1]
+        gname = parts[2] if len(parts) >= 3 and parts[2] else alias.upper()
+        item = zalo_adapter.upsert_zalo_group(alias, gid, gname)
+        send_telegram_html(
+            chat_id,
+            f"✅ Đã lưu nhóm Zalo <code>{_html.escape(item['alias'])}</code> → <b>{_html.escape(item['name'])}</b> (<code>{_html.escape(item['group_id'])}</code>).",
+            reply_to_message_id=msg_id,
+            log_to_memory=False,
+        )
+        return
+
+    if cmd == "/zalo_del" and is_owner:
+        if not arg:
+            send_telegram_html(chat_id, "💡 Cú pháp: <code>/zalo_del &lt;alias&gt;</code>", reply_to_message_id=msg_id, log_to_memory=False)
+            return
+        ok = zalo_adapter.delete_zalo_group(arg)
+        send_telegram_html(
+            chat_id,
+            f"🗑️ Đã xóa nhóm Zalo <code>{_html.escape(arg)}</code>." if ok else f"⚠️ Không tìm thấy alias <code>{_html.escape(arg)}</code>.",
+            reply_to_message_id=msg_id,
+            log_to_memory=False,
+        )
+        return
+
+    if cmd == "/zalo_sync" and is_owner:
+        send_typing(chat_id, message_thread_id=thread_id)
+        ok, payload = zalo_adapter.sync_groups_from_bridge()
+        if not ok:
+            send_telegram_html(
+                chat_id,
+                f"⚠️ {_html.escape(str(payload))}",
+                reply_to_message_id=msg_id,
+                log_to_memory=False,
+            )
+            return
+        if not payload:
+            send_telegram_html(chat_id, "📭 Bridge chưa thấy nhóm Zalo nào.", reply_to_message_id=msg_id, log_to_memory=False)
+            return
+        lines = ["🔄 <b>CÁC NHÓM ZALO TRÊN BRIDGE:</b>\nDùng <code>/zalo_add alias | group_id | tên</code> để đăng ký gửi:"]
+        for g in payload[:25]:
+            lines.append(f"• <b>{_html.escape(str(g.get('name', 'Group')))}</b> — ID: <code>{_html.escape(str(g.get('id', '')))}</code>")
+        send_telegram_html(chat_id, "\n".join(lines), reply_to_message_id=msg_id, log_to_memory=False)
         return
 
     if cmd in ["/todo", "/mentions", "/tasks"]:
@@ -1904,6 +2329,7 @@ def handle_natural_message(chat_id, text, msg_id, message):
 OWNER_GROUP_COMMANDS = [
     {"command": "sum", "description": "Tóm tắt nội dung chat group (/sum today | 50 | 3h | chủ đề)"},
     {"command": "reply", "description": "Phản hồi thay Khanh theo ngữ cảnh group (/reply <ý chính>)"},
+    {"command": "zalo", "description": "Soạn & duyệt gửi thông báo/ảnh sang Zalo Tài xế"},
     {"command": "todo", "description": "Tổng hợp các việc đang tag @Lephuongkhanh (gửi về DM)"},
     {"command": "ops", "description": "Báo cáo tổng hợp điều hành (/ops refresh)"},
     {"command": "report", "description": "Báo cáo vận hành tổng hợp (3 Sheets)"},
@@ -1920,6 +2346,7 @@ OWNER_GROUP_COMMANDS = [
 
 OPEN_GROUP_COMMANDS = [
     {"command": "ask", "description": "Hỏi AI Analyst kèm ngữ cảnh nhóm & số liệu Ops"},
+    {"command": "zalo", "description": "Soạn nháp thông báo/ảnh gửi sang Zalo (chờ anh Khanh duyệt)"},
     {"command": "sum", "description": "Tóm tắt nội dung trao đổi trong nhóm (/sum today | 50)"},
     {"command": "ops", "description": "Báo cáo tổng hợp điều hành (/ops refresh)"},
     {"command": "report", "description": "Báo cáo vận hành tổng hợp (3 Sheets)"},
@@ -1977,6 +2404,9 @@ def register_bot_commands():
     """Clear ALL public/group command menus so strangers see nothing; register menu ONLY in Owner's private DM."""
     commands = [
         {"command": "todo", "description": "Tổng hợp việc cần làm từ các tin tag @Lephuongkhanh (/todo clear)"},
+        {"command": "zalo", "description": "Soạn & duyệt gửi thông báo/ảnh sang Zalo Tài xế"},
+        {"command": "zalo_groups", "description": "Xem danh sách nhóm Zalo đích & chế độ cổng gửi"},
+        {"command": "zalo_add", "description": "Đăng ký nhóm Zalo (/zalo_add alias | id | tên)"},
         {"command": "groups", "description": "Danh sách group đang theo dõi & điều khiển bí mật"},
         {"command": "sum", "description": "Tóm tắt nội dung chat group (/sum today | 50 | 3h | chủ đề)"},
         {"command": "reply", "description": "Soạn / phản hồi thay Khanh theo ngữ cảnh group"},
