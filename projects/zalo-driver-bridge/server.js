@@ -18,6 +18,7 @@ app.use(express.json({ limit: "12mb" }));
 
 let zaloApi = null;
 let lastAuthError = null;
+const discoveredGroups = new Map();
 
 async function imageMetadataGetter(filePath) {
   const meta = await sharp(filePath).metadata();
@@ -104,14 +105,24 @@ async function initZalo() {
     lastAuthError = null;
     console.log("✅ Zalo Pilot Bridge logged in and ready!");
 
-    // Phase 2 stub: Driver Community AI Q&A Listener
-    if (ENABLE_ZALO_AI_LISTENER && zaloApi?.listener) {
-      zaloApi.listener.on("message", async (message) => {
-        if (message.isSelf || message.type !== ThreadType.Group) return;
-        // Future Phase 2: forward @mention driver questions to AI knowledge base
-      });
-      zaloApi.listener.start();
-      console.log("👂 Phase 2 Zalo group listener started.");
+    // Passive group discovery listener (catches Communities / newly active groups missed by getAllGroups)
+    if (zaloApi?.listener) {
+      try {
+        zaloApi.listener.on("message", async (message) => {
+          if (message?.type === ThreadType.Group && message?.threadId) {
+            const gid = String(message.threadId);
+            if (!discoveredGroups.has(gid)) {
+              discoveredGroups.set(gid, { id: gid, name: null, totalMember: null, source: "listener" });
+            }
+          }
+          if (!ENABLE_ZALO_AI_LISTENER || message?.isSelf || message?.type !== ThreadType.Group) return;
+          // Future Phase 2: forward @mention driver questions to AI knowledge base
+        });
+        zaloApi.listener.start();
+        console.log("👂 Passive Zalo group discovery listener started.");
+      } catch (listenErr) {
+        console.warn("⚠️ Listener start warning:", listenErr?.message || listenErr);
+      }
     }
   } catch (err) {
     lastAuthError = String(err?.message || err);
@@ -124,6 +135,7 @@ app.get("/health", (req, res) => {
     ok: Boolean(zaloApi),
     service: "zalo-driver-bridge",
     authenticated: Boolean(zaloApi),
+    discoveredCount: discoveredGroups.size,
     error: lastAuthError,
   });
 });
@@ -133,30 +145,108 @@ app.get("/groups", requireBridgeAuth, async (req, res) => {
     return res.status(503).json({ ok: false, error: lastAuthError || "Zalo session not ready" });
   }
   try {
+    const merged = new Map();
+
+    // 1. Standard synced groups
     const allGroups = await zaloApi.getAllGroups();
     const gridVerMap = allGroups?.gridVerMap || {};
-    const ids = allGroups?.allGroupId || Object.keys(gridVerMap);
+    const syncIds = allGroups?.allGroupId || Object.keys(gridVerMap);
+    for (const id of syncIds) {
+      merged.set(String(id), { id: String(id), name: null, totalMember: null, pendingInvite: false });
+    }
 
-    let detailsMap = {};
-    if (ids.length && typeof zaloApi.getGroupInfo === "function") {
+    // 2. Pending group invitations (Invite Box)
+    if (typeof zaloApi.getGroupInviteBoxList === "function") {
       try {
-        const infoRes = await zaloApi.getGroupInfo(ids.slice(0, 50));
-        detailsMap = infoRes?.gridInfoMap || {};
-      } catch {
-        detailsMap = {};
+        const invRes = await zaloApi.getGroupInviteBoxList({ page: 1, invPerPage: 50, mpage: 1, mcount: 10 });
+        for (const inv of invRes?.invitations || []) {
+          const g = inv?.groupInfo || {};
+          const gid = String(g.groupId || g.id || "");
+          if (!gid) continue;
+          const prev = merged.get(gid);
+          merged.set(gid, {
+            id: gid,
+            name: g.name || prev?.name || null,
+            totalMember: g.totalMember || prev?.totalMember || null,
+            pendingInvite: !prev,
+          });
+        }
+      } catch (invErr) {
+        console.warn("⚠️ getGroupInviteBoxList warning:", invErr?.message || invErr);
       }
     }
 
-    const groups = ids.map((id) => {
-      const info = detailsMap[id] || {};
-      return {
-        id: String(id),
-        name: info.name || `Zalo Group ${id}`,
-        totalMember: info.totalMember || null,
-      };
-    });
+    // 3. Groups/Communities caught by passive message listener
+    for (const [gid, item] of discoveredGroups.entries()) {
+      if (!merged.has(gid)) {
+        merged.set(gid, { id: gid, name: item.name, totalMember: item.totalMember, pendingInvite: false });
+      }
+    }
+
+    // 4. Fetch missing group names/member counts via getGroupInfo
+    const needInfoIds = Array.from(merged.values())
+      .filter((g) => !g.name)
+      .map((g) => g.id);
+    if (needInfoIds.length && typeof zaloApi.getGroupInfo === "function") {
+      try {
+        const infoRes = await zaloApi.getGroupInfo(needInfoIds.slice(0, 50));
+        const detailsMap = infoRes?.gridInfoMap || {};
+        for (const gid of needInfoIds) {
+          const info = detailsMap[gid];
+          if (info && merged.has(gid)) {
+            const cur = merged.get(gid);
+            merged.set(gid, {
+              ...cur,
+              name: info.name || cur.name,
+              totalMember: info.totalMember || cur.totalMember,
+            });
+          }
+        }
+      } catch {
+        // ignore metadata fetch failure
+      }
+    }
+
+    const groups = Array.from(merged.values()).map((g) => ({
+      ...g,
+      name: g.name || `Zalo Group ${g.id}`,
+    }));
 
     res.json({ ok: true, count: groups.length, groups });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: String(err?.message || err) });
+  }
+});
+
+app.post("/resolve-link", requireBridgeAuth, async (req, res) => {
+  if (!zaloApi) {
+    return res.status(503).json({ ok: false, error: lastAuthError || "Zalo session not ready" });
+  }
+  const link = String(req.body?.link || "").trim();
+  if (!link) {
+    return res.status(400).json({ ok: false, error: "link is required" });
+  }
+  try {
+    if (typeof zaloApi.getGroupLinkInfo !== "function") {
+      return res.status(501).json({ ok: false, error: "getGroupLinkInfo not supported in zca-js" });
+    }
+    const info = await zaloApi.getGroupLinkInfo({ link });
+    if (!info?.groupId) {
+      return res.status(404).json({ ok: false, error: "Không lấy được groupId từ link này." });
+    }
+    discoveredGroups.set(String(info.groupId), {
+      id: String(info.groupId),
+      name: info.name || null,
+      totalMember: info.totalMember || null,
+      source: "link",
+    });
+    res.json({
+      ok: true,
+      groupId: String(info.groupId),
+      name: info.name || `Zalo Group ${info.groupId}`,
+      totalMember: info.totalMember || null,
+      type: info.type ?? null,
+    });
   } catch (err) {
     res.status(500).json({ ok: false, error: String(err?.message || err) });
   }
