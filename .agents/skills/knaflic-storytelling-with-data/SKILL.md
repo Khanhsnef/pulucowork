@@ -1,6 +1,6 @@
 ---
 name: knaflic-storytelling-with-data
-description: "Knowledge base from "Storytelling with Data: A Data Visualization Guide for Business Professionals" by Cole Nussbaumer Knaflic. Use when designing charts, selecting visual displays, decluttering graphs, applying Gestalt principles, focusing audience attention, or structuring data presentations."
+description: 'Knowledge base from "Storytelling with Data: A Data Visualization Guide for Business Professionals" by Cole Nussbaumer Knaflic. Use when designing charts, selecting visual displays, decluttering graphs, applying Gestalt principles, focusing audience attention, or structuring data presentations.'
 ---
 
 <!-- argument-hint: [topic, visual type, chapter, or design rule] -->

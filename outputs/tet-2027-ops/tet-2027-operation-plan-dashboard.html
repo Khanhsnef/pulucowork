@@ -1,0 +1,2016 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ahamove Operation Plan Tết Đinh Mùi 2027 — Executive Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Lexend:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+
+    :root {
+      --blue: #0E4174;
+      --blue-light: #1E5B9E;
+      --blue-soft: #EEF4FB;
+      --orange: #FF7F32;
+      --orange-vivid: #FF6B00;
+      --orange-soft: #FFF3EB;
+      --success: #10B981;
+      --success-soft: #ECFDF5;
+      --warning: #F59E0B;
+      --warning-soft: #FFFBEB;
+      --danger: #EF4444;
+      --danger-soft: #FEF2F2;
+      --bg: #F9FAFB;
+      --surface: #FFFFFF;
+      --surface-alt: #F3F4F6;
+      --border: #E5E7EB;
+      --border-soft: #F3F4F6;
+      --text: #1E293B;
+      --text-muted: #64748B;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'Lexend', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .mono, .num {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* HEADER */
+    .hero-header {
+      background: linear-gradient(135deg, #0E4174 0%, #144F8C 65%, #1E5B9E 100%);
+      color: #FFFFFF;
+      padding: 28px 24px 24px;
+      border-bottom: 4px solid var(--orange);
+    }
+
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    .hero-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 999px;
+      padding: 4px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #FFFFFF;
+    }
+
+    .brand-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: var(--orange);
+    }
+
+    .hero-title {
+      margin: 12px 0 6px;
+      font-size: clamp(20px, 2.5vw, 28px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+      color: #FFFFFF;
+    }
+
+    .hero-subtitle {
+      margin: 0;
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.86);
+      max-width: 820px;
+    }
+
+    .hero-meta {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    .meta-badge {
+      background-color: var(--orange-vivid);
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .meta-sub {
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.8);
+      text-align: right;
+    }
+
+    /* MAIN CONTENT */
+    .main-wrap {
+      padding-top: 22px;
+      padding-bottom: 56px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* ALERT CALLOUT */
+    .compression-banner {
+      background-color: var(--orange-soft);
+      border: 1.5px solid #FDBA74;
+      border-left: 6px solid var(--orange-vivid);
+      border-radius: 24px;
+      padding: 18px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      color: var(--text);
+    }
+
+    .compression-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #9A3412;
+      margin: 0 0 4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .compression-desc {
+      margin: 0;
+      font-size: 13px;
+      color: #431407;
+      max-width: 820px;
+    }
+
+    .compression-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 260px;
+      flex: 0 1 340px;
+    }
+
+    .comp-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .comp-track {
+      flex: 1;
+      height: 12px;
+      background: #FED7AA;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .comp-fill-26 { width: 100%; height: 100%; background: var(--blue); border-radius: 999px; }
+    .comp-fill-27 { width: 72.3%; height: 100%; background: var(--danger); border-radius: 999px; }
+
+    /* HEADLINE KPI GRID */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    @media (max-width: 1120px) {
+      .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 680px) {
+      .kpi-grid { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+      .hero-meta { align-items: flex-start; }
+      .meta-sub { text-align: left; }
+    }
+
+    .kpi-card {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .kpi-card::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 4px;
+      background-color: var(--blue);
+    }
+    .kpi-card.accent-orange::before { background-color: var(--orange-vivid); }
+    .kpi-card.accent-danger::before { background-color: var(--danger); }
+    .kpi-card.accent-warning::before { background-color: var(--warning); }
+    .kpi-card.accent-success::before { background-color: var(--success); }
+
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    .kpi-value {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--blue);
+      line-height: 1.15;
+    }
+
+    .kpi-card.accent-danger .kpi-value { color: var(--danger); }
+    .kpi-card.accent-orange .kpi-value { color: var(--orange-vivid); }
+    .kpi-card.accent-success .kpi-value { color: #047857; }
+    .kpi-card.accent-warning .kpi-value { color: #B45309; }
+
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    /* TABS BAR (Modern Web Guidance Pattern) */
+    .tabs-header-bar {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 8px 16px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 8px;
+      z-index: 30;
+      box-shadow: 0 4px 16px rgba(14, 65, 116, 0.06);
+    }
+
+    .tablist-scroller {
+      display: flex;
+      overflow-x: auto;
+      scroll-snap-type: inline proximity;
+      scrollbar-width: none;
+      gap: 4px;
+      flex: 1;
+      min-width: 0;
+    }
+    .tablist-scroller::-webkit-scrollbar { display: none; }
+
+    [role="tab"] {
+      flex: none;
+      scroll-snap-align: start;
+      position: relative;
+      appearance: none;
+      background-color: transparent;
+      border: 0;
+      padding: 12px 16px 14px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 0.15s ease;
+    }
+
+    [role="tab"]:hover { color: var(--blue); }
+
+    [role="tab"]:focus-visible {
+      outline: 2px solid var(--orange);
+      outline-offset: -3px;
+      border-radius: 8px;
+    }
+
+    [role="tab"][aria-selected="true"] {
+      color: var(--blue);
+    }
+
+    [role="tab"][aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      inset: auto 10px 0;
+      border-block-end: 3px solid var(--orange-vivid);
+    }
+
+    .tabs-utility-btn {
+      flex: none;
+      appearance: none;
+      background-color: var(--blue-soft);
+      color: var(--blue);
+      border: 1px solid #BFDBFE;
+      border-radius: 999px;
+      padding: 7px 14px;
+      margin-bottom: 8px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .tabs-utility-btn:hover { background-color: var(--blue); color: #FFFFFF; }
+    .tabs-utility-btn[aria-pressed="true"] {
+      background-color: var(--orange-vivid);
+      border-color: var(--orange-vivid);
+      color: #FFFFFF;
+    }
+
+    /* PANEL INNER (No styles on [role="tabpanel"] directly per hidden="until-found" guidance) */
+    .panel-inner {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      padding-top: 4px;
+    }
+
+    .all-mode-heading {
+      display: none;
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--blue);
+      padding: 10px 18px;
+      background: var(--blue-soft);
+      border-left: 5px solid var(--blue);
+      border-radius: 14px;
+    }
+    body.show-all-panels .all-mode-heading { display: block; }
+
+    /* CARDS */
+    .card {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      padding: 24px;
+      min-width: 0;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--blue);
+      letter-spacing: -0.01em;
+    }
+
+    .card-subtitle {
+      margin: 4px 0 0;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* FILTER PILLS */
+    .pill-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .filter-pill {
+      appearance: none;
+      background-color: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .filter-pill:hover { border-color: var(--blue); color: var(--blue); }
+    .filter-pill.active {
+      background-color: var(--blue);
+      border-color: var(--blue);
+      color: #FFFFFF;
+    }
+    .filter-pill.active-orange {
+      background-color: var(--orange-vivid);
+      border-color: var(--orange-vivid);
+      color: #FFFFFF;
+    }
+
+    /* LEGEND */
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 12px;
+      font-size: 12px;
+      color: var(--text);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+    }
+
+    .swatch-box { width: 14px; height: 14px; border-radius: 4px; display: inline-block; }
+    .swatch-line { width: 18px; height: 3px; border-radius: 2px; display: inline-block; }
+    .swatch-dashed { width: 18px; height: 0; border-top: 2px dashed var(--danger); display: inline-block; }
+
+    /* SVG CONTAINER & TOOLTIP */
+    .chart-scroll {
+      width: 100%;
+      overflow-x: auto;
+      position: relative;
+    }
+
+    .chart-svg {
+      display: block;
+      width: 100%;
+      min-width: 760px;
+      height: auto;
+    }
+
+    .chart-tooltip {
+      position: fixed;
+      z-index: 999;
+      pointer-events: none;
+      background-color: #0F172A;
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-size: 12px;
+      line-height: 1.5;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.28);
+      max-width: 300px;
+      opacity: 0;
+      transition: opacity 0.12s ease;
+    }
+
+    .chart-tooltip.visible { opacity: 1; }
+
+    /* KEY TAKEAWAY BOX */
+    .takeaway-box {
+      margin-top: 16px;
+      background-color: var(--orange-soft);
+      border: 1px solid #FDBA74;
+      border-left: 5px solid var(--orange);
+      border-radius: 16px;
+      padding: 14px 18px;
+      font-size: 13px;
+      color: #1E293B;
+    }
+
+    .takeaway-label {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--orange-vivid);
+      margin-right: 6px;
+    }
+
+    /* PHASE SUMMARY GRID */
+    .phase-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    @media (max-width: 960px) {
+      .phase-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      .phase-grid { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+    }
+
+    .phase-card {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .phase-tag {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--orange-vivid);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .phase-name {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--blue);
+      margin: 0;
+    }
+
+    .phase-text {
+      font-size: 13px;
+      color: var(--text);
+      margin: 0;
+    }
+
+    /* RESPONSIVE TABLES (Modern Web Guidance) */
+    .table-wrapper {
+      overflow: auto;
+      max-inline-size: 100%;
+      max-block-size: min(560px, 75vh);
+      container-type: inline-size;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background-color: var(--surface);
+    }
+
+    .table-wrapper:focus-visible {
+      outline: 2px solid var(--orange);
+      outline-offset: 2px;
+    }
+
+    table.data-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 13px;
+      color: var(--text);
+      background-color: var(--surface);
+    }
+
+    .data-table thead {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 3;
+    }
+
+    .data-table thead th {
+      background-color: var(--blue);
+      color: #FFFFFF;
+      font-weight: 700;
+      font-size: 12px;
+      text-align: left;
+      padding: 12px 12px;
+      border-bottom: 2px solid var(--orange);
+      white-space: nowrap;
+    }
+
+    .data-table thead th.num-col,
+    .data-table tbody td.num-col {
+      text-align: right;
+    }
+
+    .data-table tbody th,
+    .data-table tbody td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-soft);
+      vertical-align: top;
+      background-color: var(--surface);
+      color: var(--text);
+    }
+
+    .data-table tbody th {
+      position: sticky;
+      inset-inline-start: 0;
+      z-index: 2;
+      text-align: left;
+      font-weight: 700;
+      color: var(--blue);
+      border-right: 1px solid var(--border);
+      min-width: 170px;
+    }
+
+    .data-table tbody tr:hover th,
+    .data-table tbody tr:hover td {
+      background-color: #F8FAFC;
+    }
+
+    .data-table tbody tr.row-alert th,
+    .data-table tbody tr.row-alert td {
+      background-color: #FFF7ED;
+    }
+
+    .data-table tbody tr.row-danger th,
+    .data-table tbody tr.row-danger td {
+      background-color: #FEF2F2;
+    }
+
+    /* BADGES & CHIPS */
+    .badge {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge-green { background-color: var(--success-soft); color: #047857; border: 1px solid #A7F3D0; }
+    .badge-orange { background-color: var(--orange-soft); color: #C2410C; border: 1px solid #FDBA74; }
+    .badge-red { background-color: var(--danger-soft); color: #B91C1C; border: 1px solid #FECACA; }
+    .badge-blue { background-color: var(--blue-soft); color: var(--blue); border: 1px solid #BFDBFE; }
+    .badge-warn { background-color: var(--warning-soft); color: #92400E; border: 1px solid #FDE68A; }
+
+    /* TWO-COLUMN & SEGMENT CARDS */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+    @media (max-width: 900px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .seg-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 1080px) {
+      .seg-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 600px) {
+      .seg-grid { grid-template-columns: 1fr; }
+    }
+
+    .seg-card {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      border-top: 4px solid var(--blue);
+    }
+    .seg-card.seg-ft { border-top-color: var(--blue); }
+    .seg-card.seg-pt { border-top-color: var(--orange); }
+    .seg-card.seg-nlm { border-top-color: var(--success); }
+    .seg-card.seg-nim { border-top-color: var(--warning); }
+    .seg-card.seg-ret { border-top-color: var(--danger); }
+
+    .seg-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .seg-code { font-size: 18px; font-weight: 800; color: var(--blue); }
+    .seg-stat {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      padding: 4px 0;
+      border-bottom: 1px dashed var(--border);
+    }
+
+    /* GANTT ROADMAP */
+    .gantt-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background-color: var(--surface);
+      padding: 16px;
+    }
+
+    .gantt-grid {
+      min-width: 920px;
+      display: grid;
+      grid-template-columns: 220px repeat(8, minmax(84px, 1fr));
+      gap: 6px;
+      align-items: center;
+    }
+
+    .gantt-head {
+      background-color: var(--blue);
+      color: #FFFFFF;
+      border-radius: 10px;
+      padding: 8px 6px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    .gantt-head.head-peak {
+      background-color: #B91C1C;
+    }
+    .gantt-head.head-gap {
+      background-color: var(--orange-vivid);
+    }
+
+    .gantt-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      padding: 8px 10px;
+      background-color: var(--surface-alt);
+      border-radius: 10px;
+    }
+
+    .gantt-bar {
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+    .bar-excel { background-color: var(--blue-soft); color: var(--blue); border: 1px solid #93C5FD; }
+    .bar-gap { background-color: var(--danger-soft); color: #B91C1C; border: 1.5px dashed var(--danger); text-align: center; }
+    .bar-add { background-color: var(--orange-soft); color: #9A3412; border: 1.5px solid var(--orange-vivid); }
+    .bar-fix { background-color: var(--success-soft); color: #065F46; border: 1.5px solid var(--success); }
+
+    /* VALUE REALIZATION CARDS */
+    .vr-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    @media (max-width: 860px) {
+      .vr-grid { grid-template-columns: 1fr; }
+    }
+
+    .vr-card {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .vr-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--blue);
+      margin: 0;
+    }
+
+    .vr-flow {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 10px;
+      align-items: stretch;
+    }
+    @media (max-width: 560px) {
+      .vr-flow { grid-template-columns: 1fr; }
+    }
+
+    .vr-before {
+      background-color: var(--danger-soft);
+      border: 1px solid #FECACA;
+      border-radius: 14px;
+      padding: 12px;
+      font-size: 12px;
+    }
+    .vr-after {
+      background-color: var(--success-soft);
+      border: 1px solid #A7F3D0;
+      border-radius: 14px;
+      padding: 12px;
+      font-size: 12px;
+    }
+    .vr-arrow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--orange-vivid);
+    }
+    .vr-impact {
+      background-color: var(--blue-soft);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--blue);
+    }
+
+    /* FOOTER */
+    .dash-footer {
+      border-top: 1px solid var(--border);
+      padding: 20px 0 32px;
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    @media print {
+      .tabs-header-bar { position: static; box-shadow: none; }
+      .tabs-utility-btn, .pill-group { display: none; }
+      [role="tabpanel"] { display: block !important; page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="hero-header">
+    <div class="container">
+      <div class="hero-top">
+        <div>
+          <span class="brand-pill"><span class="brand-dot"></span>Ahamove Driver Management · Ops Strategy</span>
+          <h1 class="hero-title">OPERATION PLAN TẾT ĐINH MÙI 2027: BÁO CÁO TUẦN &amp; LỘ TRÌNH GIỮ SLA – TÀI XẾ</h1>
+          <p class="hero-subtitle">Phân tích chuỗi thời gian theo tuần (Thứ 2 – Chủ Nhật) từ Tết Dương lịch đến Hậu Tết Âm lịch, bóc tách ngày đỉnh sản lượng, hành vi 5 phân khúc tài xế và kế hoạch hành động Tết 2027.</p>
+        </div>
+        <div class="hero-meta">
+          <span class="meta-badge">Chu kỳ: Tết DL → Tết ÂL (Mùng 1: 06/02/2027)</span>
+          <span class="meta-sub">Dữ liệu đối chiếu: 01/12/2025 – 28/02/2026 (90 ngày) · Weighted AR/FR toàn sàn</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-wrap">
+
+    <!-- CẢNH BÁO NÉN LỊCH -->
+    <section class="compression-banner" aria-label="Cảnh báo nén lịch Tết 2027">
+      <div>
+        <h2 class="compression-title">CẢNH BÁO NÉN LỊCH KỶ LỤC: TẾT 2027 ĐẾN SỚM HƠN 11 NGÀY SO VỚI 2026</h2>
+        <p class="compression-desc">
+          Mùa Tết 2026 có <strong>47 ngày (~6.5 tuần)</strong> từ Tết Dương lịch đến ngày nghỉ Tết. Năm 2027 (Mùng 1 là <strong>06/02/2027</strong>), chu kỳ từ <code>01/01/2027</code> đến ngày nghỉ Tết <code>04/02/2027</code> (28 Tết) bị ép xuống <strong>chỉ còn 34 ngày làm việc (~5 tuần)</strong>. Vừa qua Tết DL 1 tuần, thứ Sáu <code>08/01/2027</code> đã bước vào <strong>Mùng 1 Tháng Chạp</strong> — không còn vùng đệm phục hồi nguồn cung.
+        </p>
+      </div>
+      <div class="compression-bars">
+        <div class="comp-row">
+          <span style="min-width:96px">Tết 2026 (47d)</span>
+          <div class="comp-track"><div class="comp-fill-26"></div></div>
+          <span class="mono">6.5 tuần</span>
+        </div>
+        <div class="comp-row">
+          <span style="min-width:96px; color:#B91C1C;">Tết 2027 (34d)</span>
+          <div class="comp-track"><div class="comp-fill-27"></div></div>
+          <span class="mono" style="color:#B91C1C;">5.0 tuần (-27.7%)</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5 HEADLINE KPIs -->
+    <section class="kpi-grid" aria-label="Chỉ số nổi bật">
+      <article class="kpi-card">
+        <span class="kpi-label">Đỉnh Cầu Tuần (W6 · 15–21/12 ÂL)</span>
+        <span class="kpi-value num">1,349,641</span>
+        <span class="kpi-sub"><strong>192,806</strong> đơn/ngày (+36.1% vs nền) · Kỷ lục ngày <strong>230,385</strong> đơn (23/12 ÂL)</span>
+      </article>
+      <article class="kpi-card accent-danger">
+        <span class="kpi-label">Độ Rơi FR Cao Điểm</span>
+        <span class="kpi-value num">-12.07 pp</span>
+        <span class="kpi-sub">Từ đỉnh <strong>81.78%</strong> (W3) xuống đáy <strong>69.71%</strong> (W7) · HAN đáy <strong>46.3%</strong> (CN 08/02)</span>
+      </article>
+      <article class="kpi-card accent-orange">
+        <span class="kpi-label">Ngưỡng Quá Tải &amp; Kén Đơn</span>
+        <span class="kpi-value num">85.6%–89.2%</span>
+        <span class="kpi-sub">Utilization trần · Noti AR sập <strong>75.5% → 49.6%</strong> · EPH đỉnh <strong>78.8K/h</strong></span>
+      </article>
+      <article class="kpi-card accent-warning">
+        <span class="kpi-label">Hụt Cung Hậu Tết (T+1)</span>
+        <span class="kpi-value num">-26.0%</span>
+        <span class="kpi-sub">Còn <strong>10,637</strong> vs 14,406 tx/ngày (HAN -32%) · Thưởng còn <strong>1.34%</strong> · FR kẹt <strong>73.05%</strong></span>
+      </article>
+      <article class="kpi-card accent-success">
+        <span class="kpi-label">KPI Chốt Chặn Tết 2027</span>
+        <span class="kpi-value num">FR ≥ 80–85%</span>
+        <span class="kpi-sub">HAN <strong>≥80%</strong> · SGN <strong>≥85%</strong> · EXP <strong>≥85%</strong> · Retention <strong>≥80–85%</strong> (Concept Game)</span>
+      </article>
+    </section>
+
+    <!-- TABS NAVIGATION (Modern Web Guidance) -->
+    <div class="tabs-header-bar">
+      <div class="tablist-scroller" role="tablist" aria-label="Phân hệ Operation Plan Tết 2027">
+        <button type="button" role="tab" id="tab-weekly" aria-selected="true">1. Tổng Quan Tuần (T2–CN)</button>
+        <button type="button" role="tab" id="tab-peaks" aria-selected="false">2. Insights Ngày Đỉnh Volume</button>
+        <button type="button" role="tab" id="tab-drivers" aria-selected="false">3. Hoạt Động &amp; Phân Khúc Tài Xế</button>
+        <button type="button" role="tab" id="tab-roadmap" aria-selected="false">4. Bản Đồ Lịch &amp; Dự Phóng 2027</button>
+        <button type="button" role="tab" id="tab-actions" aria-selected="false">5. Action Plan &amp; Value Realization</button>
+      </div>
+      <button type="button" id="toggle-all-btn" class="tabs-utility-btn" aria-pressed="false">Xem Tất Cả / In PDF</button>
+    </div>
+
+    <!-- TAB 1: TỔNG QUAN TUẦN -->
+    <div role="tabpanel" id="panel-weekly" aria-labelledby="tab-weekly" tabindex="0">
+      <div class="panel-inner">
+        <div class="all-mode-heading">1. Tổng Quan Hiệu Suất Theo Tuần (Thứ 2 – Chủ Nhật)</div>
+
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Diễn Biến Sản Lượng &amp; SLA (Weighted AR / FR) Qua 10 Tuần Lịch Sử</h2>
+              <p class="card-subtitle">Chu kỳ Thứ 2 – Chủ Nhật từ W0 Baseline Noel (22/12/2025) đến W9 Hậu Tết T+1 (28/02/2026) · Chạm/di chuột vào cột để xem chi tiết.</p>
+            </div>
+            <div class="pill-group" role="group" aria-label="Chọn khu vực hiển thị">
+              <button type="button" class="filter-pill active" data-region="NW">Toàn Quốc (NW)</button>
+              <button type="button" class="filter-pill" data-region="HAN">Hà Nội (HAN)</button>
+              <button type="button" class="filter-pill" data-region="SGN">TP.HCM (SGN)</button>
+              <button type="button" class="filter-pill" data-region="EXP">Tỉnh Mở Rộng (EXP)</button>
+            </div>
+          </div>
+
+          <div class="legend-row" id="weekly-legend">
+            <span class="legend-item"><span class="swatch-box" style="background:#CBD5E1"></span>Đơn yêu cầu TB/ngày</span>
+            <span class="legend-item"><span class="swatch-line" style="background:#0E4174"></span>Weighted AR (%)</span>
+            <span class="legend-item"><span class="swatch-line" style="background:#FF7F32"></span>Weighted FR (%)</span>
+            <span class="legend-item"><span class="swatch-dashed"></span>Mục tiêu FR 2027 (<span id="target-fr-label">82%</span>)</span>
+          </div>
+
+          <div class="chart-scroll">
+            <svg id="weekly-chart" class="chart-svg" viewBox="0 0 1060 360" role="img" aria-label="Biểu đồ sản lượng và AR/FR theo tuần"></svg>
+          </div>
+
+          <div class="takeaway-box" id="weekly-takeaway">
+            <span class="takeaway-label">KEY TAKEAWAY:</span>
+            <span id="weekly-takeaway-text">Toàn quốc đạt đỉnh hiệu suất tại W3 (12–18/01: AR 92.11%, FR 81.78%). Khi sản lượng vượt 192.8K đơn/ngày ở W6, Utilization chạm 85.59% khiến FR rơi thẳng -12.07pp xuống đáy 69.71% ở W7. Sang W9 (T+1), cầu bật lại 127.8K đơn/ngày nhưng thiếu 26% tài xế nên FR chỉ đạt 73.05%.</span>
+          </div>
+        </section>
+
+        <!-- 6 PHASE CARDS -->
+        <section class="phase-grid" aria-label="Tóm tắt 6 giai đoạn vận hành">
+          <article class="phase-card">
+            <span class="phase-tag">Pha 1 · W1 (29/12–04/01)</span>
+            <h3 class="phase-name">Tết Dương Lịch &amp; Đỉnh 31/12</h3>
+            <p class="phase-text">Volume giảm -11.9% WoW nhưng 31/12 vọt <strong>190,522</strong> đơn. Cung HAN sụt -22.4% (5,022 tx/ngày), kéo HAN FR xuống <strong>72.3%</strong> (SGN giữ 85.0%).</p>
+          </article>
+          <article class="phase-card">
+            <span class="phase-tag">Pha 2 · W2–W3 (05/01–18/01)</span>
+            <h3 class="phase-name">Vùng Vàng Ổn Định &amp; Sóng B2B</h3>
+            <p class="phase-text">Cung hồi phục <strong>14,470–14,962</strong> tx/ngày. AR đạt đỉnh <strong>92.11%</strong>, FR đạt đỉnh <strong>81.78%</strong>. Cảnh báo: W2 tụt Auto-Accept về <strong>8.88%</strong>; 15–16/01 BULKY tăng gấp đôi.</p>
+          </article>
+          <article class="phase-card">
+            <span class="phase-tag">Pha 3 · W4–W5 (19/01–01/02)</span>
+            <h3 class="phase-name">Tiền Cao Điểm Tháng Chạp</h3>
+            <p class="phase-text">Cầu tăng 151.1K → 161.8K đơn/ngày. Utilization vượt ngưỡng <strong>80%–81.9%</strong>, Noti AR trượt dưới 70% (<strong>69.80%</strong>), Cancel PoC chạm đỉnh <strong>11.91%</strong>.</p>
+          </article>
+          <article class="phase-card">
+            <span class="phase-tag">Pha 4 · W6–W7 (02/02–15/02)</span>
+            <h3 class="phase-name">Siêu Cao Điểm &amp; Đứt Gãy Cung</h3>
+            <p class="phase-text">W6 lập đỉnh <strong>1.35M</strong> đơn/tuần (Util 85.59%, CR 18.0%). W7 đạt đỉnh ngày <strong>230.4K</strong> nhưng mất <strong>-24.5%</strong> tx từ 24 Tết, HAN FR sập đáy <strong>64.5%</strong>.</p>
+          </article>
+          <article class="phase-card">
+            <span class="phase-tag">Pha 5 · W8 (16/02–22/02)</span>
+            <h3 class="phase-name">Nghỉ Tết Nguyên Đán</h3>
+            <p class="phase-text">Cầu thu hẹp còn 19.4K đơn/ngày (~2,071 tx). Phân hóa cực đoan: SGN giữ <strong>FR 80.9%</strong> (1,177 tx), trong khi HAN chỉ còn 617 tx làm <strong>FR sập 58.4%</strong> (Mùng 1: 38.4%).</p>
+          </article>
+          <article class="phase-card">
+            <span class="phase-tag">Pha 6 · W9 (23/02–28/02)</span>
+            <h3 class="phase-name">Hậu Tết T+1 (Supply Lag)</h3>
+            <p class="phase-text">Cầu bật lại <strong>127.8K</strong> đơn/ngày (89% ngày thường) nhưng thiếu <strong>-26%</strong> cung (10,637 tx) và thưởng cắt về <strong>1.34%</strong> → HAN FR kẹt ở <strong>64.9%</strong>.</p>
+          </article>
+        </section>
+
+        <!-- MASTER WEEKLY TABLE -->
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" id="weekly-table-title">Bảng Master Theo Tuần (Thứ 2 – Chủ Nhật) — Chỉ Số Cầu, SLA &amp; Hiệu Suất Tài Xế</h2>
+              <p class="card-subtitle">Cuộn ngang/dọc để đối chiếu toàn bộ 10 tuần lịch sử. Cột tuần và tiêu đề bảng được cố định (sticky).</p>
+            </div>
+          </div>
+          <div tabindex="0" role="region" aria-labelledby="weekly-table-title" class="table-wrapper">
+            <table class="data-table" id="weekly-master-table">
+              <thead>
+                <tr>
+                  <th>Tuần (T2 – CN)</th>
+                  <th>Âm Lịch</th>
+                  <th class="num-col">Tổng Req (Đơn/ngày)</th>
+                  <th class="num-col">Completed</th>
+                  <th class="num-col">AR (%)</th>
+                  <th class="num-col">FR (%)</th>
+                  <th class="num-col">FR (HAN / SGN / EXP)</th>
+                  <th class="num-col">Active Drv/d</th>
+                  <th class="num-col">Online (Util%)</th>
+                  <th class="num-col">Noti AR</th>
+                  <th class="num-col">CR (PoC)</th>
+                  <th class="num-col">EPH (Thưởng%)</th>
+                </tr>
+              </thead>
+              <tbody id="weekly-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- TAB 2: NGÀY ĐỈNH VOLUME -->
+    <div role="tabpanel" id="panel-peaks" aria-labelledby="tab-peaks" hidden="until-found">
+      <div class="panel-inner">
+        <div class="all-mode-heading">2. Insights Các Ngày Có Lượng Volume Lớn &amp; Điểm Gãy Đột Biến</div>
+
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Cơ Cấu Dịch Vụ &amp; Điểm Sập FR Tại 12 Ngày Trọng Điểm Lịch Sử</h2>
+              <p class="card-subtitle">Cột chồng thể hiện sản lượng yêu cầu theo dịch vụ (1H, 2H, 4H, BULKY) · Đường biểu diễn HAN FR và SGN FR.</p>
+            </div>
+          </div>
+          <div class="legend-row">
+            <span class="legend-item"><span class="swatch-box" style="background:#0E4174"></span>1H (Siêu tốc)</span>
+            <span class="legend-item"><span class="swatch-box" style="background:#3B82F6"></span>2H (Tiết kiệm)</span>
+            <span class="legend-item"><span class="swatch-box" style="background:#10B981"></span>4H (Ghép đơn)</span>
+            <span class="legend-item"><span class="swatch-box" style="background:#F59E0B"></span>BULKY (Cồng kềnh)</span>
+            <span class="legend-item"><span class="swatch-line" style="background:#EF4444"></span>HAN FR (%)</span>
+            <span class="legend-item"><span class="swatch-line" style="background:#FF7F32"></span>SGN FR (%)</span>
+          </div>
+          <div class="chart-scroll">
+            <svg id="peaks-chart" class="chart-svg" viewBox="0 0 1060 360" role="img" aria-label="Biểu đồ 12 ngày đỉnh sản lượng và cơ cấu dịch vụ"></svg>
+          </div>
+          <div class="takeaway-box">
+            <span class="takeaway-label">KEY TAKEAWAY:</span>
+            Ba điểm gãy mang tính quy luật: <strong>(1) Ngắt gói 4H từ 22/12 ÂL (09/02)</strong> đẩy sản lượng <code>2H</code> tăng gấp đôi lên <strong>41.3K</strong> đơn và <code>1H</code> lên <strong>182.1K</strong> đơn đúng lúc nguồn cung bắt đầu rút <strong>1.3K–3.5K tx/ngày</strong>; <strong>(2) Cuối tuần tại HAN</strong> (<code>08/02</code>) sập cung -49% khiến HAN FR vỡ trận ở <strong>46.3%</strong>; <strong>(3) Ngày Vía Thần Tài Mùng 10 (26/02)</strong> khiến SGN FR rơi sốc <strong>-15.9pp</strong> xuống 66.8%.
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" id="peaks-table-title">Chi Tiết 12 Ngày Đột Biến Volume &amp; Biến Động Nguồn Cung</h2>
+              <p class="card-subtitle">Đối chiếu trực tiếp cơ cấu dịch vụ, mật độ Utilization, Noti AR và nguyên nhân chuyển pha SLA.</p>
+            </div>
+          </div>
+          <div tabindex="0" role="region" aria-labelledby="peaks-table-title" class="table-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Ngày (Thứ | ÂL)</th>
+                  <th class="num-col">Tổng Req</th>
+                  <th class="num-col">1H / 2H / 4H / BULKY</th>
+                  <th class="num-col">Active Drv (HAN/SGN)</th>
+                  <th class="num-col">Util %</th>
+                  <th class="num-col">Noti AR</th>
+                  <th class="num-col">CR</th>
+                  <th class="num-col">EPH</th>
+                  <th class="num-col">FR (HAN / SGN)</th>
+                  <th>Insight Vận Hành</th>
+                </tr>
+              </thead>
+              <tbody id="peaks-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- TAB 3: HOẠT ĐỘNG & PHÂN KHÚC TÀI XẾ -->
+    <div role="tabpanel" id="panel-drivers" aria-labelledby="tab-drivers" hidden="until-found">
+      <div class="panel-inner">
+        <div class="all-mode-heading">3. Tình Hình Hoạt Động Tài Xế Theo Phân Khúc &amp; Lệch Pha Thưởng</div>
+
+        <section class="seg-grid" aria-label="Hồ sơ 5 phân khúc tài xế">
+          <article class="seg-card seg-ft">
+            <div class="seg-head"><span class="seg-code">FT (Full-Time)</span><span class="badge badge-blue">Trụ Cột</span></div>
+            <div class="seg-stat"><span>Đỉnh cung (W6)</span><strong class="num">4,128 tx/d</strong></div>
+            <div class="seg-stat"><span>Giờ / Stops cao điểm</span><strong class="num">8.4h / 15.4 stp</strong></div>
+            <div class="seg-stat"><span>CR / EPH (W7)</span><strong class="num">15.0% / 78.4K</strong></div>
+            <div class="seg-stat"><span>Hụt tuần T+1</span><strong class="num" style="color:#B91C1C">-26.2% (3,047)</strong></div>
+          </article>
+          <article class="seg-card seg-pt">
+            <div class="seg-head"><span class="seg-code">PT (Part-Time)</span><span class="badge badge-orange">Kén Đơn</span></div>
+            <div class="seg-stat"><span>Đỉnh cung (W6)</span><strong class="num">9,193 tx/d</strong></div>
+            <div class="seg-stat"><span>Giờ / Stops cao điểm</span><strong class="num">5.7h / 9.8 stp</strong></div>
+            <div class="seg-stat"><span>Noti AR (W7)</span><strong class="num" style="color:#B91C1C">49.8% (Đáy)</strong></div>
+            <div class="seg-stat"><span>Hụt tuần T+1</span><strong class="num" style="color:#B91C1C">-37.7% (5,724)</strong></div>
+          </article>
+          <article class="seg-card seg-nlm">
+            <div class="seg-head"><span class="seg-code">NLM (Tân binh T-1)</span><span class="badge badge-green">Lá Chắn AR</span></div>
+            <div class="seg-stat"><span>Cung W2–W3</span><strong class="num">1,574 tx/d</strong></div>
+            <div class="seg-stat"><span>Noti AR (W2 → W7)</span><strong class="num" style="color:#047857">93.8% → 78.1%</strong></div>
+            <div class="seg-stat"><span>CR (W2 → W7)</span><strong class="num">16.4% → 19.3%</strong></div>
+            <div class="seg-stat"><span>Hụt tuần T+1</span><strong class="num" style="color:#B91C1C">-49.7% (726)</strong></div>
+          </article>
+          <article class="seg-card seg-nim">
+            <div class="seg-head"><span class="seg-code">NIM (Tân binh Mới)</span><span class="badge badge-warn">Đứt Tuyển</span></div>
+            <div class="seg-stat"><span>Cung Đầu Chạp (W4–5)</span><strong class="num">1,332 tx/d</strong></div>
+            <div class="seg-stat"><span>Đứt gãy W6</span><strong class="num" style="color:#B91C1C">322 tx/d (-76%)</strong></div>
+            <div class="seg-stat"><span>Noti AR (W2 → W7)</span><strong class="num">93.1% → 75.0%</strong></div>
+            <div class="seg-stat"><span>Hồi phục T+1</span><strong class="num">633 tx/d</strong></div>
+          </article>
+          <article class="seg-card seg-ret">
+            <div class="seg-head"><span class="seg-code">Return (Quay lại)</span><span class="badge badge-red">Rủi Ro CR</span></div>
+            <div class="seg-stat"><span>Cung W7 (Ông Táo)</span><strong class="num">536 tx/d</strong></div>
+            <div class="seg-stat"><span>Cancel Rate (W6–W7)</span><strong class="num" style="color:#B91C1C">25.9% – 26.2%</strong></div>
+            <div class="seg-stat"><span>Noti AR (W7)</span><strong class="num">58.5%</strong></div>
+            <div class="seg-stat"><span>So với FT CR</span><strong class="num">Gấp 1.75x</strong></div>
+          </article>
+        </section>
+
+        <div class="grid-2">
+          <section class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Hành Vi Nhận &amp; Hủy Đơn Tuần Siêu Cao Điểm (09–13/02)</h2>
+                <p class="card-subtitle">So sánh Noti Acceptance Rate (%) và Cancel Rate (%) giữa 5 phân khúc tài xế.</p>
+              </div>
+            </div>
+            <div class="legend-row">
+              <span class="legend-item"><span class="swatch-box" style="background:#0E4174"></span>Noti AR (%) — Càng cao càng tốt</span>
+              <span class="legend-item"><span class="swatch-box" style="background:#EF4444"></span>Cancel Rate (%) — Ngưỡng cảnh báo &gt;18%</span>
+            </div>
+            <div class="chart-scroll">
+              <svg id="seg-behavior-chart" class="chart-svg" style="min-width:460px" viewBox="0 0 540 290" role="img" aria-label="Biểu đồ Noti AR và Cancel Rate theo phân khúc"></svg>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Lệch Pha Chi Trả Thưởng Theo Thứ Trong Tuần</h2>
+                <p class="card-subtitle">Trung bình Reward Income mỗi nhóm theo thứ (triệu VNĐ) trên toàn bộ 90 ngày dữ liệu.</p>
+              </div>
+            </div>
+            <div class="legend-row">
+              <span class="legend-item"><span class="swatch-box" style="background:#FF7F32"></span>Thứ Hai (Dồn thưởng tuần: ~500–579M/ngày)</span>
+              <span class="legend-item"><span class="swatch-box" style="background:#94A3B8"></span>Thứ 3 – Chủ Nhật (Thiếu thưởng cuối tuần)</span>
+            </div>
+            <div class="chart-scroll">
+              <svg id="reward-dow-chart" class="chart-svg" style="min-width:460px" viewBox="0 0 540 290" role="img" aria-label="Biểu đồ phân bổ tiền thưởng theo thứ trong tuần"></svg>
+            </div>
+          </section>
+        </div>
+
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" id="seg-table-title">Ma Trận Hiệu Suất 5 Phân Khúc Tài Xế Qua Các Pha Vận Hành</h2>
+              <p class="card-subtitle">Đo lường biến động quân số, giờ online, stops/ngày, EPH, Noti AR và tỷ lệ hủy từ sau Tết DL đến hậu Tết T+1.</p>
+            </div>
+          </div>
+          <div tabindex="0" role="region" aria-labelledby="seg-table-title" class="table-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Pha Vận Hành</th>
+                  <th>Phân Khúc</th>
+                  <th class="num-col">Avg Drv/Ngày</th>
+                  <th class="num-col">Online/Tx</th>
+                  <th class="num-col">Stops/Tx</th>
+                  <th class="num-col">EPH (K/h)</th>
+                  <th class="num-col">Noti AR</th>
+                  <th class="num-col">Cancel Rate</th>
+                </tr>
+              </thead>
+              <tbody id="seg-tbody"></tbody>
+            </table>
+          </div>
+          <div class="takeaway-box">
+            <span class="takeaway-label">KEY TAKEAWAY:</span>
+            (1) <strong>Chốt tuyển <code>NIM</code> và cấp Baga trước 15/01/2027</strong> để tránh đứt nguồn tân binh như W6 (chỉ còn 322 tx/ngày); (2) <strong>Tách 30–35% thưởng Thứ Hai sang Flash Bonus T6–CN</strong> gắn điều kiện <code>Noti AR ≥ 65%</code> để kéo nhóm <code>PT</code> khỏi tình trạng kén đơn 49.8%; (3) <strong>Siết điều kiện <code>CR PoC ≤ 12%</code></strong> với nhóm <code>Return</code> (hủy 26.2%).
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- TAB 4: BẢN ĐỒ LỊCH & DỰ PHÓNG 2027 -->
+    <div role="tabpanel" id="panel-roadmap" aria-labelledby="tab-roadmap" hidden="until-found">
+      <div class="panel-inner">
+        <div class="all-mode-heading">4. Bản Đồ Lịch Trình &amp; Dự Phóng Vận Hành Tết Đinh Mùi 2027</div>
+
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">So Sánh Timeline Excel Hiện Tại vs Đề Xuất Vá Lỗ Hổng Vận Hành 2027 (8 Tuần T2–CN)</h2>
+              <p class="card-subtitle">Đối chiếu lịch trên sheet <code>Timeline</code> / <code>Concept Game</code> với các điểm gãy sản lượng lịch sử.</p>
+            </div>
+          </div>
+
+          <div class="gantt-wrap">
+            <div class="gantt-grid">
+              <div class="gantt-label" style="background:#0E4174; color:#FFFFFF;">Tuần Kế Hoạch 2027</div>
+              <div class="gantt-head">W1 · 28/12–03/01<br/><span style="font-weight:500">Tết Dương Lịch</span></div>
+              <div class="gantt-head">W2 (T-5) · 04–10/01<br/><span style="font-weight:500">08/01 = 01/12 ÂL</span></div>
+              <div class="gantt-head">W3 (T-4) · 11–17/01<br/><span style="font-weight:500">Chốt NIM &amp; Bulky</span></div>
+              <div class="gantt-head">W4 (T-3) · 18–24/01<br/><span style="font-weight:500">22/01 Rằm Chạp</span></div>
+              <div class="gantt-head head-peak">W5 (T-2) · 25–31/01<br/><span style="font-weight:500">30/01 Ông Táo (T7)</span></div>
+              <div class="gantt-head head-peak">W6 (T-1) · 01–07/02<br/><span style="font-weight:500">04/02 Nghỉ · 06/02 M1</span></div>
+              <div class="gantt-head head-gap">W7 (T) · 08–14/02<br/><span style="font-weight:500">14/02 Valentine (M9)</span></div>
+              <div class="gantt-head head-gap">W8 (T+1) · 15–21/02<br/><span style="font-weight:500">15/02 Thần Tài · 20/02 Rằm</span></div>
+
+              <!-- ROW 1: HIỆN TRẠNG EXCEL -->
+              <div class="gantt-label">Timeline Excel Hiện Tại</div>
+              <div class="gantt-bar bar-excel">Thưởng Tết DL (31/12–02/01)</div>
+              <div class="gantt-bar bar-excel">Inactive Đợt 1 (04–10/01)</div>
+              <div class="gantt-bar bar-excel">Thưởng ĐB Đợt 2 + Lookback</div>
+              <div class="gantt-bar bar-excel">Thưởng Tết 1 + Mở Game (18/01)</div>
+              <div class="gantt-bar bar-excel" style="border-color:#EF4444;">Thưởng Tết 2 · Livestream 30/01<br/><strong style="color:#B91C1C;">⚠️ Game dừng 29/01!</strong></div>
+              <div class="gantt-bar bar-excel">01–03/02: Thưởng ĐB + Recap</div>
+              <div class="gantt-bar bar-gap">⚠️ BỎ TRỐNG (Mùng 3–9)</div>
+              <div class="gantt-bar bar-gap">⚠️ BỎ TRỐNG (Vía Thần Tài)</div>
+
+              <!-- ROW 2: ĐỀ XUẤT BỔ SUNG GAME & LIVESTREAM -->
+              <div class="gantt-label">Đề Xuất Game &amp; Giữ Chân</div>
+              <div class="gantt-bar bar-fix">Call/Push giữ FT trực T6–CN (01–03/01)</div>
+              <div class="gantt-bar bar-fix" style="grid-column: span 2;">Chốt 100% tuyển NIM &amp; phát Baga trước 15/01 · Lọc Return CR ≤12%</div>
+              <div class="gantt-bar bar-fix">Game Húc Lộc + Khung Vàng T6–CN</div>
+              <div class="gantt-bar bar-add" style="grid-column: span 2;">🚀 GIA HẠN GAME ĐẾN 03/02 (27 TẾT) · x2–x3 Lượt Húc (30/01–03/02) + Hạ cánh mềm 4H</div>
+              <div class="gantt-bar bar-add" style="grid-column: span 2;">🚀 KHAI XUÂN LỘC PHÁT (11–21/02): Lì xì mở hàng M6–M9 · Livestream Quay Vé Vàng M9–M10 · Flash Bonus 15/02</div>
+
+              <!-- ROW 3: ĐỀ XUẤT CẤU TRÚC THƯỞNG -->
+              <div class="gantt-label">Cấu Trúc Quỹ Thưởng</div>
+              <div class="gantt-bar bar-fix">Peak Bonus chiều 31/12 + Lock AA</div>
+              <div class="gantt-bar bar-fix">Kiểm tra aa_pct ≥60% đầu năm</div>
+              <div class="gantt-bar bar-fix">Milestone 5 ngày liên tục</div>
+              <div class="gantt-bar bar-add" style="grid-column: span 2;">Hybrid 65% Tuần + 35% Flash Bonus T6–CN (Điều kiện Noti AR ≥65% / Auto-Accept)</div>
+              <div class="gantt-bar bar-add">Dynamic Pricing 25–27 Tết + Trực Xuyên Tết</div>
+              <div class="gantt-bar bar-add" style="grid-column: span 2;">Kéo FT/NLM HAN từ Mùng 5 · Ngân sách T+1 ≥3.0% thu nhập</div>
+            </div>
+          </div>
+
+          <div class="takeaway-box">
+            <span class="takeaway-label">LỖ HỔNG CẦN SỬA NGAY TRÊN EXCEL:</span>
+            (1) <code>Concept Game</code> &amp; <code>Timeline</code> đang đóng Game Tết vào <strong>29/01 (21 Tết)</strong> — đúng trước ngày đỉnh Ông Táo (30/01) và 3 ngày cận Tết (01–03/02); (2) Toàn bộ tuần <code>T</code> và <code>T+1</code> (<strong>08/02–21/02</strong>) đang bỏ trống dù chứa <strong>Valentine (14/02)</strong>, <strong>Vía Thần Tài (15/02)</strong> và <strong>Rằm Tháng Giêng (20/02)</strong>.
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" id="forecast-table-title">Bảng Dự Phóng Cầu &amp; Ngưỡng Rủi Ro Từng Tuần Năm 2027 (T2–CN)</h2>
+              <p class="card-subtitle">Ánh xạ theo ngày Âm lịch từ dữ liệu lịch sử 2026 (khoảng tin cậy 90% với giả định nền ±5%).</p>
+            </div>
+          </div>
+          <div tabindex="0" role="region" aria-labelledby="forecast-table-title" class="table-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Tuần 2027 (T2–CN)</th>
+                  <th>Âm Lịch &amp; Sự Kiện</th>
+                  <th class="num-col">Dự Báo Cầu/Ngày (90% CI)</th>
+                  <th>Mức Rủi Ro</th>
+                  <th>Điểm Nghẽn Dự Kiến &amp; Cảnh Báo Vận Hành</th>
+                </tr>
+              </thead>
+              <tbody id="forecast-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- TAB 5: ACTION PLAN & VALUE REALIZATION -->
+    <div role="tabpanel" id="panel-actions" aria-labelledby="tab-actions" hidden="until-found">
+      <div class="panel-inner">
+        <div class="all-mode-heading">5. Kế Hoạch Hành Động Chi Tiết &amp; Hiện Thực Hóa Giá Trị</div>
+
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" id="action-table-title">Ma Trận Hành Động Giữ Performance (SLA) &amp; Giữ Chân Tài Xế Theo Giai Đoạn</h2>
+              <p class="card-subtitle">Lọc nhanh theo giai đoạn để phân công PIC (Ops, DM Supply, DE, Product).</p>
+            </div>
+            <div class="pill-group" role="group" aria-label="Lọc giai đoạn hành động">
+              <button type="button" class="filter-pill active-orange" data-phase="ALL">Tất cả 6 GĐ</button>
+              <button type="button" class="filter-pill" data-phase="G1">GĐ 1 (Tết DL)</button>
+              <button type="button" class="filter-pill" data-phase="G2">GĐ 2 (T-5, T-4)</button>
+              <button type="button" class="filter-pill" data-phase="G3">GĐ 3 (T-3 Rằm)</button>
+              <button type="button" class="filter-pill" data-phase="G4">GĐ 4 (T-2 Ông Táo)</button>
+              <button type="button" class="filter-pill" data-phase="G5">GĐ 5 (T-1 Cận Tết)</button>
+              <button type="button" class="filter-pill" data-phase="G6">GĐ 6 (T &amp; T+1)</button>
+            </div>
+          </div>
+
+          <div tabindex="0" role="region" aria-labelledby="action-table-title" class="table-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Giai Đoạn &amp; Tuần</th>
+                  <th>Bối Cảnh &amp; Rủi Ro Gốc</th>
+                  <th>Action Giữ Performance (AR / FR / CR)</th>
+                  <th>Action Giữ Chân &amp; Kéo Cung Tài Xế</th>
+                  <th>KPI Chốt Chặn &amp; PIC</th>
+                </tr>
+              </thead>
+              <tbody id="action-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- VALUE REALIZATION BEFORE -> AFTER -->
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Hiện Thực Hóa Giá Trị (Value Realization: Tết 2026 → Mục Tiêu Tết 2027)</h2>
+              <p class="card-subtitle">Tác động kinh doanh đo lường được khi áp dụng 4 giải pháp chuyển đổi trọng tâm.</p>
+            </div>
+          </div>
+
+          <div class="vr-grid">
+            <article class="vr-card">
+              <h3 class="vr-title">1. Chốt Nguồn Cung Sớm &amp; Khóa Guardrail Chất Lượng</h3>
+              <div class="vr-flow">
+                <div class="vr-before"><strong>BEFORE (2026):</strong> Tuyển NIM đứt đoạn sát Rằm Chạp (322 tx/ngày); lỗi tụt Auto-Accept đầu tháng 1 (8.88%); Return hủy 26.2%.</div>
+                <div class="vr-arrow">→</div>
+                <div class="vr-after"><strong>AFTER (2027):</strong> Hoàn tất chỉ tiêu NIM &amp; Baga trước 15/01; khóa AA ≥60% sau Tết DL; lọc thưởng Return theo CR PoC ≤12%.</div>
+              </div>
+              <div class="vr-impact">IMPACT: Ổn định ≥15,200 tx/ngày trước cao điểm &amp; giảm ~30% hủy đơn nhóm Return.</div>
+            </article>
+
+            <article class="vr-card">
+              <h3 class="vr-title">2. Tái Cấu Trúc Quỹ Thưởng Hybrid Chống Cherry-Picking</h3>
+              <div class="vr-flow">
+                <div class="vr-before"><strong>BEFORE (2026):</strong> Dồn ~550M VNĐ vào Thứ Hai, cuối tuần gần 0 thưởng; Noti AR sập 49.6%, HAN FR rơi 46.3% (08/02).</div>
+                <div class="vr-arrow">→</div>
+                <div class="vr-after"><strong>AFTER (2027):</strong> Tách 30–35% quỹ thưởng sang Flash Bonus T6–CN; gắn điều kiện Noti AR ≥65% hoặc bật Auto-Accept.</div>
+              </div>
+              <div class="vr-impact">IMPACT: Giữ Noti AR tuần T-2 ≥65% &amp; cải thiện +6pp đến +9pp FR cuối tuần cao điểm.</div>
+            </article>
+
+            <article class="vr-card">
+              <h3 class="vr-title">3. Gia Hạn Game Húc Lộc &amp; Hạ Cánh Mềm Gói 4H</h3>
+              <div class="vr-flow">
+                <div class="vr-before"><strong>BEFORE (2026/Draft):</strong> Draft dừng Game vào 29/01 (21 Tết); ngắt đột ngột gói 4H từ 22 Tết gây sốc đơn 2H (41.3K) &amp; 1H (182K).</div>
+                <div class="vr-arrow">→</div>
+                <div class="vr-after"><strong>AFTER (2027):</strong> Gia hạn Game đến hết 03/02 (27 Tết) với x2–x3 Lượt Húc; cut-off 4H theo khung giờ từ 13h, đẩy ca sáng MiniHub.</div>
+              </div>
+              <div class="vr-impact">IMPACT: Giữ thêm 1,200–1,800 tx/ngày trong 4 ngày cận Tết &amp; bảo toàn FR ≥72%.</div>
+            </article>
+
+            <article class="vr-card">
+              <h3 class="vr-title">4. Chiến Dịch Khai Xuân Vá Lỗ Hổng T+1 (Valentine &amp; Thần Tài)</h3>
+              <div class="vr-flow">
+                <div class="vr-before"><strong>BEFORE (2026/Draft):</strong> Timeline bỏ trống sau Tết; thưởng T+1 còn 1.34%; hụt -26% cung khiến Vía Thần Tài sập FR 65.6% (HAN 64.9%).</div>
+                <div class="vr-arrow">→</div>
+                <div class="vr-after"><strong>AFTER (2027):</strong> Lì xì mở hàng 11–14/02, Flash Bonus 15/02, dời giải lớn Vé Vàng sang Livestream M9–M10; Call kéo FT/NLM HAN từ M5.</div>
+              </div>
+              <div class="vr-impact">IMPACT: Kéo Active Drivers T+1 từ 74% lên ≥88% nền (+1,000+ FT/PT) &amp; nâng T+1 FR ≥79%.</div>
+            </article>
+          </div>
+        </section>
+      </div>
+    </div>
+
+  </main>
+
+  <footer class="container dash-footer">
+    <span><strong>Ahamove — Driver Management &amp; Operations Strategy</strong> | Confidential</span>
+    <span>Nguồn: <code>driver performance.xlsx</code> &amp; <code>[DM] Plan Game Tết 2027 - Đinh Mùi Húc Lộc.xlsx</code></span>
+  </footer>
+
+  <div id="chart-tooltip" class="chart-tooltip" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ======================== DATASETS ======================== */
+      const weeklyData = [
+        {
+          id: 'W0', label: 'W0 · 22–28/12', lunar: '03–09/11', note: 'Baseline Noel',
+          totReq: 1013248, comp: 809381, onlPerDrv: '5.62h', util: 78.97, notiAr: 72.85, crTot: 17.06, crPoc: 11.17, eph: 48.2, rewPct: 3.85,
+          regions: {
+            NW:  { req: 144750, ar: 90.10, fr: 79.88, drv: 14406 },
+            HAN: { req: 70104,  ar: 88.10, fr: 76.60, drv: 6471 },
+            SGN: { req: 64477,  ar: 91.80, fr: 82.50, drv: 6843 },
+            EXP: { req: 10182,  ar: 93.40, fr: 85.90, drv: 1070 }
+          }
+        },
+        {
+          id: 'W1', label: 'W1 · 29/12–04/01', lunar: '10–16/11', note: 'Tết Dương Lịch',
+          totReq: 892569, comp: 705343, onlPerDrv: '5.70h', util: 76.69, notiAr: 74.52, crTot: 15.97, crPoc: 10.82, eph: 49.3, rewPct: 4.48,
+          regions: {
+            NW:  { req: 127510, ar: 89.06, fr: 79.02, drv: 12289 },
+            HAN: { req: 60233,  ar: 83.50, fr: 72.30, drv: 5022 },
+            SGN: { req: 57319,  ar: 94.20, fr: 85.00, drv: 6249 },
+            EXP: { req: 9974,   ar: 93.10, fr: 85.60, drv: 1003 }
+          }
+        },
+        {
+          id: 'W2', label: 'W2 · 05–11/01', lunar: '17–23/11', note: 'Sau Tết DL 1',
+          totReq: 984175, comp: 803681, onlPerDrv: '5.57h', util: 77.17, notiAr: 75.45, crTot: 15.44, crPoc: 10.35, eph: 46.9, rewPct: 2.65,
+          regions: {
+            NW:  { req: 140596, ar: 91.77, fr: 81.66, drv: 14470 },
+            HAN: { req: 66240,  ar: 89.00, fr: 77.50, drv: 6233 },
+            SGN: { req: 63743,  ar: 94.20, fr: 85.00, drv: 7103 },
+            EXP: { req: 10636,  ar: 94.50, fr: 87.20, drv: 1113 }
+          }
+        },
+        {
+          id: 'W3', label: 'W3 · 12–18/01', lunar: '24–30/11', note: 'Đỉnh SLA (B2B sớm)',
+          totReq: 1043722, comp: 853561, onlPerDrv: '5.66h', util: 78.57, notiAr: 74.11, crTot: 16.53, crPoc: 11.17, eph: 48.9, rewPct: 3.65,
+          regions: {
+            NW:  { req: 149103, ar: 92.11, fr: 81.78, drv: 14962 },
+            HAN: { req: 69238,  ar: 89.60, fr: 77.70, drv: 6525 },
+            SGN: { req: 68590,  ar: 94.40, fr: 85.10, drv: 7286 },
+            EXP: { req: 11304,  ar: 94.10, fr: 86.60, drv: 1132 }
+          }
+        },
+        {
+          id: 'W4', label: 'W4 · 19–25/01', lunar: '01–07/12', note: 'Đầu Tháng Chạp',
+          totReq: 1057756, comp: 836692, onlPerDrv: '5.67h', util: 80.05, notiAr: 71.98, crTot: 17.48, crPoc: 11.91, eph: 50.3, rewPct: 2.52,
+          regions: {
+            NW:  { req: 151108, ar: 89.66, fr: 79.10, drv: 14674 },
+            HAN: { req: 71411,  ar: 84.90, fr: 73.20, drv: 6391 },
+            SGN: { req: 68436,  ar: 94.10, fr: 84.20, drv: 7159 },
+            EXP: { req: 11289,  ar: 92.90, fr: 85.50, drv: 1106 }
+          }
+        },
+        {
+          id: 'W5', label: 'W5 · 26/01–01/02', lunar: '08–14/12', note: 'Sát Rằm Chạp',
+          totReq: 1132391, comp: 895029, onlPerDrv: '5.74h', util: 81.91, notiAr: 69.80, crTot: 17.36, crPoc: 11.79, eph: 52.0, rewPct: 2.77,
+          regions: {
+            NW:  { req: 161770, ar: 89.78, fr: 79.04, drv: 15186 },
+            HAN: { req: 75550,  ar: 87.20, fr: 75.20, drv: 6905 },
+            SGN: { req: 74485,  ar: 92.00, fr: 82.00, drv: 7167 },
+            EXP: { req: 11764,  ar: 92.20, fr: 84.50, drv: 1095 }
+          }
+        },
+        {
+          id: 'W6', label: 'W6 · 02–08/02', lunar: '15–21/12', note: 'ĐỈNH TUẦN RẰM', rowClass: 'row-alert',
+          totReq: 1349641, comp: 999193, onlPerDrv: '6.04h', util: 85.59, notiAr: 60.90, crTot: 18.00, crPoc: 11.70, eph: 59.6, rewPct: 2.21,
+          regions: {
+            NW:  { req: 192806, ar: 85.41, fr: 74.03, drv: 15428 },
+            HAN: { req: 88553,  ar: 83.70, fr: 70.40, drv: 7127 },
+            SGN: { req: 91056,  ar: 86.60, fr: 76.50, drv: 7206 },
+            EXP: { req: 13239,  ar: 88.50, fr: 80.60, drv: 1074 }
+          }
+        },
+        {
+          id: 'W7', label: 'W7 · 09–15/02', lunar: '22–28/12', note: 'ĐÁY FR (Ông Táo)', rowClass: 'row-danger',
+          totReq: 1194752, comp: 832881, onlPerDrv: '6.38h', util: 85.38, notiAr: 56.69, crTot: 17.09, crPoc: 9.99, eph: 73.7, rewPct: 2.37,
+          regions: {
+            NW:  { req: 170679, ar: 81.17, fr: 69.71, drv: 11652 },
+            HAN: { req: 82661,  ar: 77.60, fr: 64.50, drv: 5215 },
+            SGN: { req: 76847,  ar: 84.30, fr: 74.10, drv: 5612 },
+            EXP: { req: 11199,  ar: 85.60, fr: 77.60, drv: 815 }
+          }
+        },
+        {
+          id: 'W8', label: 'W8 · 16–22/02', lunar: '29/12–06/01', note: 'Tuần Nghỉ Tết',
+          totReq: 135884, comp: 95533, onlPerDrv: '5.24h', util: 58.97, notiAr: 76.18, crTot: 12.43, crPoc: 8.55, eph: 57.6, rewPct: 2.61,
+          regions: {
+            NW:  { req: 19412, ar: 81.92, fr: 70.30, drv: 2071 },
+            HAN: { req: 7689,  ar: 70.00, fr: 58.40, drv: 617 },
+            SGN: { req: 8983,  ar: 92.90, fr: 80.90, drv: 1177 },
+            EXP: { req: 2749,  ar: 79.60, fr: 68.70, drv: 276 }
+          }
+        },
+        {
+          id: 'W9', label: 'W9 · 23–28/02', lunar: '07–12/01 (6d)', note: 'Hậu Tết T+1', rowClass: 'row-alert',
+          totReq: 766771, comp: 560139, onlPerDrv: '5.64h', util: 80.82, notiAr: 62.74, crTot: 16.03, crPoc: 10.67, eph: 57.7, rewPct: 1.34,
+          regions: {
+            NW:  { req: 127795, ar: 82.92, fr: 73.05, drv: 10637 },
+            HAN: { req: 60514,  ar: 75.70, fr: 64.90, drv: 4409 },
+            SGN: { req: 57741,  ar: 90.00, fr: 80.80, drv: 5378 },
+            EXP: { req: 9568,   ar: 85.90, fr: 78.00, drv: 839 }
+          }
+        }
+      ];
+
+      const regionMeta = {
+        NW:  { name: 'Toàn Quốc (NW)', targetFr: 82, takeaway: 'Toàn quốc đạt đỉnh hiệu suất tại W3 (AR 92.11%, FR 81.78%). Khi cầu vượt 192.8K đơn/ngày ở W6, Utilization chạm 85.59% khiến FR rơi thẳng -12.07pp xuống đáy 69.71% ở W7. Sang W9 (T+1), cầu bật lại 127.8K đơn/ngày nhưng hụt 26% tài xế nên FR chỉ đạt 73.05%.' },
+        HAN: { name: 'Hà Nội (HAN)', targetFr: 80, takeaway: 'Hà Nội là tâm chấn sụt giảm SLA: sập trước ở Tết DL (W1: 72.3%), tụt liên tục khi Utilization tăng (W6: 70.4%, W7: 64.5%), sập xuống 58.4% tuần nghỉ Tết (còn 617 tx) và kẹt ở 64.9% tuần T+1 do tài xế ngoại tỉnh quay lại muộn (-32% quân số).' },
+        SGN: { name: 'TP.HCM (SGN)', targetFr: 85, takeaway: 'TP.HCM duy trì FR ≥ 84.2% suốt từ W1–W4, nhưng khi cầu nhảy lên 91,056 đơn/ngày tại W6, FR tụt về 76.5% và 74.1% ở W7. Điểm sáng là SGN giữ được 80.9% xuyên Tết (W8) và hồi phục ngay về 80.8% tại W9 (nhưng vẫn dưới ngưỡng mục tiêu 85%).' },
+        EXP: { name: 'Tỉnh Mở Rộng (EXP)', targetFr: 85, takeaway: 'Khu vực Expansion đạt phong độ tốt nhất đầu mùa (FR 85.5%–87.2% từ W0–W4), nhưng vẫn hụt xuống 77.6% ở W7 khi thiếu lực lượng dự phòng và chưa đạt lại mốc 85% tại W9 (78.0%).' }
+      };
+
+      const peakDays = [
+        { d: '31/12', dow: 'T4|12/11', req: 190522, s1: 148940, s2: 21674, s4: 14094, sb: 3322,  drv: 14295, hanD: 6239, sgnD: 6980, util: 84.4, nar: 69.6, cr: 15.4, eph: 57.6, fr: 70.3, hanF: 63.2, sgnF: 77.5, note: 'Đỉnh Tất niên DL: 1H +32%, cung giảm nhẹ → HAN FR rơi 63.2%.', cls: 'row-alert' },
+        { d: '15/01', dow: 'T5|27/11', req: 175408, s1: 120127, s2: 27247, s4: 12491, sb: 12961, drv: 16580, hanD: 7263, sgnD: 8031, util: 80.8, nar: 73.7, cr: 16.7, eph: 49.1, fr: 83.7, hanF: 81.7, sgnF: 85.0, note: 'Sóng B2B/Quà Tết sớm: BULKY tăng 2.1x (13K), cung đủ nên FR rất khỏe.', cls: '' },
+        { d: '16/01', dow: 'T6|28/11', req: 171862, s1: 121235, s2: 22022, s4: 12619, sb: 13153, drv: 16366, hanD: 7234, sgnD: 7914, util: 81.5, nar: 73.1, cr: 17.4, eph: 51.5, fr: 81.7, hanF: 78.9, sgnF: 83.5, note: 'Đỉnh BULKY tháng 1 (13.2K); ngày hôm sau T7 17/01 HAN FR tụt 68.2%.', cls: '' },
+        { d: '02/02', dow: 'T2|15/12', req: 202831, s1: 146304, s2: 31673, s4: 12411, sb: 10183, drv: 16733, hanD: 7757, sgnD: 7811, util: 85.5, nar: 69.2, cr: 16.7, eph: 61.6, fr: 79.4, hanF: 77.8, sgnF: 80.6, note: 'Rằm Chạp vượt 200K; trả thưởng Thứ Hai 537.3M giúp giữ FR gần 80%.', cls: '' },
+        { d: '06/02', dow: 'T6|19/12', req: 225126, s1: 173050, s2: 27548, s4: 16310, sb: 5913,  drv: 16258, hanD: 7764, sgnD: 7387, util: 87.6, nar: 58.5, cr: 18.2, eph: 62.8, fr: 70.0, hanF: 67.1, sgnF: 71.5, note: 'Đỉnh gói 4H (16.3K); thưởng ngày chỉ 6.0M → Noti AR sập 58.5%, FR 70%.', cls: 'row-danger' },
+        { d: '08/02', dow: 'CN|21/12', req: 145060, s1: 119597, s2: 14820, s4: 6084,  sb: 2799,  drv: 9637,  hanD: 3612, sgnD: 5151, util: 85.1, nar: 49.6, cr: 18.2, eph: 68.7, fr: 60.3, hanF: 46.3, sgnF: 72.8, note: 'Cung CN HAN sập -49% (3.6K tx) + Noti AR đáy 49.6% → HAN FR 46.3%.', cls: 'row-danger' },
+        { d: '09/02', dow: 'T2|22/12', req: 230262, s1: 179796, s2: 41302, s4: 120,   sb: 7044,  drv: 14899, hanD: 6627, sgnD: 7237, util: 87.3, nar: 50.6, cr: 16.1, eph: 78.8, fr: 66.1, hanF: 58.0, sgnF: 73.3, note: 'Ngắt 4H (120 đơn) đẩy 2H vọt gấp đôi (41.3K); EPH kỷ lục 78.8K/h.', cls: 'row-danger' },
+        { d: '10/02', dow: 'T3|23/12', req: 230385, s1: 181002, s2: 40428, s4: 84,    sb: 6887,  drv: 15665, hanD: 7437, sgnD: 7211, util: 87.9, nar: 55.5, cr: 18.3, eph: 67.3, fr: 71.1, hanF: 67.8, sgnF: 73.5, note: 'KỶ LỤC NĂM (Ông Công Ông Táo): 230,385 đơn; đỉnh nguồn cung còn trụ.', cls: 'row-alert' },
+        { d: '11/02', dow: 'T4|24/12', req: 222526, s1: 182120, s2: 33903, s4: 4,     sb: 4607,  drv: 14368, hanD: 6950, sgnD: 6481, util: 89.2, nar: 56.7, cr: 18.4, eph: 72.0, fr: 67.2, hanF: 64.5, sgnF: 69.2, note: '1H đỉnh 182.1K; Util chạm trần 89.2%; cung bắt đầu rút -1,300 tx/ngày.', cls: 'row-danger' },
+        { d: '12/02', dow: 'T5|25/12', req: 207194, s1: 169513, s2: 32945, s4: 0,     sb: 3503,  drv: 12987, hanD: 6036, sgnD: 6072, util: 87.8, nar: 54.7, cr: 17.5, eph: 75.3, fr: 68.0, hanF: 63.4, sgnF: 72.2, note: 'Cung tụt xuống 13K, nối tiếp 11.3K (26 Tết) → 7.7K (27) → 4.6K (28).', cls: 'row-alert' },
+        { d: '25/02', dow: 'T4|09/01', req: 143659, s1: 100394, s2: 28325, s4: 5899,  sb: 7643,  drv: 11339, hanD: 4703, sgnD: 5733, util: 82.0, nar: 61.5, cr: 14.5, eph: 59.6, fr: 73.0, hanF: 63.1, sgnF: 82.7, note: 'Cầu hậu Tết bật mạnh (2H = 28.3K), HAN vẫn kẹt dưới 65% vì thiếu tx.', cls: '' },
+        { d: '26/02', dow: 'T5|10/01', req: 140762, s1: 101777, s2: 24103, s4: 7850,  sb: 5457,  drv: 10588, hanD: 4579, sgnD: 5154, util: 86.1, nar: 53.8, cr: 18.6, eph: 67.5, fr: 65.6, hanF: 63.1, sgnF: 66.8, note: 'Cú sốc Vía Thần Tài (Mùng 10): Noti AR 53.8%, CR 18.6% → SGN sập -15.9pp.', cls: 'row-danger' }
+      ];
+
+      const segBehaviorPeak = [
+        { seg: 'FT',     label: 'FT (Full-Time)',    nar: 57.5, cr: 15.0 },
+        { seg: 'PT',     label: 'PT (Part-Time)',    nar: 49.8, cr: 18.4 },
+        { seg: 'NLM',    label: 'NLM (Tân binh T-1)', nar: 78.1, cr: 19.3 },
+        { seg: 'NIM',    label: 'NIM (Tân binh T0)',  nar: 75.0, cr: 18.9 },
+        { seg: 'Return', label: 'Return (Quay lại)',  nar: 58.5, cr: 26.2 }
+      ];
+
+      const rewardDow = [
+        { dow: 'Thứ 2', val: 34.3, highlight: true },
+        { dow: 'Thứ 3', val: 4.2,  highlight: false },
+        { dow: 'Thứ 4', val: 3.8,  highlight: false },
+        { dow: 'Thứ 5', val: 3.1,  highlight: false },
+        { dow: 'Thứ 6', val: 5.7,  highlight: false },
+        { dow: 'Thứ 7', val: 3.4,  highlight: false },
+        { dow: 'Chủ Nhật', val: 2.1, highlight: false }
+      ];
+
+      const segMatrix = [
+        { phase: 'Sau Tết DL (05–18/01)', seg: 'FT / PT / NLM / NIM / Return', drv: '3,988 / 7,929 / 1,574 / 757 / 448', onl: '7.7h / 4.7h / 5.2h / 5.1h / 4.7h', stp: '12.8 / 7.4 / 7.9 / 7.4 / 7.2', eph: '52.3 / 46.4 / 43.1 / 40.3 / 43.4', nar: '75.3% / 70.0% / 93.8% / 93.1% / 71.6%', cr: '14.6% / 17.0% / 16.4% / 14.3% / 19.7%' },
+        { phase: 'Đỉnh Rằm Chạp (02–08/02)', seg: 'FT / PT / NLM / NIM / Return', drv: '4,128 / 9,193 / 1,443 / 322 / 321', onl: '8.3h / 5.2h / 5.7h / 5.0h / 4.9h', stp: '14.9 / 8.6 / 9.2 / 7.3 / 7.3', eph: '64.3 / 58.1 / 53.0 / 47.0 / 53.7', nar: '59.5% / 58.2% / 86.2% / 79.4% / 62.5%', cr: '15.8% / 19.1% / 19.1% / 18.2% / 25.9%' },
+        { phase: 'Tuần Ông Táo (09–13/02)', seg: 'FT / PT / NLM / NIM / Return', drv: '3,824 / 8,015 / 1,049 / 411 / 536', onl: '8.4h / 5.7h / 6.1h / 5.8h / 5.6h', stp: '15.4 / 9.8 / 10.1 / 8.7 / 8.6', eph: '78.4 / 72.5 / 65.7 / 56.9 / 65.8', nar: '57.5% / 49.8% / 78.1% / 75.0% / 58.5%', cr: '15.0% / 18.4% / 19.3% / 18.9% / 26.2%' },
+        { phase: 'Hậu Tết T+1 (23–28/02)', seg: 'FT / PT / NLM / NIM / Return', drv: '3,047 / 5,724 / 726 / 633 / 497', onl: '7.6h / 4.7h / 5.6h / 5.1h / 4.9h', stp: '13.6 / 7.9 / 9.1 / 7.5 / 7.5', eph: '61.5 / 57.1 / 53.0 / 45.7 / 51.7', nar: '63.9% / 57.4% / 87.1% / 82.1% / 70.5%', cr: '13.7% / 17.1% / 18.9% / 16.3% / 20.6%' }
+      ];
+
+      const forecast2027 = [
+        { w: 'W1-27 · 28/12–03/01', lunar: '20–26/11 ÂL (31/12 Tết DL)', req: '125K–135K (Đỉnh 31/12: 185K–195K)', risk: 'Trung bình', badge: 'badge-warn', desc: 'Kỳ nghỉ kéo dài T6–CN (01–03/01) có nguy cơ hụt cung cuối tuần tại HAN sâu hơn 2026 (HAN FR dễ tụt <70%).' },
+        { w: 'W2-27 (T-5) · 04–10/01', lunar: '27/11–03/12 ÂL (08/01 M1 Chạp)', req: '148K–160K (Sóng BULKY sớm)', risk: 'Trung bình', badge: 'badge-warn', desc: 'Áp lực nén lịch: vừa hết Tết DL đã vào Mùng 1 Chạp; dễ tái diễn sự cố tụt Auto-Accept (8.88%) & Return CR >20%.' },
+        { w: 'W3-27 (T-4) · 11–17/01', lunar: '04–10/12 ÂL', req: '160K–175K (BULKY 11–13K/d)', risk: 'Trung bình', badge: 'badge-warn', desc: 'Mốc chốt chặn tuyển NIM & phát Baga trước 15/01; nếu trễ sẽ lặp lại cảnh hụt tân binh đầu tháng 2.' },
+        { w: 'W4-27 (T-3) · 18–24/01', lunar: '11–17/12 ÂL (22/01 Rằm Chạp)', req: '180K–205K (Util >84%)', risk: 'Cao', badge: 'badge-orange', desc: 'Khởi chạy Game Đinh Mùi Húc Lộc (18/01). Rủi ro sập FR cuối tuần T6–CN (22–24/01) ở HAN nếu không trích thưởng.' },
+        { w: 'W5-27 (T-2) · 25–31/01', lunar: '18–24/12 ÂL (30/01 Ông Táo)', req: '210K–235K+ (Đỉnh toàn năm)', risk: 'Rất Cao', badge: 'badge-red', desc: 'LỖ HỔNG LỚN: Game cũ dừng 29/01 bỏ trống đúng ngày Ông Táo (30/01) và CN 31/01 khi tài xế bắt đầu về quê.' },
+        { w: 'W6-27 (T-1) · 01–07/02', lunar: '25/12–02/01 ÂL (06/02 Mùng 1)', req: '01–03/02: 165K–205K | 04–07/02: 15K–45K', risk: 'Rất Cao', badge: 'badge-red', desc: '3 ngày sinh tử 25–27 Tết cung bốc hơi 30–50%; cắt gói 4H đột ngột sẽ làm sập FR <65%.' },
+        { w: 'W7-27 (T) · 08–14/02', lunar: '03–09/01 ÂL (14/02 Valentine)', req: '08–10/02: 10K–30K | 11–14/02: 60K–110K', risk: 'Cao', badge: 'badge-orange', desc: 'Valentine rơi vào Chủ Nhật Mùng 9 Tết tạo đỉnh cầu hoa/quà khi nguồn cung chưa quay lại đủ.' },
+        { w: 'W8-27 (T+1) · 15–21/02', lunar: '10–16/01 ÂL (15/02 Thần Tài; 20/02 Rằm)', req: '130K–150K (Sốc ngay T2 15/02)', risk: 'Rất Cao', badge: 'badge-red', desc: 'Timeline Excel đang bỏ trống hoàn toàn; nếu không kéo cung từ Mùng 5–6 sẽ lặp lại cú sốc FR 65.6%.' }
+      ];
+
+      const actionPlans = [
+        { phase: 'G1', stage: 'GĐ 1 · W1-27<br/><span class="mono">28/12–03/01</span>', risk: 'Đỉnh 31/12 (~190K); nghỉ T6–CN làm hụt cung HAN.', perf: 'Bật Surge/Peak Bonus chiều 31/12; nâng hạn mức COD Balance đội Baga.', ret: 'Thưởng Tết DL (31/12–02/01) + Lookback 2026; Call/Push giữ FT trực T6–CN.', kpi: 'NW FR ≥ 79% · HAN FR ≥ 74%<br/><em>(Ops + DM Supply)</em>' },
+        { phase: 'G2', stage: 'GĐ 2 · W2–W3<br/><span class="mono">04/01–17/01</span>', risk: '08/01 vào Mùng 1 Chạp; rủi ro tụt Auto-Accept & Return CR cao.', perf: 'Khóa cấu hình giữ aa_pct ≥60%; ràng buộc Return CR PoC ≤12% mới mở thưởng.', ret: 'Chốt 100% tuyển NIM & phát Baga trước 15/01; nhiệm vụ Inactive tích lượt chuỗi 3–5 ngày.', kpi: 'Active Drv ≥ 15,200/d · NW FR ≥ 82%<br/><em>(DE + Acquisition)</em>' },
+        { phase: 'G3', stage: 'GĐ 3 · W4-27<br/><span class="mono">18/01–24/01</span>', risk: 'Cầu vọt 180K–205K quanh Rằm Chạp (22/01); Util >84%.', perf: 'Trích 30% thưởng tuần sang Flash Bonus T6–CN (15h–19h); điều kiện Noti AR ≥65% / AA.', ret: 'Ra mắt Game Đinh Mùi Húc Lộc (18/01); mở Khung Vàng cuối tuần giữ PT/NLM online.', kpi: 'HAN FR ≥ 78% · Noti AR ≥ 70%<br/><em>(Ops + Product)</em>' },
+        { phase: 'G4', stage: 'GĐ 4 · W5-27<br/><span class="mono">25/01–31/01</span>', risk: 'Tuần quyết định: Cầu 210K–235K+; Game cũ dừng 29/01 bỏ trống Ông Táo.', perf: 'Cut-off gói 4H sau 13h từ 27/01; tăng ca sáng MiniHub (+2 lượt Húc); Flash Bonus 29–31/01.', ret: 'Kéo dài Game qua 30–31/01, bật x2 Lượt Húc ngày Ông Táo; giữ giải lớn Vé Vàng cho đợt sau.', kpi: 'NW FR ≥ 77–80% · HAN FR ≥ 73%<br/><em>(All DM &amp; Ops)</em>' },
+        { phase: 'G5', stage: 'GĐ 5 · W6-27<br/><span class="mono">01/02–07/02</span>', risk: '01–03/02 (25–27 Tết) mất 30–50% cung; 04–07/02 nghỉ Tết (M1 06/02).', perf: 'Dynamic Pricing theo quận/giờ cao điểm; dồn đội FT nội thành trực chiến 04–07/02 tại HAN.', ret: 'Gia hạn Game hết 03/02 (x3 Lượt Húc 25–27 Tết); trả Thưởng Đặc Biệt + gói Trực Xuyên Tết.', kpi: '25–27 Tết FR ≥ 72% · Tết HAN ≥ 68%<br/><em>(Ops + City Ops)</em>' },
+        { phase: 'G6', stage: 'GĐ 6 · W7–W8<br/><span class="mono">08/02–21/02</span>', risk: 'Valentine (14/02) &amp; Vía Thần Tài (15/02) bật cầu khi T+1 thiếu -26% tx.', perf: 'Flash Bonus sáng Vía Thần Tài (15/02) &amp; Valentine (14/02); mở lại gói 4H theo tỷ lệ tx online.', ret: 'Bổ sung Chiến dịch Khai Xuân 11–21/02: Lì xì đơn đầu + Livestream Vé Vàng M9–M10; Call CHL kéo FT/NLM HAN từ M5.', kpi: 'T+1 Drv ≥ 12,800/d (88%) · FR ≥ 79%<br/><em>(DM + DE + Ops)</em>' }
+      ];
+
+      /* ======================== TOOLTIP HELPER ======================== */
+      const tooltip = document.getElementById('chart-tooltip');
+      function showTip(evt, html) {
+        tooltip.innerHTML = html;
+        tooltip.classList.add('visible');
+        const pad = 14;
+        const rect = tooltip.getBoundingClientRect();
+        let x = evt.clientX + pad;
+        let y = evt.clientY - rect.height - pad;
+        if (x + rect.width > window.innerWidth - 10) x = evt.clientX - rect.width - pad;
+        if (y < 10) y = evt.clientY + pad;
+        tooltip.style.left = x + 'px';
+        tooltip.style.top = y + 'px';
+      }
+      function hideTip() { tooltip.classList.remove('visible'); }
+
+      /* ======================== TAB 1: WEEKLY CHART & TABLE ======================== */
+      const fmtInt = n => Math.round(n).toLocaleString('en-US');
+
+      function renderWeeklyChart(regionKey) {
+        const svg = document.getElementById('weekly-chart');
+        const meta = regionMeta[regionKey];
+        document.getElementById('target-fr-label').textContent = meta.targetFr + '%';
+        document.getElementById('weekly-takeaway-text').textContent = meta.takeaway;
+
+        const W = 1060, H = 360;
+        const m = { top: 30, right: 56, bottom: 56, left: 68 };
+        const cw = W - m.left - m.right;
+        const ch = H - m.top - m.bottom;
+
+        const maxReq = Math.max(...weeklyData.map(d => d.regions[regionKey].req)) * 1.15;
+        const minPct = 45, maxPct = 100;
+        const stepX = cw / weeklyData.length;
+        const barW = Math.min(46, stepX * 0.54);
+
+        const yReq = v => m.top + ch - (v / maxReq) * ch;
+        const yPct = p => m.top + ch - ((p - minPct) / (maxPct - minPct)) * ch;
+
+        let out = '';
+        // Gridlines (percentage axis)
+        [50, 60, 70, 80, 90, 100].forEach(p => {
+          const y = yPct(p);
+          out += `<line x1="${m.left}" y1="${y}" x2="${W - m.right}" y2="${y}" stroke="#E5E7EB" stroke-width="1"/>`;
+          out += `<text x="${W - m.right + 8}" y="${y + 4}" font-size="12" fill="#64748B" font-family="JetBrains Mono, monospace">${p}%</text>`;
+        });
+
+        // Left axis labels (Volume)
+        for (let i = 0; i <= 4; i++) {
+          const val = (maxReq / 4) * i;
+          const y = yReq(val);
+          out += `<text x="${m.left - 8}" y="${y + 4}" text-anchor="end" font-size="12" fill="#64748B" font-family="JetBrains Mono, monospace">${Math.round(val / 1000)}K</text>`;
+        }
+
+        // Target FR dashed line
+        const yt = yPct(meta.targetFr);
+        out += `<line x1="${m.left}" y1="${yt}" x2="${W - m.right}" y2="${yt}" stroke="#EF4444" stroke-width="1.8" stroke-dasharray="6 4"/>`;
+        out += `<text x="${m.left + 6}" y="${yt - 6}" font-size="12" font-weight="700" fill="#B91C1C">Target FR ${meta.targetFr}%</text>`;
+
+        // Bars
+        const arPts = [];
+        const frPts = [];
+        weeklyData.forEach((d, i) => {
+          const r = d.regions[regionKey];
+          const cx = m.left + stepX * i + stepX / 2;
+          const bx = cx - barW / 2;
+          const by = yReq(r.req);
+          const bh = m.top + ch - by;
+          const isPeak = d.id === 'W6' || d.id === 'W7';
+          const barFill = isPeak ? '#FDBA74' : '#CBD5E1';
+
+          out += `<rect x="${bx}" y="${by}" width="${barW}" height="${Math.max(2, bh)}" rx="6" fill="${barFill}" class="wk-hit" data-idx="${i}"/>`;
+          out += `<text x="${cx}" y="${by - 6}" text-anchor="middle" font-size="12" font-weight="700" fill="#334155" font-family="JetBrains Mono, monospace">${(r.req / 1000).toFixed(0)}K</text>`;
+
+          // X axis labels
+          out += `<text x="${cx}" y="${H - 30}" text-anchor="middle" font-size="12" font-weight="700" fill="#0E4174">${d.id}</text>`;
+          out += `<text x="${cx}" y="${H - 12}" text-anchor="middle" font-size="12" fill="#64748B">${d.lunar.split(' ')[0]}</text>`;
+
+          arPts.push(`${cx},${yPct(r.ar)}`);
+          frPts.push(`${cx},${yPct(r.fr)}`);
+        });
+
+        // Lines
+        out += `<polyline fill="none" stroke="#0E4174" stroke-width="3" stroke-linejoin="round" points="${arPts.join(' ')}"/>`;
+        out += `<polyline fill="none" stroke="#FF7F32" stroke-width="3.5" stroke-linejoin="round" points="${frPts.join(' ')}"/>`;
+
+        // Points & FR labels
+        weeklyData.forEach((d, i) => {
+          const r = d.regions[regionKey];
+          const cx = m.left + stepX * i + stepX / 2;
+          const yar = yPct(r.ar);
+          const yfr = yPct(r.fr);
+
+          out += `<circle cx="${cx}" cy="${yar}" r="4.5" fill="#0E4174" stroke="#FFFFFF" stroke-width="1.5"/>`;
+          out += `<circle cx="${cx}" cy="${yfr}" r="5.5" fill="#FF7F32" stroke="#FFFFFF" stroke-width="2"/>`;
+
+          const lblY = (i === 7 || i === 8) ? yfr + 18 : yfr - 10;
+          out += `<text x="${cx}" y="${lblY}" text-anchor="middle" font-size="12" font-weight="800" fill="#C2410C" font-family="JetBrains Mono, monospace">${r.fr.toFixed(1)}%</text>`;
+
+          // Invisible wide hit column for smooth hover
+          out += `<rect x="${m.left + stepX * i}" y="${m.top}" width="${stepX}" height="${ch}" fill="transparent" class="wk-hit" data-idx="${i}" style="cursor:pointer"/>`;
+        });
+
+        svg.innerHTML = out;
+
+        svg.querySelectorAll('.wk-hit').forEach(el => {
+          el.addEventListener('mousemove', evt => {
+            const idx = Number(el.getAttribute('data-idx'));
+            const d = weeklyData[idx];
+            const r = d.regions[regionKey];
+            showTip(evt, `
+              <div style="font-weight:800; color:#FF7F32; margin-bottom:4px;">${d.label} (${d.lunar})</div>
+              <div style="color:#CBD5E1; margin-bottom:6px;">${d.note} · ${meta.name}</div>
+              <div>Đơn/ngày: <strong class="mono">${fmtInt(r.req)}</strong></div>
+              <div>AR / FR: <strong class="mono">${r.ar.toFixed(2)}% / ${r.fr.toFixed(2)}%</strong></div>
+              <div>Active Drv/ngày: <strong class="mono">${fmtInt(r.drv)}</strong></div>
+              <div>NW Util / Noti AR: <strong class="mono">${d.util}% / ${d.notiAr}%</strong></div>
+            `);
+          });
+          el.addEventListener('mouseleave', hideTip);
+        });
+      }
+
+      function populateWeeklyTable() {
+        const tbody = document.getElementById('weekly-tbody');
+        tbody.innerHTML = weeklyData.map(d => {
+          const nw = d.regions.NW;
+          const han = d.regions.HAN;
+          const sgn = d.regions.SGN;
+          const exp = d.regions.EXP;
+          const frClass = nw.fr >= 80 ? 'badge-green' : (nw.fr >= 74 ? 'badge-orange' : 'badge-red');
+          return `
+            <tr class="${d.rowClass || ''}">
+              <th>${d.label}<div style="font-weight:500; font-size:12px; color:#64748B;">${d.note}</div></th>
+              <td>${d.lunar}</td>
+              <td class="num-col num"><strong>${fmtInt(d.totReq)}</strong><div style="font-size:12px;color:#64748B;">(${fmtInt(nw.req)}/d)</div></td>
+              <td class="num-col num">${fmtInt(d.comp)}</td>
+              <td class="num-col num">${nw.ar.toFixed(2)}%</td>
+              <td class="num-col"><span class="badge ${frClass} num">${nw.fr.toFixed(2)}%</span></td>
+              <td class="num-col num">${han.fr.toFixed(1)}% / ${sgn.fr.toFixed(1)}% / ${exp.fr.toFixed(1)}%</td>
+              <td class="num-col num"><strong>${fmtInt(nw.drv)}</strong></td>
+              <td class="num-col num">${d.onlPerDrv} (${d.util.toFixed(1)}%)</td>
+              <td class="num-col num" style="color:${d.notiAr < 65 ? '#B91C1C' : '#1E293B'}; font-weight:${d.notiAr < 65 ? 700 : 500}">${d.notiAr.toFixed(2)}%</td>
+              <td class="num-col num">${d.crTot.toFixed(2)}% (${d.crPoc.toFixed(2)}%)</td>
+              <td class="num-col num">${d.eph.toFixed(1)}K (${d.rewPct.toFixed(2)}%)</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      /* ======================== TAB 2: PEAK DAYS CHART & TABLE ======================== */
+      function renderPeaksChart() {
+        const svg = document.getElementById('peaks-chart');
+        const W = 1060, H = 360;
+        const m = { top: 28, right: 56, bottom: 56, left: 68 };
+        const cw = W - m.left - m.right;
+        const ch = H - m.top - m.bottom;
+
+        const maxReq = 260000;
+        const minPct = 40, maxPct = 100;
+        const stepX = cw / peakDays.length;
+        const barW = Math.min(44, stepX * 0.55);
+
+        const yReq = v => m.top + ch - (v / maxReq) * ch;
+        const yPct = p => m.top + ch - ((p - minPct) / (maxPct - minPct)) * ch;
+
+        let out = '';
+        [40, 55, 70, 85, 100].forEach(p => {
+          const y = yPct(p);
+          out += `<line x1="${m.left}" y1="${y}" x2="${W - m.right}" y2="${y}" stroke="#E5E7EB" stroke-width="1"/>`;
+          out += `<text x="${W - m.right + 8}" y="${y + 4}" font-size="12" fill="#64748B" font-family="JetBrains Mono, monospace">${p}%</text>`;
+        });
+
+        [0, 65000, 130000, 195000, 260000].forEach(v => {
+          const y = yReq(v);
+          out += `<text x="${m.left - 8}" y="${y + 4}" text-anchor="end" font-size="12" fill="#64748B" font-family="JetBrains Mono, monospace">${Math.round(v / 1000)}K</text>`;
+        });
+
+        const hanPts = [], sgnPts = [];
+        peakDays.forEach((d, i) => {
+          const cx = m.left + stepX * i + stepX / 2;
+          const bx = cx - barW / 2;
+
+          let curBase = 0;
+          const segs = [
+            { val: d.s1, color: '#0E4174' },
+            { val: d.s2, color: '#3B82F6' },
+            { val: d.s4, color: '#10B981' },
+            { val: d.sb, color: '#F59E0B' }
+          ];
+          segs.forEach(s => {
+            if (s.val <= 0) return;
+            const yTop = yReq(curBase + s.val);
+            const yBot = yReq(curBase);
+            out += `<rect x="${bx}" y="${yTop}" width="${barW}" height="${Math.max(1, yBot - yTop)}" fill="${s.color}"/>`;
+            curBase += s.val;
+          });
+
+          out += `<text x="${cx}" y="${yReq(d.req) - 6}" text-anchor="middle" font-size="12" font-weight="700" fill="#1E293B" font-family="JetBrains Mono, monospace">${(d.req / 1000).toFixed(0)}K</text>`;
+          out += `<text x="${cx}" y="${H - 30}" text-anchor="middle" font-size="12" font-weight="700" fill="#0E4174">${d.d}</text>`;
+          out += `<text x="${cx}" y="${H - 12}" text-anchor="middle" font-size="12" fill="#64748B">${d.dow.split('|')[1]}</text>`;
+
+          hanPts.push(`${cx},${yPct(d.hanF)}`);
+          sgnPts.push(`${cx},${yPct(d.sgnF)}`);
+        });
+
+        out += `<polyline fill="none" stroke="#EF4444" stroke-width="3" points="${hanPts.join(' ')}"/>`;
+        out += `<polyline fill="none" stroke="#FF7F32" stroke-width="3" points="${sgnPts.join(' ')}"/>`;
+
+        peakDays.forEach((d, i) => {
+          const cx = m.left + stepX * i + stepX / 2;
+          out += `<circle cx="${cx}" cy="${yPct(d.hanF)}" r="4.5" fill="#EF4444" stroke="#FFFFFF" stroke-width="1.5"/>`;
+          out += `<circle cx="${cx}" cy="${yPct(d.sgnF)}" r="4.5" fill="#FF7F32" stroke="#FFFFFF" stroke-width="1.5"/>`;
+          out += `<rect x="${m.left + stepX * i}" y="${m.top}" width="${stepX}" height="${ch}" fill="transparent" class="pk-hit" data-idx="${i}" style="cursor:pointer"/>`;
+        });
+
+        svg.innerHTML = out;
+        svg.querySelectorAll('.pk-hit').forEach(el => {
+          el.addEventListener('mousemove', evt => {
+            const d = peakDays[Number(el.getAttribute('data-idx'))];
+            showTip(evt, `
+              <div style="font-weight:800; color:#FF7F32; margin-bottom:4px;">${d.d} (${d.dow})</div>
+              <div>Tổng Req: <strong class="mono">${fmtInt(d.req)}</strong> (1H ${(d.s1/1000).toFixed(1)}K · 2H ${(d.s2/1000).toFixed(1)}K · 4H ${(d.s4/1000).toFixed(1)}K · BLK ${(d.sb/1000).toFixed(1)}K)</div>
+              <div>FR NW / HAN / SGN: <strong class="mono">${d.fr}% / ${d.hanF}% / ${d.sgnF}%</strong></div>
+              <div>Active Drv: <strong class="mono">${fmtInt(d.drv)}</strong> · Util <strong class="mono">${d.util}%</strong></div>
+              <div style="color:#FDE68A; margin-top:4px;">${d.note}</div>
+            `);
+          });
+          el.addEventListener('mouseleave', hideTip);
+        });
+      }
+
+      function populatePeaksTable() {
+        document.getElementById('peaks-tbody').innerHTML = peakDays.map(d => {
+          const frCls = d.fr >= 79 ? 'badge-green' : (d.fr >= 70 ? 'badge-orange' : 'badge-red');
+          return `
+            <tr class="${d.cls}">
+              <th>${d.d}<div style="font-size:12px; font-weight:500; color:#64748B;">${d.dow}</div></th>
+              <td class="num-col num"><strong>${fmtInt(d.req)}</strong></td>
+              <td class="num-col num">${(d.s1/1000).toFixed(1)}K / ${(d.s2/1000).toFixed(1)}K / ${(d.s4/1000).toFixed(1)}K / ${(d.sb/1000).toFixed(1)}K</td>
+              <td class="num-col num">${fmtInt(d.drv)}<div style="font-size:12px;color:#64748B;">(${(d.hanD/1000).toFixed(1)}K / ${(d.sgnD/1000).toFixed(1)}K)</div></td>
+              <td class="num-col num">${d.util}%</td>
+              <td class="num-col num">${d.nar}%</td>
+              <td class="num-col num">${d.cr}%</td>
+              <td class="num-col num">${d.eph}K</td>
+              <td class="num-col"><span class="badge ${frCls} num">${d.fr}%</span><div style="font-size:12px;color:#64748B;" class="num">${d.hanF}% / ${d.sgnF}%</div></td>
+              <td>${d.note}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      /* ======================== TAB 3: DRIVER CHARTS & TABLE ======================== */
+      function renderDriverCharts() {
+        // 1. Segment Behavior Horizontal Grouped Bars
+        const svg1 = document.getElementById('seg-behavior-chart');
+        const W = 540, H = 290, ml = 148, mr = 40, mt = 20, mb = 32;
+        const cw = W - ml - mr;
+        const rowH = (H - mt - mb) / segBehaviorPeak.length;
+        let out1 = '';
+
+        [0, 25, 50, 75, 100].forEach(v => {
+          const x = ml + (v / 100) * cw;
+          out1 += `<line x1="${x}" y1="${mt}" x2="${x}" y2="${H - mb}" stroke="#E5E7EB" stroke-width="1"/>`;
+          out1 += `<text x="${x}" y="${H - 10}" text-anchor="middle" font-size="12" fill="#64748B" font-family="JetBrains Mono, monospace">${v}%</text>`;
+        });
+
+        segBehaviorPeak.forEach((s, i) => {
+          const y0 = mt + i * rowH + 6;
+          out1 += `<text x="${ml - 10}" y="${y0 + 18}" text-anchor="end" font-size="12" font-weight="700" fill="#1E293B">${s.label}</text>`;
+          const wNar = (s.nar / 100) * cw;
+          const wCr = (s.cr / 100) * cw;
+          out1 += `<rect x="${ml}" y="${y0}" width="${wNar}" height="14" rx="4" fill="#0E4174"/>`;
+          out1 += `<text x="${ml + wNar + 6}" y="${y0 + 12}" font-size="12" font-weight="700" fill="#0E4174" font-family="JetBrains Mono, monospace">${s.nar}%</text>`;
+          out1 += `<rect x="${ml}" y="${y0 + 18}" width="${wCr}" height="14" rx="4" fill="#EF4444"/>`;
+          out1 += `<text x="${ml + wCr + 6}" y="${y0 + 30}" font-size="12" font-weight="700" fill="#B91C1C" font-family="JetBrains Mono, monospace">${s.cr}%</text>`;
+        });
+        svg1.innerHTML = out1;
+
+        // 2. Reward DOW Skew
+        const svg2 = document.getElementById('reward-dow-chart');
+        const m2 = { top: 26, right: 20, bottom: 42, left: 54 };
+        const cw2 = W - m2.left - m2.right;
+        const ch2 = H - m2.top - m2.bottom;
+        const step2 = cw2 / rewardDow.length;
+        const bw2 = Math.min(42, step2 * 0.6);
+        const maxV = 40;
+        let out2 = '';
+
+        [0, 10, 20, 30, 40].forEach(v => {
+          const y = m2.top + ch2 - (v / maxV) * ch2;
+          out2 += `<line x1="${m2.left}" y1="${y}" x2="${W - m2.right}" y2="${y}" stroke="#E5E7EB" stroke-width="1"/>`;
+          out2 += `<text x="${m2.left - 8}" y="${y + 4}" text-anchor="end" font-size="12" fill="#64748B" font-family="JetBrains Mono, monospace">${v}M</text>`;
+        });
+
+        rewardDow.forEach((d, i) => {
+          const cx = m2.left + step2 * i + step2 / 2;
+          const by = m2.top + ch2 - (d.val / maxV) * ch2;
+          const bh = m2.top + ch2 - by;
+          const fill = d.highlight ? '#FF7F32' : '#94A3B8';
+          out2 += `<rect x="${cx - bw2 / 2}" y="${by}" width="${bw2}" height="${bh}" rx="6" fill="${fill}"/>`;
+          out2 += `<text x="${cx}" y="${by - 6}" text-anchor="middle" font-size="12" font-weight="700" fill="${d.highlight ? '#C2410C' : '#334155'}" font-family="JetBrains Mono, monospace">${d.val}M</text>`;
+          out2 += `<text x="${cx}" y="${H - 14}" text-anchor="middle" font-size="12" font-weight="700" fill="#1E293B">${d.dow}</text>`;
+        });
+        svg2.innerHTML = out2;
+
+        // Populate segment matrix table
+        document.getElementById('seg-tbody').innerHTML = segMatrix.map(r => `
+          <tr>
+            <th>${r.phase}</th>
+            <td>${r.seg}</td>
+            <td class="num-col num">${r.drv}</td>
+            <td class="num-col num">${r.onl}</td>
+            <td class="num-col num">${r.stp}</td>
+            <td class="num-col num">${r.eph}</td>
+            <td class="num-col num">${r.nar}</td>
+            <td class="num-col num">${r.cr}</td>
+          </tr>
+        `).join('');
+      }
+
+      /* ======================== TAB 4: FORECAST TABLE ======================== */
+      function populateForecastTable() {
+        document.getElementById('forecast-tbody').innerHTML = forecast2027.map(r => `
+          <tr>
+            <th>${r.w}</th>
+            <td>${r.lunar}</td>
+            <td class="num-col num"><strong>${r.req}</strong></td>
+            <td><span class="badge ${r.badge}">${r.risk}</span></td>
+            <td>${r.desc}</td>
+          </tr>
+        `).join('');
+      }
+
+      /* ======================== TAB 5: ACTION PLAN TABLE ======================== */
+      function populateActionTable(filterPhase) {
+        const list = filterPhase === 'ALL' ? actionPlans : actionPlans.filter(a => a.phase === filterPhase);
+        document.getElementById('action-tbody').innerHTML = list.map(a => `
+          <tr>
+            <th>${a.stage}</th>
+            <td>${a.risk}</td>
+            <td>${a.perf}</td>
+            <td>${a.ret}</td>
+            <td>${a.kpi}</td>
+          </tr>
+        `).join('');
+      }
+
+      /* ======================== TABS BEHAVIOR (Modern Web Guidance) ======================== */
+      const tablist = document.querySelector('[role="tablist"]');
+      const tabs = Array.from(tablist.querySelectorAll('[role="tab"]'));
+      const panels = tabs.map(t => document.querySelector(`[role="tabpanel"][aria-labelledby="${t.id}"]`));
+      const toggleAllBtn = document.getElementById('toggle-all-btn');
+      let showAll = false;
+
+      function selectTab(targetTab, focusTab = true) {
+        if (showAll) {
+          showAll = false;
+          document.body.classList.remove('show-all-panels');
+          toggleAllBtn.setAttribute('aria-pressed', 'false');
+          toggleAllBtn.textContent = 'Xem Tất Cả / In PDF';
+        }
+        tabs.forEach((tab, idx) => {
+          const isSel = tab === targetTab;
+          tab.setAttribute('aria-selected', String(isSel));
+          const panel = panels[idx];
+          if (isSel) {
+            panel.removeAttribute('hidden');
+            panel.setAttribute('tabindex', '0');
+          } else {
+            panel.setAttribute('hidden', 'until-found');
+            panel.removeAttribute('tabindex');
+          }
+        });
+        targetTab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        if (focusTab) targetTab.focus();
+      }
+
+      tabs.forEach((tab, idx) => {
+        tab.addEventListener('click', () => selectTab(tab, false));
+        tab.addEventListener('keydown', evt => {
+          let nextIdx = null;
+          if (evt.key === 'ArrowRight') nextIdx = (idx + 1) % tabs.length;
+          else if (evt.key === 'ArrowLeft') nextIdx = (idx - 1 + tabs.length) % tabs.length;
+          else if (evt.key === 'Home') nextIdx = 0;
+          else if (evt.key === 'End') nextIdx = tabs.length - 1;
+          if (nextIdx !== null) {
+            evt.preventDefault();
+            selectTab(tabs[nextIdx], true);
+          }
+        });
+      });
+
+      // Find-in-page auto-reveal via beforematch
+      panels.forEach((panel, idx) => {
+        panel.addEventListener('beforematch', () => {
+          selectTab(tabs[idx], false);
+        });
+      });
+
+      toggleAllBtn.addEventListener('click', () => {
+        showAll = !showAll;
+        toggleAllBtn.setAttribute('aria-pressed', String(showAll));
+        document.body.classList.toggle('show-all-panels', showAll);
+        if (showAll) {
+          toggleAllBtn.textContent = 'Quay Lại Chế Độ Tab';
+          panels.forEach(p => p.removeAttribute('hidden'));
+        } else {
+          toggleAllBtn.textContent = 'Xem Tất Cả / In PDF';
+          const activeTab = tabs.find(t => t.getAttribute('aria-selected') === 'true') || tabs[0];
+          selectTab(activeTab, false);
+        }
+      });
+
+      /* ======================== INTERACTIVE FILTERS ======================== */
+      document.querySelectorAll('[data-region]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-region]').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          renderWeeklyChart(btn.getAttribute('data-region'));
+        });
+      });
+
+      document.querySelectorAll('[data-phase]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-phase]').forEach(b => b.classList.remove('active-orange'));
+          btn.classList.add('active-orange');
+          populateActionTable(btn.getAttribute('data-phase'));
+        });
+      });
+
+      /* ======================== INIT ======================== */
+      renderWeeklyChart('NW');
+      populateWeeklyTable();
+      renderPeaksChart();
+      populatePeaksTable();
+      renderDriverCharts();
+      populateForecastTable();
+      populateActionTable('ALL');
+    })();
+  </script>
+</body>
+</html>

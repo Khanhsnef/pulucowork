@@ -154,24 +154,35 @@ def process_update(update: dict[str, Any]) -> None:
     if is_edited:
         return
 
-    # STEP B: STRICT OWNER-ONLY RESPONSE GATE
-    # Bot stays 100% invisible & silent to everyone except Owner (Khanh).
-    if not group_memory.is_owner_user(message.get("from")):
+    # STEP B: ACCESS GATE
+    # Owner has full access everywhere; non-owner members may interact ONLY inside whitelisted OPEN_GROUP_IDS.
+    is_owner = group_memory.is_owner_user(message.get("from"))
+    is_open_grp = is_group and group_memory.is_open_group(chat_id)
+    if not is_owner and not is_open_grp:
         return
 
     # Allow Owner to send a photo without caption in DM for direct Vision analysis
-    if not text and not is_group and group_memory._extract_photo_file_id(message):
+    if not text and is_owner and not is_group and group_memory._extract_photo_file_id(message):
         text = "Đọc và phân tích ngắn gọn nội dung bức ảnh này giúp tôi."
 
     if not text:
         return
 
-    # STEP C: COMMAND & NATURAL MESSAGE ROUTING (OWNER VERIFIED)
+    # STEP C: COMMAND & NATURAL MESSAGE ROUTING
     if text.startswith("/"):
         cmd = text.split()[0].split("@")[0].lower()
         arg = text.partition(" ")[2].strip()
         arg_low = arg.lower()
         force_refresh = arg_low == "refresh"
+
+        # Strictly block Owner-only private commands from non-owner members even in open groups
+        owner_only_cmds = {
+            "/reply", "/rep", "/todo", "/mentions", "/tasks",
+            "/groups", "/sendto", "/clear_group",
+            "/mac", "/health", "/mac_clean", "/status", "/whoami",
+        }
+        if not is_owner and cmd in owner_only_cmds:
+            return
 
         if cmd in ("/report", "/ops", "/sgn"):
             bot_core.send_typing(chat_id, message_thread_id=thread_id)
@@ -306,10 +317,11 @@ class handler(BaseHTTPRequestHandler):
                 "ok": True,
                 "service": "dmai-chat-bot",
                 "bot": "@DMAIChat_Bot",
-                "version": "3.1-owner-group-assistant-mentions",
+                "version": "3.2-open-group-whitelist",
                 "mode": "vercel-webhook",
                 "bot_configured": bool(bot_core.TOKEN),
                 "owner_only": bool(group_memory.OWNER_USER_ID),
+                "open_groups": sorted(group_memory.OPEN_GROUP_IDS),
                 "memory_gist_configured": group_memory._gist_configured(),
                 "mention_cron_ready": bool(os.environ.get("CRON_SECRET")),
                 "vision_enabled": bool(bot_core.GEMINI_API_KEY),

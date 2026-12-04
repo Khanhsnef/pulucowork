@@ -1,0 +1,1296 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Báo Cáo Vận Hành Khu Vực (HAN · SGN · EXP) — Tết 2027 V2</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Lexend:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    :root {
+      --blue: #0E4174; --blue-mid: #0284C7; --indigo: #4F46E5;
+      --orange: #FF6B00; --green: #10B981; --teal: #0D9488;
+      --purple: #7C3AED; --amber: #F59E0B; --red: #EF4444;
+      --bg: #F8FAFC; --surface: #FFFFFF; --muted-bg: #F1F5F9;
+      --border: #E2E8F0; --text: #1E293B; --text-dim: #64748B;
+    }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0; padding: 0; background-color: var(--bg); color: var(--text);
+      font-family: 'Lexend', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 13.5px; line-height: 1.55; -webkit-font-smoothing: antialiased;
+    }
+    .mono, .num { font-family: 'JetBrains Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+    .container { max-width: 1420px; margin: 0 auto; padding: 0 20px; }
+
+    /* HEADER */
+    .top-header {
+      background: linear-gradient(135deg, #0E4174 0%, #154E8A 70%, #1E5B9E 100%);
+      color: #FFFFFF; padding: 24px 0 20px; border-bottom: 4px solid var(--orange);
+    }
+    .header-flex { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px; }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700;
+      letter-spacing: 0.05em; text-transform: uppercase; background: rgba(255,255,255,0.14);
+      padding: 4px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.25);
+    }
+    .h1-title { margin: 10px 0 4px; font-size: clamp(20px, 2.3vw, 26px); font-weight: 800; letter-spacing: -0.02em; }
+    .h1-sub { margin: 0; font-size: 13px; color: rgba(255,255,255,0.86); max-width: 860px; }
+    .header-badges { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+    .pill-orange { background: var(--orange); color: #FFFFFF; padding: 5px 14px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .header-note { font-size: 12px; color: rgba(255,255,255,0.82); text-align: right; }
+
+    /* STICKY NAV + GLOBAL FILTER BAR */
+    .sticky-bar {
+      position: sticky; top: 0; z-index: 40; background-color: rgba(255,255,255,0.96);
+      backdrop-filter: blur(8px); border-bottom: 1px solid var(--border);
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+    }
+    .nav-inner {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; padding: 10px 20px; max-width: 1420px; margin: 0 auto;
+    }
+    .anchor-links { display: flex; flex-wrap: wrap; gap: 6px; }
+    .anchor-links a {
+      text-decoration: none; font-size: 12px; font-weight: 700; color: var(--blue);
+      background: var(--muted-bg); padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border);
+      transition: all 0.15s ease;
+    }
+    .anchor-links a:hover { background: var(--blue); color: #FFFFFF; border-color: var(--blue); }
+    .range-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .range-btn {
+      appearance: none; border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      padding: 6px 12px; border-radius: 999px; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .range-btn.active { background: var(--orange); color: #FFFFFF; border-color: var(--orange); }
+
+    /* SECTIONS */
+    .main-body { padding: 22px 20px 52px; display: flex; flex-direction: column; gap: 28px; max-width: 1420px; margin: 0 auto; }
+    .sec-head {
+      display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 10px;
+      border-left: 5px solid var(--orange); padding-left: 14px; margin-bottom: 14px;
+    }
+    .sec-title { margin: 0; font-size: 19px; font-weight: 800; color: var(--blue); }
+    .sec-sub { margin: 0; font-size: 12.5px; color: var(--text-dim); }
+
+    /* GRIDS & CARDS */
+    .dual-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    @media (max-width: 1020px) { .dual-grid { grid-template-columns: 1fr; } }
+    .tri-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    @media (max-width: 1080px) { .tri-grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 20px;
+      padding: 18px 20px; min-width: 0; display: flex; flex-direction: column; gap: 10px;
+    }
+    .card.exp-card { border-top: 4px solid var(--teal); background: #FFFFFF; }
+    .card-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .c-title { margin: 0; font-size: 14.5px; font-weight: 800; color: var(--blue); }
+    .c-sub { margin: 2px 0 0; font-size: 12px; color: var(--text-dim); }
+    .region-chip {
+      font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 999px;
+      background: #EFF6FF; color: var(--blue); border: 1px solid #BFDBFE; white-space: nowrap;
+    }
+    .region-chip.sgn { background: #ECFDF5; color: #047857; border-color: #A7F3D0; }
+    .region-chip.exp { background: #F0FDFA; color: #0F766E; border-color: #99F6E4; }
+
+    .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--text); font-weight: 600; }
+    .lg-item { display: inline-flex; align-items: center; gap: 5px; }
+    .sw-sq { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+    .sw-ln { width: 16px; height: 3px; border-radius: 2px; display: inline-block; }
+    .sw-dash { width: 16px; height: 0; border-top: 2px dashed var(--red); display: inline-block; }
+
+    .svg-scroll { width: 100%; overflow-x: auto; }
+    .svg-box { display: block; width: 100%; min-width: 540px; height: auto; }
+    .svg-box-wide { display: block; width: 100%; min-width: 680px; height: auto; }
+
+    /* FORMULA / DATA LIMIT BOX */
+    .notice-box {
+      background: #FFFBEB; border: 1px solid #FDE68A; border-left: 5px solid var(--amber);
+      border-radius: 16px; padding: 14px 18px; font-size: 12.5px; color: #451A03;
+    }
+    .notice-box strong { color: #92400E; }
+    .notice-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 8px; }
+    @media (max-width: 900px) { .notice-grid { grid-template-columns: 1fr; } }
+    .notice-item { background: rgba(255,255,255,0.75); border: 1px solid #FDE68A; border-radius: 10px; padding: 8px 10px; }
+
+    /* RESPONSIVE TABLES (Modern Web Guidance) */
+    .table-wrapper {
+      overflow: auto; max-inline-size: 100%; max-block-size: min(480px, 72vh);
+      container-type: inline-size; border: 1px solid var(--border); border-radius: 14px; background: var(--surface);
+    }
+    .table-wrapper:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+    table.dt { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12.5px; color: var(--text); background: var(--surface); }
+    .dt thead { position: sticky; inset-block-start: 0; z-index: 3; }
+    .dt thead th {
+      background: var(--blue); color: #FFFFFF; font-weight: 700; font-size: 12px;
+      padding: 10px 10px; text-align: left; border-bottom: 2px solid var(--orange); white-space: nowrap;
+    }
+    .dt thead th.num-c, .dt tbody td.num-c { text-align: right; }
+    .dt tbody th, .dt tbody td {
+      padding: 8px 10px; border-bottom: 1px solid var(--border); background: var(--surface); vertical-align: top;
+    }
+    .dt tbody th {
+      position: sticky; inset-inline-start: 0; z-index: 2; text-align: left;
+      font-weight: 700; color: var(--blue); border-right: 1px solid var(--border); white-space: nowrap;
+    }
+    .dt tbody tr:hover th, .dt tbody tr:hover td { background: #F8FAFC; }
+    .dt tbody tr.tr-warn th, .dt tbody tr.tr-warn td { background: #FFF7ED; }
+    .dt tbody tr.tr-bad th, .dt tbody tr.tr-bad td { background: #FEF2F2; }
+
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+    .b-red { background: #FEE2E2; color: #B91C1C; }
+    .b-org { background: #FFEDD5; color: #C2410C; }
+    .b-grn { background: #D1FAE5; color: #047857; }
+    .b-blu { background: #DBEAFE; color: #1D4ED8; }
+
+    /* OVERVIEW CARDS */
+    .ov-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 18px 20px;
+      display: flex; flex-direction: column; gap: 10px; border-top: 5px solid var(--blue);
+    }
+    .ov-card.ov-sgn { border-top-color: var(--green); }
+    .ov-card.ov-exp { border-top-color: var(--teal); }
+    .ov-card h3 { margin: 0; font-size: 16px; font-weight: 800; color: var(--blue); }
+    .ov-block { font-size: 12.5px; padding: 8px 10px; border-radius: 10px; background: var(--muted-bg); }
+    .ov-block strong { color: var(--blue); display: block; margin-bottom: 2px; font-size: 12px; text-transform: uppercase; }
+    .ov-block.risk { background: #FEF2F2; border: 1px solid #FECACA; }
+    .ov-block.risk strong { color: #B91C1C; }
+
+    /* CLOSING 3-COLUMN SCIENTIFIC AUDIT */
+    .audit-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 18px 20px;
+    }
+    .audit-card h3 { margin: 0 0 10px; font-size: 15px; font-weight: 800; color: var(--blue); display: flex; align-items: center; gap: 8px; }
+    .audit-card ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; font-size: 12.5px; }
+    .audit-card.hyp h3 { color: #B45309; }
+    .audit-card.gap h3 { color: #B91C1C; }
+
+    .tooltip {
+      position: fixed; z-index: 999; pointer-events: none; background: #0F172A; color: #FFFFFF;
+      border-radius: 12px; padding: 10px 12px; font-size: 12px; line-height: 1.45;
+      box-shadow: 0 10px 24px rgba(15,23,42,0.28); max-width: 310px; opacity: 0; transition: opacity 0.1s;
+    }
+    .tooltip.show { opacity: 1; }
+    footer { border-top: 1px solid var(--border); padding: 18px 20px 28px; max-width: 1420px; margin: 0 auto; font-size: 12px; color: var(--text-dim); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+  </style>
+</head>
+<body>
+
+  <header class="top-header">
+    <div class="container header-flex">
+      <div>
+        <span class="eyebrow">Ahamove Operations Analytics · Regional View (V2)</span>
+        <h1 class="h1-title">DASHBOARD PHÂN TÍCH VẬN HÀNH TẾT DL – TẾT ÂL: HAN · SGN · EXP (THEO TUẦN T2–CN)</h1>
+        <p class="h1-sub">Tách biệt hoàn toàn HAN, SGN và nhóm phụ EXP; đồng bộ trục thời gian và thang đo; tính mọi tỷ lệ từ tổng tử số / mẫu số; đánh dấu minh bạch tuần thiếu ngày &amp; khoảng dữ liệu trống sau 28/02/2026.</p>
+      </div>
+      <div class="header-badges">
+        <span class="pill-orange">Dữ liệu thực tế: 01/12/2025 – 28/02/2026 (90 ngày)</span>
+        <span class="header-note">Tết 2026 (M1: 17/02/2026) → Ánh xạ Tết Đinh Mùi 2027 (M1: 06/02/2027 · Sớm hơn 11 ngày)</span>
+      </div>
+    </div>
+  </header>
+
+  <nav class="sticky-bar" aria-label="Điều hướng phân hệ">
+    <div class="nav-inner">
+      <div class="anchor-links">
+        <a href="#sec-demand">1. Demand (HAN · SGN · EXP)</a>
+        <a href="#sec-driver">2. Driver Activity</a>
+        <a href="#sec-overview">3. Regional Overview &amp; Action Plan</a>
+        <a href="#sec-closing">4. Insights · Giả Thuyết · Data Gaps</a>
+      </div>
+      <div class="range-group" role="group" aria-label="Khoảng thời gian hiển thị">
+        <button type="button" class="range-btn active" data-window="tet">Trọng tâm Tết DL → T+1 (29/12–28/02 · 9 tuần)</button>
+        <button type="button" class="range-btn" data-window="all">Toàn bộ dữ liệu gốc (01/12–28/02 · 13 tuần)</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="main-body">
+
+    <!-- ==================== SECTION 1: DEMAND ==================== -->
+    <section id="sec-demand">
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-title">1. DEMAND ANALYSIS — SO SÁNH TUẦN (THỨ 2 – CHỦ NHẬT) &amp; NGÀY ĐỒNG BỘ</h2>
+          <p class="sec-sub">Thể hiện riêng Volume (Requested · Accept · Completed) và Biểu đồ phụ Tỷ lệ (AR · FR). Không gộp EXP vào HAN/SGN.</p>
+        </div>
+      </div>
+
+      <!-- HAN vs SGN WEEKLY PAIR -->
+      <div class="dual-grid">
+        <!-- HAN -->
+        <article class="card">
+          <div class="card-top">
+            <div>
+              <h3 class="c-title">HAN — Sản Lượng Tuần (T2–CN) &amp; Tỷ Lệ AR / FR | <span class="win-lbl">29/12/2025–28/02/2026</span> | Đơn vị: Đơn hàng &amp; %</h3>
+              <p class="c-sub">Thang đo đồng bộ với SGN (0–660K đơn/tuần). Tuần 23–28/02 là tuần 6/7 ngày; cột cuối đánh dấu thiếu data sau 28/02.</p>
+            </div>
+            <span class="region-chip">Khu vực: HAN</span>
+          </div>
+          <div class="legend">
+            <span class="lg-item"><span class="sw-sq" style="background:#0E4174"></span>Requested</span>
+            <span class="lg-item"><span class="sw-sq" style="background:#0284C7"></span>Accept</span>
+            <span class="lg-item"><span class="sw-sq" style="background:#10B981"></span>Completed</span>
+            <span class="lg-item"><span class="sw-ln" style="background:#4F46E5"></span>AR (Target 85%)</span>
+            <span class="lg-item"><span class="sw-ln" style="background:#FF6B00"></span>FR (Target 80%)</span>
+          </div>
+          <div class="svg-scroll"><svg id="svg-wk-vol-HAN" class="svg-box" viewBox="0 0 640 230"></svg></div>
+          <div class="svg-scroll"><svg id="svg-wk-rate-HAN" class="svg-box" viewBox="0 0 640 165"></svg></div>
+        </article>
+
+        <!-- SGN -->
+        <article class="card">
+          <div class="card-top">
+            <div>
+              <h3 class="c-title">SGN — Sản Lượng Tuần (T2–CN) &amp; Tỷ Lệ AR / FR | <span class="win-lbl">29/12/2025–28/02/2026</span> | Đơn vị: Đơn hàng &amp; %</h3>
+              <p class="c-sub">Thang đo đồng bộ với HAN (0–660K đơn/tuần). Tỷ lệ tính theo tổng tử số/mẫu số từng tuần.</p>
+            </div>
+            <span class="region-chip sgn">Khu vực: SGN</span>
+          </div>
+          <div class="legend">
+            <span class="lg-item"><span class="sw-sq" style="background:#0E4174"></span>Requested</span>
+            <span class="lg-item"><span class="sw-sq" style="background:#0284C7"></span>Accept</span>
+            <span class="lg-item"><span class="sw-sq" style="background:#10B981"></span>Completed</span>
+            <span class="lg-item"><span class="sw-ln" style="background:#4F46E5"></span>AR (Target 93%)</span>
+            <span class="lg-item"><span class="sw-ln" style="background:#FF6B00"></span>FR (Target 85%)</span>
+          </div>
+          <div class="svg-scroll"><svg id="svg-wk-vol-SGN" class="svg-box" viewBox="0 0 640 230"></svg></div>
+          <div class="svg-scroll"><svg id="svg-wk-rate-SGN" class="svg-box" viewBox="0 0 640 165"></svg></div>
+        </article>
+      </div>
+
+      <!-- EXP SUB-REGION SEPARATE -->
+      <article class="card exp-card" style="margin-top:16px;">
+        <div class="card-top">
+          <div>
+            <h3 class="c-title">EXP (Expansion — Nhóm Phụ Độc Lập) — Sản Lượng Tuần &amp; AR / FR | <span class="win-lbl">29/12/2025–28/02/2026</span> | Đơn vị: Đơn hàng &amp; %</h3>
+            <p class="c-sub">Tách riêng khỏi HAN &amp; SGN. Thang đo volume phù hợp quy mô EXP (0–100K đơn/tuần), cùng trục X và thang tỷ lệ (50%–100%).</p>
+          </div>
+          <span class="region-chip exp">Nhóm phụ riêng: EXP</span>
+        </div>
+        <div class="dual-grid">
+          <div class="svg-scroll"><svg id="svg-wk-vol-EXP" class="svg-box" viewBox="0 0 640 215"></svg></div>
+          <div class="svg-scroll"><svg id="svg-wk-rate-EXP" class="svg-box" viewBox="0 0 640 215"></svg></div>
+        </div>
+      </article>
+
+      <!-- DAILY SYNCHRONIZED CHARTS -->
+      <div class="dual-grid" style="margin-top:16px;">
+        <article class="card">
+          <div class="card-top">
+            <div>
+              <h3 class="c-title">HAN — Xu Hướng Ngày (Requested vs Completed) &amp; AR / FR | <span class="win-lbl">29/12/2025–28/02/2026</span> | Đơn vị: Đơn/ngày &amp; %</h3>
+              <p class="c-sub">Đồng bộ trục ngày với SGN (0–120K/ngày). Vạch đứng đánh dấu mốc Tết DL, Rằm Chạp, Ông Táo, Nghỉ Tết, Vía Thần Tài.</p>
+            </div>
+          </div>
+          <div class="svg-scroll"><svg id="svg-day-vol-HAN" class="svg-box" viewBox="0 0 640 175"></svg></div>
+          <div class="svg-scroll"><svg id="svg-day-rate-HAN" class="svg-box" viewBox="0 0 640 145"></svg></div>
+        </article>
+
+        <article class="card">
+          <div class="card-top">
+            <div>
+              <h3 class="c-title">SGN — Xu Hướng Ngày (Requested vs Completed) &amp; AR / FR | <span class="win-lbl">29/12/2025–28/02/2026</span> | Đơn vị: Đơn/ngày &amp; %</h3>
+              <p class="c-sub">Đồng bộ trục ngày &amp; thang đo với HAN. Chấm đỏ đánh dấu ngày FR suy giảm dưới ngưỡng cảnh báo.</p>
+            </div>
+          </div>
+          <div class="svg-scroll"><svg id="svg-day-vol-SGN" class="svg-box" viewBox="0 0 640 175"></svg></div>
+          <div class="svg-scroll"><svg id="svg-day-rate-SGN" class="svg-box" viewBox="0 0 640 145"></svg></div>
+        </article>
+      </div>
+
+      <!-- DAILY ANOMALY TABLE -->
+      <article class="card" style="margin-top:16px;">
+        <div class="card-top">
+          <div>
+            <h3 class="c-title" id="tbl-daily-cap">Bảng Nhận Diện Ngày Volume Cao &amp; Ngày Suy Giảm AR / FR (HAN · SGN · EXP)</h3>
+            <p class="c-sub">Tách bạch theo từng vùng để nhận diện đỉnh cầu và điểm gãy SLA (bao gồm các ngày ngoài kỳ nghỉ Tết chính thức 16–22/02).</p>
+          </div>
+          <div class="range-group" role="group" aria-label="Lọc ngày nổi bật">
+            <button type="button" class="range-btn active" data-dayfilter="all">Tất cả mốc nổi bật</button>
+            <button type="button" class="range-btn" data-dayfilter="peak">Đỉnh Volume</button>
+            <button type="button" class="range-btn" data-dayfilter="drop">Suy giảm AR/FR</button>
+          </div>
+        </div>
+        <div tabindex="0" role="region" aria-labelledby="tbl-daily-cap" class="table-wrapper">
+          <table class="dt">
+            <thead>
+              <tr>
+                <th>Ngày (Thứ | ÂL)</th>
+                <th>Phân loại</th>
+                <th class="num-c">HAN Req (AR / FR)</th>
+                <th class="num-c">HAN Drv · Util</th>
+                <th class="num-c">SGN Req (AR / FR)</th>
+                <th class="num-c">SGN Drv · Util</th>
+                <th class="num-c">EXP Req (FR)</th>
+                <th>Tín hiệu Vận hành</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-daily-highlights"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <!-- ==================== SECTION 2: DRIVER ACTIVITY ==================== -->
+    <section id="sec-driver">
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-title">2. DRIVER ACTIVITY &amp; PRODUCTIVITY — THEO KHU VỰC (HAN · SGN · EXP)</h2>
+          <p class="sec-sub">Xu hướng tuần về số tài xế hoạt động TB/ngày, cơ cấu phân khúc, Online vs Busy Hours, Time Utilization và năng suất.</p>
+        </div>
+      </div>
+
+      <div class="notice-box" role="note" aria-label="Công thức và giới hạn dữ liệu Driver Performance">
+        <strong>QUY ƯỚC CÔNG THỨC &amp; GIỚI HẠN DỮ LIỆU (BẮT BUỘC):</strong>
+        <div class="notice-grid">
+          <div class="notice-item">
+            <strong>1. Số tài xế hoạt động (Không có <code>driver_id</code>):</strong><br/>
+            Tổng <code>total_driver</code> cộng qua nhiều ngày là <strong>Driver-Days (lượt tài xế-ngày)</strong>, <u>không phải số tài xế duy nhất trong tuần</u>. Biểu đồ hiển thị <strong>TB/ngày = sum(total_driver) / số ngày</strong> để chuẩn hóa cả tuần 6/7 ngày (23–28/02).
+          </div>
+          <div class="notice-item">
+            <strong>2. Sử dụng thời gian &amp; Tỷ lệ:</strong><br/>
+            <code>Time Utilization = sum(busy_hours) / sum(online_hours)</code>; <code>Noti AR = sum(accept_noti) / sum(total_noti)</code>; <code>CR = sum(cancel_order) / sum(accept_order)</code>. <em>Giới hạn:</em> <code>busy_hours</code> chưa tách thời gian đón vs giao vs chờ.
+          </div>
+          <div class="notice-item">
+            <strong>3. Năng suất &amp; Dữ liệu khuyết:</strong><br/>
+            <code>SPH = sum(total_stp) / sum(online_hours)</code>; <code>EPH = sum(order_income + reward_income) / sum(online_hours)</code>. <em>Giới hạn:</em> Có <code>87</code> dòng <code>city_id = NULL</code> (<code>1,555</code> driver-days) được tách riêng khỏi HAN/SGN/EXP; <code>1</code> dòng <code>01/01</code> khuyết <code>busy_hours</code>.
+          </div>
+        </div>
+      </div>
+
+      <!-- 2A: DRIVER BY SEGMENT -->
+      <div class="dual-grid" style="margin-top:16px;">
+        <article class="card">
+          <div class="card-top">
+            <div>
+              <h3 class="c-title">HAN — Tài Xế Hoạt Động TB/Ngày Theo Phân Khúc | <span class="win-lbl">29/12–28/02</span> | Đơn vị: Lượt tx/ngày</h3>
+              <p class="c-sub">Chồng theo 5 nhóm FT, PT, NLM, NIM, Return (cùng thang đo 0–8,000 tx/ngày với SGN).</p>
+            </div>
+            <span class="region-chip">HAN</span>
+          </div>
+          <div class="legend">
+            <span class="lg-item"><span class="sw-sq" style="background:#0E4174"></span>FT</span>
+            <span class="lg-item"><span class="sw-sq" style="background:#3B82F6"></span>PT</span>
+            <span class="lg-item"><span class="sw-sq" style="background:#10B981"></span>NLM</span>
+            <span class="lg-item"><span class="sw-sq" style="background:#F59E0B"></span>NIM</span>
+            <span class="lg-item"><span class="sw-sq" style="background:#EF4444"></span>Return</span>
+          </div>
+          <div class="svg-scroll"><svg id="svg-drv-seg-HAN" class="svg-box" viewBox="0 0 640 220"></svg></div>
+        </article>
+
+        <article class="card">
+          <div class="card-top">
+            <div>
+              <h3 class="c-title">SGN — Tài Xế Hoạt Động TB/Ngày Theo Phân Khúc | <span class="win-lbl">29/12–28/02</span> | Đơn vị: Lượt tx/ngày</h3>
+              <p class="c-sub">Chồng theo 5 nhóm FT, PT, NLM, NIM, Return (cùng thang đo 0–8,000 tx/ngày với HAN).</p>
+            </div>
+            <span class="region-chip sgn">SGN</span>
+          </div>
+          <div class="legend">
+            <span class="lg-item"><span class="sw-sq" style="background:#0E4174"></span>FT</span>
+            <span class="lg-item"><span class="sw-sq" style="background:#3B82F6"></span>PT</span>
+            <span class="lg-item"><span class="sw-sq" style="background:#10B981"></span>NLM</span>
+            <span class="lg-item"><span class="sw-sq" style="background:#F59E0B"></span>NIM</span>
+            <span class="lg-item"><span class="sw-sq" style="background:#EF4444"></span>Return</span>
+          </div>
+          <div class="svg-scroll"><svg id="svg-drv-seg-SGN" class="svg-box" viewBox="0 0 640 220"></svg></div>
+        </article>
+      </div>
+
+      <!-- 2B: ONLINE vs BUSY HOURS + UTILIZATION / NOTI AR / CR -->
+      <div class="dual-grid" style="margin-top:16px;">
+        <article class="card">
+          <div class="card-top">
+            <div>
+              <h3 class="c-title">HAN — Online vs Busy Hours TB/Ngày &amp; Utilization (%) | <span class="win-lbl">29/12–28/02</span> | Đơn vị: Giờ/ngày &amp; %</h3>
+              <p class="c-sub">Biểu đồ phụ bên dưới tách riêng Time Utilization (busy/online), Noti AR và Cancel Rate.</p>
+            </div>
+          </div>
+          <div class="legend">
+            <span class="lg-item"><span class="sw-sq" style="background:#0E4174"></span>Online h/ngày</span>
+            <span class="lg-item"><span class="sw-sq" style="background:#F59E0B"></span>Busy h/ngày</span>
+            <span class="lg-item"><span class="sw-ln" style="background:#7C3AED"></span>Util (%)</span>
+            <span class="lg-item"><span class="sw-ln" style="background:#0D9488"></span>Noti AR (%)</span>
+            <span class="lg-item"><span class="sw-ln" style="background:#EF4444"></span>Cancel Rate (%)</span>
+          </div>
+          <div class="svg-scroll"><svg id="svg-drv-hrs-HAN" class="svg-box" viewBox="0 0 640 190"></svg></div>
+          <div class="svg-scroll"><svg id="svg-drv-rat-HAN" class="svg-box" viewBox="0 0 640 165"></svg></div>
+        </article>
+
+        <article class="card">
+          <div class="card-top">
+            <div>
+              <h3 class="c-title">SGN — Online vs Busy Hours TB/Ngày &amp; Utilization (%) | <span class="win-lbl">29/12–28/02</span> | Đơn vị: Giờ/ngày &amp; %</h3>
+              <p class="c-sub">Đồng bộ thang đo (0–52K giờ/ngày) &amp; trục X với HAN để so sánh mức độ căng tải cung.</p>
+            </div>
+          </div>
+          <div class="legend">
+            <span class="lg-item"><span class="sw-sq" style="background:#0E4174"></span>Online h/ngày</span>
+            <span class="lg-item"><span class="sw-sq" style="background:#F59E0B"></span>Busy h/ngày</span>
+            <span class="lg-item"><span class="sw-ln" style="background:#7C3AED"></span>Util (%)</span>
+            <span class="lg-item"><span class="sw-ln" style="background:#0D9488"></span>Noti AR (%)</span>
+            <span class="lg-item"><span class="sw-ln" style="background:#EF4444"></span>Cancel Rate (%)</span>
+          </div>
+          <div class="svg-scroll"><svg id="svg-drv-hrs-SGN" class="svg-box" viewBox="0 0 640 190"></svg></div>
+          <div class="svg-scroll"><svg id="svg-drv-rat-SGN" class="svg-box" viewBox="0 0 640 165"></svg></div>
+        </article>
+      </div>
+
+      <!-- 2C: EXP DRIVER ACTIVITY + PRODUCTIVITY SPH/EPH -->
+      <div class="dual-grid" style="margin-top:16px;">
+        <article class="card exp-card">
+          <div class="card-top">
+            <div>
+              <h3 class="c-title">EXP (Nhóm Phụ Riêng) — Tài Xế, Giờ Online &amp; Utilization | <span class="win-lbl">29/12–28/02</span> | Đơn vị: Tx/ngày · Giờ · %</h3>
+              <p class="c-sub">Lưu ý: EXP hoàn toàn không có phân khúc FT (chủ yếu PT/NLM/NIM). Utilization nền chỉ 49%–67%.</p>
+            </div>
+            <span class="region-chip exp">EXP</span>
+          </div>
+          <div class="svg-scroll"><svg id="svg-drv-exp-combo" class="svg-box" viewBox="0 0 640 225"></svg></div>
+        </article>
+
+        <article class="card">
+          <div class="card-top">
+            <div>
+              <h3 class="c-title">So Sánh Năng Suất Tuần: SPH (Stops/Giờ Online) &amp; EPH (K VNĐ/Giờ) | HAN · SGN · EXP</h3>
+              <p class="c-sub">Nét liền: SPH (trục trái) | Nét đứt: EPH (trục phải). Đo hiệu suất khai thác thực tế trên mỗi giờ online.</p>
+            </div>
+          </div>
+          <div class="legend">
+            <span class="lg-item"><span class="sw-ln" style="background:#0E4174"></span>HAN SPH</span>
+            <span class="lg-item"><span class="sw-ln" style="background:#10B981"></span>SGN SPH</span>
+            <span class="lg-item"><span class="sw-ln" style="background:#0D9488"></span>EXP SPH</span>
+            <span class="lg-item"><span class="sw-dash" style="border-color:#FF6B00"></span>HAN EPH (K/h)</span>
+            <span class="lg-item"><span class="sw-dash" style="border-color:#4F46E5"></span>SGN EPH (K/h)</span>
+          </div>
+          <div class="svg-scroll"><svg id="svg-drv-prod" class="svg-box" viewBox="0 0 640 225"></svg></div>
+        </article>
+      </div>
+
+      <!-- DRIVER WEEKLY TABLE -->
+      <article class="card" style="margin-top:16px;">
+        <div class="card-top">
+          <div>
+            <h3 class="c-title" id="tbl-drv-cap">Bảng Tổng Hợp Driver Activity Theo Tuần (T2–CN) &amp; Khu Vực (HAN · SGN · EXP)</h3>
+            <p class="c-sub">Hiển thị song song <code>Driver-Days</code> (tổng lượt) và <code>TB/ngày</code> để bảo đảm minh bạch dữ liệu.</p>
+          </div>
+          <div class="range-group" role="group" aria-label="Chọn vùng bảng Driver">
+            <button type="button" class="range-btn active" data-drvreg="HAN">HAN</button>
+            <button type="button" class="range-btn" data-drvreg="SGN">SGN</button>
+            <button type="button" class="range-btn" data-drvreg="EXP">EXP</button>
+          </div>
+        </div>
+        <div tabindex="0" role="region" aria-labelledby="tbl-drv-cap" class="table-wrapper">
+          <table class="dt">
+            <thead>
+              <tr>
+                <th>Tuần (T2–CN)</th>
+                <th class="num-c">Driver-Days (Tổng)</th>
+                <th class="num-c">Tx TB/ngày</th>
+                <th class="num-c">FT / PT / NLM / NIM / Ret</th>
+                <th class="num-c">Online h (TB/d)</th>
+                <th class="num-c">Busy h (TB/d)</th>
+                <th class="num-c">Util (%)</th>
+                <th class="num-c">SPH (Stp/h)</th>
+                <th class="num-c">Stp/Tx-ngày</th>
+                <th class="num-c">EPH (K/h)</th>
+                <th class="num-c">Noti AR</th>
+                <th class="num-c">CR (%)</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-drv-weekly"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <!-- ==================== SECTION 3: OVERVIEW & ACTION ==================== -->
+    <section id="sec-overview">
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-title">3. REGIONAL OVERVIEW &amp; BẢNG ACTION THEO GIAI ĐOẠN (LIÊN KẾT SHEET TIMELINE 2027)</h2>
+          <p class="sec-sub">Tổng hợp tình hình riêng cho HAN, SGN và EXP kèm cơ chế Trigger can thiệp gắn trực tiếp vào từng mốc chiến dịch trên Timeline 2027.</p>
+        </div>
+      </div>
+
+      <div class="tri-grid">
+        <article class="ov-card">
+          <h3>OVERVIEW: HÀ NỘI (HAN)</h3>
+          <div class="ov-block"><strong>Insight chính</strong>Áp lực vận hành căng nhất cả nước: <code>Time Utilization</code> nền đã ở mức <strong>85%–86%</strong> ngay tuần thường, tăng vọt lên <strong>88.8%–89.7%</strong> (đỉnh ngày 92.0%) hai tuần cận Tết. Khi Util vượt 87%, <code>Noti AR</code> rơi xuống <strong>48.1%</strong> kéo <code>FR</code> sụt từ <strong>77.7%</strong> (12–18/01) xuống <strong>64.5%</strong> (09–15/02).</div>
+          <div class="ov-block"><strong>Ngày / Tuần bất thường</strong>• <strong>31/12 (Tất niên DL):</strong> 99,392 đơn, FR rơi <strong>63.2%</strong>.<br/>• <strong>08/02 (CN 21 Tết):</strong> Cung CN tụt gần một nửa còn 3,612 tx → FR sập đáy <strong>46.3%</strong>.<br/>• <strong>09–12/02 (22–25 Tết):</strong> Cầu >104K–113.8K/ngày trong khi cung rút dần → FR 58%–67.8%.<br/>• <strong>24–26/02 (T+1):</strong> Cầu bật lại ~60K–70K nhưng thiếu 32% tx → FR kẹt 58.4%–63.1%.</div>
+          <div class="ov-block"><strong>Tình hình nguồn cung tài xế</strong>Lệch mạnh theo dòng di cư ngoại tỉnh: đỉnh đạt <strong>7,127 tx/ngày</strong> (W10: 02–08/02), rút còn <strong>5,215 tx</strong> (W11), chỉ còn <strong>617 tx</strong> tuần Tết (Mùng 1 còn 123 tx) và tuần T+1 mới hồi <strong>4,409 tx/ngày</strong> (-38% so với đỉnh).</div>
+          <div class="ov-block risk"><strong>Rủi ro vận hành Tết 2027</strong>Nén lịch 11 ngày khiến HAN có nguy cơ thiếu cung kép vào cả cuối tuần 22–24/01, 31/01 (ngay sau Ông Táo 30/01) và tuần T+1 (15–21/02) khi thiếu gói kéo tài xế ngoại tỉnh quay lại.</div>
+        </article>
+
+        <article class="ov-card ov-sgn">
+          <h3>OVERVIEW: TP.HCM (SGN)</h3>
+          <div class="ov-block"><strong>Insight chính</strong>Nền tảng nguồn cung dày và ổn định hơn HAN: <code>Time Utilization</code> ngày thường chỉ <strong>74%–78%</strong>, giúp SGN giữ vững <strong>FR 84.2%–85.1%</strong> từ 29/12 đến 25/01. SLA chỉ bắt đầu rạn nứt khi sản lượng vượt <strong>637K đơn/tuần</strong> (Util chạm <strong>85.7%</strong> tại W10) làm FR tụt xuống <strong>76.5% → 74.1%</strong>.</div>
+          <div class="ov-block"><strong>Ngày / Tuần bất thường</strong>• <strong>06/02 (T6 19 Tết):</strong> Đỉnh cầu 104,406 đơn, FR tụt <strong>71.5%</strong>.<br/>• <strong>11/02 (T4 24 Tết):</strong> 95,037 đơn khi cung tụt về 6,481 tx → FR <strong>69.2%</strong>.<br/>• <strong>26/02 (T5 Mùng 10 Vía Thần Tài):</strong> Bất thường lớn nhất hậu Tết — SGN FR đang giữ 82.7%–85.4% bỗng <strong>sập -15.9pp xuống 66.8%</strong> (Util 85.8%, tx giảm từ 5,733 xuống 5,154).</div>
+          <div class="ov-block"><strong>Tình hình nguồn cung tài xế</strong>Tỷ trọng lực lượng tại chỗ cao nên giữ được <strong>1,177 tx/ngày</strong> xuyên Tết (FR 80.9%) và hồi phục nhanh lên <strong>5,378 tx/ngày</strong> ở T+1 (FR 80.8%). Tuy nhiên nhóm PT vẫn kén đơn mạnh khi Util &gt;85% (Noti AR tụt từ 85% xuống 63.2%).</div>
+          <div class="ov-block risk"><strong>Rủi ro vận hành Tết 2027</strong>Không chủ quan ở tuần T+1 (Vía Thần Tài rơi đúng Thứ Hai 15/02/2027): nếu chỉ có ~5,100–5,300 tx mà cầu B2B/2H mở lại đột biến như 26/02/2026, SGN vẫn có thể sập dưới 70% FR.</div>
+        </article>
+
+        <article class="ov-card ov-exp">
+          <h3>OVERVIEW: EXPANSION (EXP — TÁCH RIÊNG)</h3>
+          <div class="ov-block"><strong>Insight chính</strong>Quy mô bằng ~15% HAN/SGN nhưng hiệu suất nền cao nhất (<strong>FR 84.5%–87.2%</strong> từ 29/12–01/02, <code>CR</code> chỉ <strong>6.0%–8.4%</strong>). Do <code>Time Utilization</code> rất thấp (<strong>52%–58%</strong>), EXP chỉ bị suy giảm khi nguồn cung rút về quê ở hai tuần sát Tết (Util tăng lên 64.7%–66.7%, FR hạ về <strong>80.6% → 77.6%</strong>).</div>
+          <div class="ov-block"><strong>Ngày / Tuần bất thường</strong>• <strong>02/02 &amp; 09/02 (Hai ngày Thứ Hai):</strong> Đỉnh 14,425 và 14,461 đơn, FR giảm nhẹ về 81.4% và 77.7%.<br/>• <strong>08/02 (CN 21 Tết):</strong> FR thấp nhất ngoài Tết ở mức <strong>68.1%</strong> (856 tx).<br/>• <strong>16–22/02 (Nghỉ Tết):</strong> Tụt còn 276 tx/ngày, FR 68.7%.</div>
+          <div class="ov-block"><strong>Tình hình nguồn cung tài xế</strong>Đặc trưng cấu trúc: <strong>EXP hoàn toàn không có phân khúc FT</strong> (100% là PT, NLM, NIM, Return — trong đó PT chiếm ~78%). T+1 hồi phục về <strong>839 tx/ngày</strong> (74% đỉnh trước Tết).</div>
+          <div class="ov-block risk"><strong>Rủi ro vận hành Tết 2027</strong>Do thiếu lực lượng FT chốt ca, chỉ cần nhóm PT tại một số tỉnh nghỉ đồng loạt vào cuối tuần 30–31/01 hoặc tuần nghỉ Tết, FR sẽ rơi nhanh xuống vùng 68%–75% (thấp hơn mục tiêu 85% của Concept Game).</div>
+        </article>
+      </div>
+
+      <!-- ACTION TABLE LINKED TO TIMELINE -->
+      <article class="card" style="margin-top:16px;">
+        <div class="card-top">
+          <div>
+            <h3 class="c-title" id="tbl-act-cap">Bảng Action Theo Giai Đoạn (Liên Kết Trực Tiếp Với Mốc Sheet <code>Timeline</code> 2027)</h3>
+            <p class="sec-sub">Định nghĩa rõ tín hiệu lịch sử, hành động giữ Performance &amp; Tài xế, KPI theo dõi và Trigger kích hoạt can thiệp tức thời.</p>
+          </div>
+        </div>
+        <div tabindex="0" role="region" aria-labelledby="tbl-act-cap" class="table-wrapper">
+          <table class="dt">
+            <thead>
+              <tr>
+                <th>Giai đoạn (Mốc Sheet Timeline 2027)</th>
+                <th>Tín hiệu Dữ liệu Lịch sử (2026)</th>
+                <th>Action Đề Xuất (Performance &amp; Giữ Chân)</th>
+                <th>KPI Theo Dõi</th>
+                <th>Trigger Can Thiệp Real-Time</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-action-timeline"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <!-- ==================== SECTION 4: CLOSING AUDIT ==================== -->
+    <section id="sec-closing">
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-title">4. TỔNG KẾT KHOA HỌC: INSIGHT CÓ BẰNG CHỨNG · GIẢ THUYẾT CẦN KIỂM CHỨNG · DỮ LIỆU CẦN BỔ SUNG</h2>
+          <p class="sec-sub">Tách bạch tuyệt đối giữa dữ liệu đã quan sát được, giả thuyết nhân quả cần xác minh và khoảng trống dữ liệu cho Operation Plan 2027.</p>
+        </div>
+      </div>
+
+      <div class="tri-grid">
+        <article class="audit-card">
+          <h3><span class="badge b-grn">1</span> Insight Có Bằng Chứng Thực Nghiệm</h3>
+          <ul>
+            <li><strong>Ngưỡng bão hòa Time Utilization theo vùng:</strong> <code>HAN</code> mất ổn định FR ngay khi Util vượt <strong>87%</strong> (W7/W9/W10/W11), còn <code>SGN</code> giữ FR ≥82% chừng nào Util ≤81% và chỉ sập khi Util chạm <strong>85.7%</strong> (W10: FR 76.5%).</li>
+            <li><strong>Độ co giãn nguồn cung HAN vs SGN:</strong> Từ W10 → W11 → W12, HAN mất <strong>-26.8%</strong> rồi <strong>-88.2%</strong> tx/ngày và W13 vẫn thiếu <strong>-38.1%</strong>; SGN chỉ mất -22.1% ở W11, giữ 1,177 tx xuyên Tết và phục hồi sớm hơn.</li>
+            <li><strong>Sự kiện đóng gói 4H từ 09/02 (22 Tết):</strong> Đơn <code>4H</code> toàn sàn giảm từ 16,310 (06/02) → 120 (09/02) → 0 (12/02), đi kèm đơn <code>2H</code> tăng vọt từ ~20–27K lên <strong>41,302 đơn/ngày</strong>.</li>
+            <li><strong>Phân hóa hành vi 5 phân khúc:</strong> Ở tuần đỉnh W11, <code>NLM/NIM</code> giữ <code>Noti AR</code> <strong>78.1% / 75.0%</strong> (so với <code>PT</code> chỉ <strong>49.8%</strong>), còn nhóm <code>Return</code> có <code>Cancel Rate</code> đạt <strong>25.9%–26.2%</strong> (gấp 1.75x nhóm <code>FT</code>).</li>
+            <li><strong>Lệch pha thưởng ngày:</strong> Chi thưởng Thứ Hai trung bình <strong>34.3M/nhóm</strong> (~515M+ toàn sàn) trong khi T6–CN chỉ <strong>2.1M–5.7M</strong>, tương ứng thời điểm HAN sập FR cuối tuần (08/02: 46.3%).</li>
+          </ul>
+        </article>
+
+        <article class="audit-card hyp">
+          <h3><span class="badge b-org">2</span> Giả Thuyết Cần Kiểm Chứng</h3>
+          <ul>
+            <li><strong>Cơ chế ngắt dịch vụ 4H (09/02):</strong> Cần xác nhận liệu gói 4H bị tắt chủ động theo chính sách vận hành cận Tết hay tự động khóa theo năng lực hub, và bao nhiêu % nhu cầu 4H đã chuyển dịch sang 2H/1H.</li>
+            <li><strong>Sụt Auto-Accept tuần 05–11/01 (8.88%):</strong> Cần kiểm tra log hệ thống xem đây là lỗi reset cài đặt Auto-Accept sau bản cập nhật đầu năm hay thay đổi luật tính <code>total_aa_driver</code> trong SQL.</li>
+            <li><strong>Cú sốc SGN ngày 26/02 (FR 66.8%, CR 18.6%):</strong> Cần đối chiếu thời tiết (mưa trái mùa), sự cố đối tác lớn hoặc biến động đơn Vía Thần Tài (Mùng 10 Giêng) tại TP.HCM.</li>
+            <li><strong>Cú rơi quân số NIM tuần 02/02 (322 tx vs 1,393 tuần trước):</strong> Cần kiểm tra bao nhiêu phần do tài xế onboard tháng 1 tự động chuyển nhãn sang <code>NLM</code> vào ngày 01/02 so với việc giảm tuyển mới thực tế.</li>
+          </ul>
+        </article>
+
+        <article class="audit-card gap">
+          <h3><span class="badge b-red">3</span> Dữ Liệu Cần Bổ Sung Để Hoàn Thiện Plan</h3>
+          <ul>
+            <li><strong>Khoảng trống hậu Tết sau 28/02/2026:</strong> Thiếu toàn bộ dữ liệu từ <strong>01/03 – 11/03/2026 (13–23/01 ÂL)</strong> — tức không quan sát được hiệu ứng <strong>Rằm Tháng Giêng</strong> và trọn tuần <strong>T+2</strong> (22–28/02/2027 trên Timeline). Ngoài ra tuần 23–28/02/2026 thiếu Chủ Nhật 01/03 (chỉ có 6/7 ngày).</li>
+            <li><strong>Định danh cấp <code>driver_id</code>:</strong> Cần bảng dữ liệu cấp tài xế để tính chính xác <em>Unique Weekly Active Drivers</em>, tỷ lệ <em>Retention D7/D14/D30</em> thực tế và phân biệt churn thật vs nghỉ ngắn ngày.</li>
+            <li><strong>Dữ liệu theo Khung giờ (Hourly) &amp; Quận/MiniHub:</strong> Để đặt ngưỡng Flash Bonus và ca MiniHub đúng giờ cao điểm (11h–13h, 15h–19h) thay vì rải đều cả ngày.</li>
+            <li><strong>Bảng chéo <code>driver_segment × service_type</code> &amp; Mã lý do hủy:</strong> Xác định phân khúc nào gánh đơn 1H/2H/BULKY và lý do hủy của nhóm <code>Return</code> (26.2%) để thiết kế điều kiện khóa thưởng chuẩn xác.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <span><strong>Ahamove — Driver Management &amp; Operations Analytics</strong> | Bản V2: So sánh Khu vực HAN · SGN · Nhóm phụ EXP</span>
+    <span>Nguồn: <code>Historical</code> ([DM] Plan Game Tết 2027) &amp; <code>Query result</code> (driver performance.xlsx) · Không nội suy khoảng thiếu sau 28/02/2026</span>
+  </footer>
+
+  <div id="tip" class="tooltip" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+      const DATA = {"weekly":[{"id":"W1","ws":"01/12","we":"07/12","isTetWindow":false,"days":7,"lunarStart":"13/10","lunarEnd":"19/10","reg":{"HAN":{"req":438187,"acc":396201,"comp":343675,"ar":90.42,"fr":78.43,"drvDays":43665,"avgDrv":6237.9,"onl":225580.8,"avgOnl":32225.8,"busy":188648.2,"avgBusy":26949.7,"util":83.63,"stp":379732,"sph":1.68,"stpPerDrv":8.7,"eph":50.3,"notiAr":78.63,"cr":16.96,"segs":{"FT":1149.0,"PT":3983.0,"NLM":736.0,"NIM":226.0,"Return":144.0}},"SGN":{"req":434326,"acc":404110,"comp":361488,"ar":93.04,"fr":83.23,"drvDays":46707,"avgDrv":6672.4,"onl":276848.5,"avgOnl":39549.8,"busy":209633.5,"avgBusy":29947.6,"util":75.72,"stp":404873,"sph":1.46,"stpPerDrv":8.67,"eph":46.2,"notiAr":92.45,"cr":13.07,"segs":{"FT":2323.0,"PT":3374.0,"NLM":624.0,"NIM":243.0,"Return":108.0}},"EXP":{"req":77614,"acc":70604,"comp":64944,"ar":90.97,"fr":83.68,"drvDays":7738,"avgDrv":1105.4,"onl":41000.5,"avgOnl":5857.2,"busy":22767.1,"avgBusy":3252.4,"util":55.53,"stp":65479,"sph":1.6,"stpPerDrv":8.46,"eph":33.5,"notiAr":89.61,"cr":5.96,"segs":{"FT":0.0,"PT":856.0,"NLM":144.0,"NIM":86.0,"Return":20.0}}}},{"id":"W2","ws":"08/12","we":"14/12","isTetWindow":false,"days":7,"lunarStart":"20/10","lunarEnd":"26/10","reg":{"HAN":{"req":465174,"acc":411253,"comp":357705,"ar":88.41,"fr":76.9,"drvDays":43551,"avgDrv":6221.6,"onl":229989.1,"avgOnl":32855.6,"busy":194759.3,"avgBusy":27822.8,"util":84.68,"stp":397348,"sph":1.73,"stpPerDrv":9.12,"eph":53.0,"notiAr":74.35,"cr":18.68,"segs":{"FT":1085.0,"PT":3779.0,"NLM":628.0,"NIM":480.0,"Return":249.0}},"SGN":{"req":471228,"acc":443841,"comp":398243,"ar":94.19,"fr":84.51,"drvDays":49510,"avgDrv":7072.9,"onl":302224.9,"avgOnl":43175.0,"busy":229968.7,"avgBusy":32852.7,"util":76.09,"stp":459737,"sph":1.52,"stpPerDrv":9.29,"eph":47.1,"notiAr":86.72,"cr":13.94,"segs":{"FT":2308.0,"PT":3459.0,"NLM":557.0,"NIM":533.0,"Return":216.0}},"EXP":{"req":84854,"acc":76694,"comp":70111,"ar":90.38,"fr":82.63,"drvDays":8003,"avgDrv":1143.3,"onl":43341.5,"avgOnl":6191.6,"busy":24440.0,"avgBusy":3491.4,"util":56.39,"stp":68428,"sph":1.58,"stpPerDrv":8.55,"eph":33.6,"notiAr":89.78,"cr":6.62,"segs":{"FT":0.0,"PT":831.0,"NLM":131.0,"NIM":143.0,"Return":39.0}}}},{"id":"W3","ws":"15/12","we":"21/12","isTetWindow":false,"days":7,"lunarStart":"27/10","lunarEnd":"02/11","reg":{"HAN":{"req":469637,"acc":412717,"comp":359493,"ar":87.88,"fr":76.55,"drvDays":44548,"avgDrv":6364.0,"onl":232153.2,"avgOnl":33164.7,"busy":201075.0,"avgBusy":28725.0,"util":86.61,"stp":401501,"sph":1.73,"stpPerDrv":9.01,"eph":51.0,"notiAr":68.99,"cr":22.25,"segs":{"FT":1072.0,"PT":3746.0,"NLM":562.0,"NIM":653.0,"Return":331.0}},"SGN":{"req":434356,"acc":411512,"comp":369637,"ar":94.74,"fr":85.1,"drvDays":48275,"avgDrv":6896.4,"onl":289069.4,"avgOnl":41295.6,"busy":218546.7,"avgBusy":31221.0,"util":75.6,"stp":424521,"sph":1.47,"stpPerDrv":8.79,"eph":46.0,"notiAr":84.39,"cr":14.42,"segs":{"FT":2212.0,"PT":3252.0,"NLM":457.0,"NIM":678.0,"Return":298.0}},"EXP":{"req":78027,"acc":72666,"comp":66924,"ar":93.13,"fr":85.77,"drvDays":7830,"avgDrv":1118.6,"onl":42190.6,"avgOnl":6027.2,"busy":22966.9,"avgBusy":3281.0,"util":54.44,"stp":63265,"sph":1.5,"stpPerDrv":8.08,"eph":31.8,"notiAr":87.56,"cr":6.88,"segs":{"FT":0.0,"PT":791.0,"NLM":111.0,"NIM":171.0,"Return":46.0}}}},{"id":"W4","ws":"22/12","we":"28/12","isTetWindow":false,"days":7,"lunarStart":"03/11","lunarEnd":"09/11","reg":{"HAN":{"req":490727,"acc":432330,"comp":375881,"ar":88.1,"fr":76.6,"drvDays":45299,"avgDrv":6471.3,"onl":238575.5,"avgOnl":34082.2,"busy":206677.1,"avgBusy":29525.3,"util":86.63,"stp":403374,"sph":1.69,"stpPerDrv":8.9,"eph":52.3,"notiAr":63.54,"cr":20.96,"segs":{"FT":1050.0,"PT":3726.0,"NLM":516.0,"NIM":782.0,"Return":397.0}},"SGN":{"req":451341,"acc":414106,"comp":372318,"ar":91.75,"fr":82.49,"drvDays":47902,"avgDrv":6843.1,"onl":286169.1,"avgOnl":40881.3,"busy":218544.6,"avgBusy":31220.7,"util":76.37,"stp":419892,"sph":1.47,"stpPerDrv":8.77,"eph":47.3,"notiAr":83.12,"cr":14.3,"segs":{"FT":2153.0,"PT":3124.0,"NLM":419.0,"NIM":805.0,"Return":342.0}},"EXP":{"req":71271,"acc":66577,"comp":61226,"ar":93.41,"fr":85.91,"drvDays":7493,"avgDrv":1070.4,"onl":40814.8,"avgOnl":5830.7,"busy":21438.2,"avgBusy":3062.6,"util":52.53,"stp":58177,"sph":1.43,"stpPerDrv":7.76,"eph":30.8,"notiAr":85.41,"cr":6.35,"segs":{"FT":0.0,"PT":743.0,"NLM":97.0,"NIM":180.0,"Return":50.0}}}},{"id":"W5","ws":"29/12","we":"04/01","isTetWindow":true,"days":7,"lunarStart":"10/11","lunarEnd":"16/11","reg":{"HAN":{"req":421629,"acc":352039,"comp":304748,"ar":83.49,"fr":72.28,"drvDays":35155,"avgDrv":5022.1,"onl":185710.0,"avgOnl":26530.0,"busy":160071.5,"avgBusy":22867.4,"util":86.19,"stp":330495,"sph":1.78,"stpPerDrv":9.4,"eph":57.4,"notiAr":62.92,"cr":19.82,"segs":{"FT":1027.0,"PT":2972.0,"NLM":450.0,"NIM":363.0,"Return":210.0}},"SGN":{"req":401233,"acc":377970,"comp":340888,"ar":94.2,"fr":84.96,"drvDays":43743,"avgDrv":6249.0,"onl":263931.3,"avgOnl":37704.5,"busy":194523.7,"avgBusy":27789.1,"util":73.7,"stp":380674,"sph":1.44,"stpPerDrv":8.7,"eph":46.4,"notiAr":86.06,"cr":13.71,"segs":{"FT":2209.0,"PT":2859.0,"NLM":572.0,"NIM":428.0,"Return":180.0}},"EXP":{"req":69816,"acc":65030,"comp":59763,"ar":93.14,"fr":85.6,"drvDays":7024,"avgDrv":1003.4,"onl":39501.9,"avgOnl":5643.1,"busy":20553.0,"avgBusy":2936.1,"util":52.03,"stp":56752,"sph":1.44,"stpPerDrv":8.08,"eph":31.1,"notiAr":86.16,"cr":6.31,"segs":{"FT":0.0,"PT":758.0,"NLM":120.0,"NIM":90.0,"Return":35.0}}}},{"id":"W6","ws":"05/01","we":"11/01","isTetWindow":true,"days":7,"lunarStart":"17/11","lunarEnd":"23/11","reg":{"HAN":{"req":463679,"acc":412802,"comp":359523,"ar":89.03,"fr":77.54,"drvDays":43631,"avgDrv":6233.0,"onl":224454.5,"avgOnl":32064.9,"busy":191346.2,"avgBusy":27335.2,"util":85.25,"stp":400983,"sph":1.79,"stpPerDrv":9.19,"eph":52.5,"notiAr":66.1,"cr":19.0,"segs":{"FT":1350.0,"PT":3797.0,"NLM":666.0,"NIM":244.0,"Return":176.0}},"SGN":{"req":446203,"acc":420189,"comp":379294,"ar":94.17,"fr":85.0,"drvDays":49722,"avgDrv":7103.1,"onl":295498.4,"avgOnl":42214.1,"busy":220920.3,"avgBusy":31560.0,"util":74.76,"stp":430343,"sph":1.46,"stpPerDrv":8.65,"eph":45.0,"notiAr":85.23,"cr":13.21,"segs":{"FT":2678.0,"PT":3242.0,"NLM":812.0,"NIM":232.0,"Return":139.0}},"EXP":{"req":74455,"acc":70337,"comp":64907,"ar":94.47,"fr":87.18,"drvDays":7794,"avgDrv":1113.4,"onl":43470.0,"avgOnl":6210.0,"busy":22651.0,"avgBusy":3235.9,"util":52.11,"stp":61608,"sph":1.42,"stpPerDrv":7.9,"eph":30.5,"notiAr":86.72,"cr":6.03,"segs":{"FT":0.0,"PT":857.0,"NLM":162.0,"NIM":63.0,"Return":31.0}}}},{"id":"W7","ws":"12/01","we":"18/01","isTetWindow":true,"days":7,"lunarStart":"24/11","lunarEnd":"30/11","reg":{"HAN":{"req":484665,"acc":434042,"comp":376678,"ar":89.56,"fr":77.72,"drvDays":45672,"avgDrv":6524.6,"onl":237642.0,"avgOnl":33948.9,"busy":202863.5,"avgBusy":28980.5,"util":85.37,"stp":410538,"sph":1.73,"stpPerDrv":8.99,"eph":54.0,"notiAr":64.94,"cr":20.04,"segs":{"FT":1332.0,"PT":3836.0,"NLM":613.0,"NIM":452.0,"Return":292.0}},"SGN":{"req":480133,"acc":453089,"comp":408384,"ar":94.37,"fr":85.06,"drvDays":50999,"avgDrv":7285.6,"onl":309200.8,"avgOnl":44171.5,"busy":238219.9,"avgBusy":34031.4,"util":77.04,"stp":463528,"sph":1.5,"stpPerDrv":9.09,"eph":47.4,"notiAr":82.92,"cr":14.55,"segs":{"FT":2617.0,"PT":3286.0,"NLM":742.0,"NIM":426.0,"Return":214.0}},"EXP":{"req":79128,"acc":74469,"comp":68542,"ar":94.11,"fr":86.62,"drvDays":7927,"avgDrv":1132.4,"onl":45023.0,"avgOnl":6431.9,"busy":24081.1,"avgBusy":3440.2,"util":53.49,"stp":65417,"sph":1.45,"stpPerDrv":8.25,"eph":32.1,"notiAr":87.0,"cr":6.31,"segs":{"FT":0.0,"PT":839.0,"NLM":152.0,"NIM":98.0,"Return":44.0}}}},{"id":"W8","ws":"19/01","we":"25/01","isTetWindow":true,"days":7,"lunarStart":"01/12","lunarEnd":"07/12","reg":{"HAN":{"req":499875,"acc":424542,"comp":365730,"ar":84.93,"fr":73.16,"drvDays":44735,"avgDrv":6390.7,"onl":234253.4,"avgOnl":33464.8,"busy":205318.2,"avgBusy":29331.2,"util":87.65,"stp":405805,"sph":1.73,"stpPerDrv":9.07,"eph":57.3,"notiAr":60.61,"cr":21.53,"segs":{"FT":1311.0,"PT":3646.0,"NLM":518.0,"NIM":568.0,"Return":347.0}},"SGN":{"req":479052,"acc":450572,"comp":403483,"ar":94.05,"fr":84.23,"drvDays":50112,"avgDrv":7158.9,"onl":303478.4,"avgOnl":43354.1,"busy":236363.9,"avgBusy":33766.3,"util":77.88,"stp":453402,"sph":1.49,"stpPerDrv":9.05,"eph":47.3,"notiAr":83.2,"cr":15.0,"segs":{"FT":2546.0,"PT":3118.0,"NLM":657.0,"NIM":587.0,"Return":251.0}},"EXP":{"req":79024,"acc":73427,"comp":67545,"ar":92.92,"fr":85.47,"drvDays":7740,"avgDrv":1105.7,"onl":43194.4,"avgOnl":6170.6,"busy":23557.5,"avgBusy":3365.4,"util":54.54,"stp":63442,"sph":1.47,"stpPerDrv":8.2,"eph":32.8,"notiAr":88.41,"cr":6.75,"segs":{"FT":0.0,"PT":802.0,"NLM":134.0,"NIM":115.0,"Return":54.0}}}},{"id":"W9","ws":"26/01","we":"01/02","isTetWindow":true,"days":7,"lunarStart":"08/12","lunarEnd":"14/12","reg":{"HAN":{"req":528853,"acc":461025,"comp":397831,"ar":87.17,"fr":75.23,"drvDays":48332,"avgDrv":6904.6,"onl":255524.1,"avgOnl":36503.4,"busy":223519.1,"avgBusy":31931.3,"util":87.47,"stp":436064,"sph":1.71,"stpPerDrv":9.02,"eph":56.6,"notiAr":60.37,"cr":20.8,"segs":{"FT":1316.0,"PT":3952.0,"NLM":572.0,"NIM":657.0,"Return":408.0}},"SGN":{"req":521394,"acc":479807,"comp":427649,"ar":92.02,"fr":82.02,"drvDays":50172,"avgDrv":7167.4,"onl":310379.2,"avgOnl":44339.9,"busy":250738.0,"avgBusy":35819.7,"util":80.78,"stp":473312,"sph":1.52,"stpPerDrv":9.43,"eph":50.6,"notiAr":78.6,"cr":15.36,"segs":{"FT":2554.0,"PT":3131.0,"NLM":613.0,"NIM":614.0,"Return":256.0}},"EXP":{"req":82350,"acc":75965,"comp":69607,"ar":92.25,"fr":84.53,"drvDays":7663,"avgDrv":1094.7,"onl":43287.6,"avgOnl":6183.9,"busy":24949.2,"avgBusy":3564.2,"util":57.64,"stp":68605,"sph":1.58,"stpPerDrv":8.95,"eph":34.8,"notiAr":88.69,"cr":7.3,"segs":{"FT":0.0,"PT":791.0,"NLM":125.0,"NIM":122.0,"Return":57.0}}}},{"id":"W10","ws":"02/02","we":"08/02","isTetWindow":true,"days":7,"lunarStart":"15/12","lunarEnd":"21/12","reg":{"HAN":{"req":619870,"acc":518915,"comp":436685,"ar":83.71,"fr":70.45,"drvDays":49889,"avgDrv":7127.0,"onl":279468.0,"avgOnl":39924.0,"busy":248084.5,"avgBusy":35440.6,"util":88.77,"stp":478727,"sph":1.71,"stpPerDrv":9.6,"eph":62.6,"notiAr":54.65,"cr":21.01,"segs":{"FT":1347.0,"PT":4748.0,"NLM":680.0,"NIM":161.0,"Return":191.0}},"SGN":{"req":637390,"acc":552046,"comp":487902,"ar":86.61,"fr":76.55,"drvDays":50444,"avgDrv":7206.3,"onl":328607.4,"avgOnl":46943.9,"busy":281530.5,"avgBusy":40218.6,"util":85.67,"stp":553827,"sph":1.69,"stpPerDrv":10.98,"eph":59.6,"notiAr":65.8,"cr":16.41,"segs":{"FT":2781.0,"PT":3552.0,"NLM":645.0,"NIM":122.0,"Return":107.0}},"EXP":{"req":92676,"acc":81986,"comp":74690,"ar":88.47,"fr":80.59,"drvDays":7521,"avgDrv":1074.4,"onl":43021.8,"avgOnl":6146.0,"busy":27843.6,"avgBusy":3977.7,"util":64.72,"stp":74155,"sph":1.72,"stpPerDrv":9.86,"eph":40.1,"notiAr":84.36,"cr":8.39,"segs":{"FT":0.0,"PT":893.0,"NLM":119.0,"NIM":39.0,"Return":24.0}}}},{"id":"W11","ws":"09/02","we":"15/02","isTetWindow":true,"days":7,"lunarStart":"22/12","lunarEnd":"28/12","reg":{"HAN":{"req":578625,"acc":449179,"comp":373412,"ar":77.63,"fr":64.53,"drvDays":36505,"avgDrv":5215.0,"onl":225929.4,"avgOnl":32275.6,"busy":202600.6,"avgBusy":28942.9,"util":89.67,"stp":398963,"sph":1.77,"stpPerDrv":10.93,"eph":81.3,"notiAr":48.07,"cr":19.6,"segs":{"FT":1064.0,"PT":3355.0,"NLM":374.0,"NIM":155.0,"Return":267.0}},"SGN":{"req":537930,"acc":453673,"comp":398736,"ar":84.34,"fr":74.12,"drvDays":39283,"avgDrv":5611.9,"onl":259337.6,"avgOnl":37048.2,"busy":218330.3,"avgBusy":31190.0,"util":84.19,"stp":429725,"sph":1.66,"stpPerDrv":10.94,"eph":70.1,"notiAr":63.17,"cr":15.79,"segs":{"FT":2227.0,"PT":2646.0,"NLM":422.0,"NIM":147.0,"Return":170.0}},"EXP":{"req":78392,"acc":67081,"comp":60806,"ar":85.57,"fr":77.57,"drvDays":5705,"avgDrv":815.0,"onl":34184.8,"avgOnl":4883.5,"busy":22798.1,"avgBusy":3256.9,"util":66.69,"stp":59514,"sph":1.74,"stpPerDrv":10.43,"eph":50.2,"notiAr":80.36,"cr":7.97,"segs":{"FT":0.0,"PT":668.0,"NLM":66.0,"NIM":45.0,"Return":36.0}}}},{"id":"W12","ws":"16/02","we":"22/02","isTetWindow":true,"days":7,"lunarStart":"29/12","lunarEnd":"06/01","reg":{"HAN":{"req":53820,"acc":37660,"comp":31442,"ar":69.97,"fr":58.42,"drvDays":4320,"avgDrv":617.1,"onl":20329.7,"avgOnl":2904.2,"busy":14812.9,"avgBusy":2116.1,"util":72.86,"stp":32028,"sph":1.58,"stpPerDrv":7.41,"eph":76.6,"notiAr":59.22,"cr":14.66,"segs":{"FT":183.0,"PT":344.0,"NLM":29.0,"NIM":20.0,"Return":41.0}},"SGN":{"req":62880,"acc":58393,"comp":50890,"ar":92.86,"fr":80.93,"drvDays":8238,"avgDrv":1176.9,"onl":44482.2,"avgOnl":6354.6,"busy":24509.0,"avgBusy":3501.3,"util":55.1,"stp":52788,"sph":1.19,"stpPerDrv":6.41,"eph":52.7,"notiAr":86.35,"cr":12.14,"segs":{"FT":509.0,"PT":469.0,"NLM":91.0,"NIM":46.0,"Return":61.0}},"EXP":{"req":19240,"acc":15310,"comp":13224,"ar":79.57,"fr":68.73,"drvDays":1935,"avgDrv":276.4,"onl":11138.7,"avgOnl":1591.2,"busy":5473.8,"avgBusy":782.0,"util":49.14,"stp":13060,"sph":1.17,"stpPerDrv":6.75,"eph":42.8,"notiAr":89.05,"cr":7.95,"segs":{"FT":0.0,"PT":229.0,"NLM":16.0,"NIM":17.0,"Return":14.0}}}},{"id":"W13","ws":"23/02","we":"28/02","isTetWindow":true,"days":6,"lunarStart":"07/01","lunarEnd":"12/01","reg":{"HAN":{"req":363085,"acc":274839,"comp":235477,"ar":75.7,"fr":64.85,"drvDays":26455,"avgDrv":4409.2,"onl":138108.7,"avgOnl":23018.1,"busy":122037.4,"avgBusy":20339.6,"util":88.36,"stp":256631,"sph":1.86,"stpPerDrv":9.7,"eph":69.3,"notiAr":50.45,"cr":19.53,"segs":{"FT":962.0,"PT":2652.0,"NLM":292.0,"NIM":264.0,"Return":238.0}},"SGN":{"req":346448,"acc":311776,"comp":279909,"ar":89.99,"fr":80.79,"drvDays":32270,"avgDrv":5378.3,"onl":193691.8,"avgOnl":32282.0,"busy":151857.4,"avgBusy":25309.6,"util":78.4,"stp":312316,"sph":1.61,"stpPerDrv":9.68,"eph":52.6,"notiAr":74.57,"cr":14.08,"segs":{"FT":2086.0,"PT":2416.0,"NLM":374.0,"NIM":288.0,"Return":215.0}},"EXP":{"req":57409,"acc":49318,"comp":44785,"ar":85.91,"fr":78.01,"drvDays":5033,"avgDrv":838.8,"onl":27830.1,"avgOnl":4638.4,"busy":16878.7,"avgBusy":2813.1,"util":60.65,"stp":42808,"sph":1.54,"stpPerDrv":8.51,"eph":35.7,"notiAr":85.62,"cr":7.84,"segs":{"FT":0.0,"PT":655.0,"NLM":60.0,"NIM":81.0,"Return":43.0}}}}],"daily":[["01/12","2025-12-01","Mon","13/10",0,[67850,60110,52362,88.6,77.2,6149,33033.0,85.5],[66828,63318,57283,94.7,85.7,6951,43356.0,75.3],[11596,10661,9822,91.9,84.7,1161,6040.0,56.6]],["02/12","2025-12-02","Tue","14/10",0,[66498,61288,53535,92.2,80.5,6767,34860.0,83.4],[62977,60357,54311,95.8,86.2,7183,42552.0,72.2],[11014,10247,9404,93.0,85.4,1201,6395.0,51.2]],["03/12","2025-12-03","Wed","15/10",0,[66908,61218,53070,91.5,79.3,6733,34860.0,83.7],[64823,58123,51994,89.7,80.2,7035,40421.0,76.2],[11800,10308,9465,87.4,80.2,1088,5503.0,61.7]],["04/12","2025-12-04","Thu","16/10",0,[65057,61080,53381,93.9,82.1,6908,35509.0,82.3],[65899,60007,53652,91.1,81.4,6749,40129.0,77.5],[11039,10069,9237,91.2,83.7,1114,5927.0,54.9]],["05/12","2025-12-05","Fri","17/10",0,[70038,62025,53408,88.6,76.3,6720,35223.0,86.1],[67877,63731,56798,93.9,83.7,7263,43991.0,76.5],[11365,10427,9646,91.7,84.9,1159,6222.0,53.4]],["06/12","2025-12-06","Sat","18/10",0,[60421,54246,46741,89.8,77.4,6101,31927.0,83.1],[62620,58439,51963,93.3,83.0,6715,40254.0,77.9],[10816,9994,9207,92.4,85.1,1093,5938.0,54.4]],["07/12","2025-12-07","Sun","19/10",0,[41415,36234,31178,87.5,75.3,4287,20169.0,79.8],[43302,40135,35487,92.7,82.0,4811,26145.0,73.9],[9984,8898,8163,89.1,81.8,922,4975.0,57.7]],["08/12","2025-12-08","Mon","20/10",0,[69146,61661,54170,89.2,78.3,6448,34111.0,85.2],[68076,64550,57915,94.8,85.1,7253,44433.0,75.3],[10970,10199,9400,93.0,85.7,1163,6256.0,52.8]],["09/12","2025-12-09","Tue","21/10",0,[63364,59263,51911,93.5,81.9,6830,34337.0,82.1],[62007,59750,53722,96.4,86.6,7350,43401.0,70.7],[10982,10227,9395,93.1,85.5,1191,6341.0,50.3]],["10/12","2025-12-10","Wed","22/10",0,[63674,59644,52719,93.7,82.8,6903,35062.0,81.4],[64388,60652,54697,94.2,84.9,7263,43270.0,73.3],[11891,10844,10048,91.2,84.5,1163,6116.0,58.3]],["11/12","2025-12-11","Thu","23/10",0,[66323,60935,53248,91.9,80.3,6882,35072.0,84.0],[65383,62941,56806,96.3,86.9,7539,44909.0,73.0],[12074,11160,10346,92.4,85.7,1206,6499.0,54.4]],["12/12","2025-12-12","Fri","24/10",0,[83743,77415,67570,92.4,80.7,7136,41203.0,87.5],[91975,86380,77657,93.9,84.4,7990,53501.0,83.0],[14960,13869,12491,92.7,83.5,1273,7259.0,60.5]],["13/12","2025-12-13","Sat","25/10",0,[73377,51779,43304,70.6,59.0,4850,27002.0,91.2],[75657,68600,61175,90.7,80.9,7240,45029.0,81.5],[13116,10922,9822,83.3,74.9,1062,5860.0,59.1]],["14/12","2025-12-14","Sun","26/10",0,[45547,40556,34783,89.0,76.4,4502,23202.0,81.2],[43742,40968,36271,93.7,82.9,4875,27682.0,72.9],[10861,9473,8609,87.2,79.3,945,5011.0,59.7]],["15/12","2025-12-15","Mon","27/10",0,[74163,65239,57288,88.0,77.2,6662,35796.0,87.5],[67479,63937,58034,94.8,86.0,7236,45221.0,76.8],[11261,10517,9769,93.4,86.8,1171,6264.0,53.6]],["16/12","2025-12-16","Tue","28/10",0,[67993,61917,54520,91.1,80.2,6845,35412.0,85.5],[63025,60675,54834,96.3,87.0,7430,44342.0,72.6],[11058,10423,9640,94.3,87.2,1207,6409.0,51.2]],["17/12","2025-12-17","Wed","29/10",0,[68398,62831,55341,91.9,80.9,7015,36046.0,84.9],[63823,61134,55075,95.8,86.3,7389,43844.0,73.8],[11478,10672,9832,93.0,85.7,1188,6371.0,54.1]],["18/12","2025-12-18","Thu","30/10",0,[70555,64005,56022,90.7,79.4,6962,36206.0,86.3],[66479,63367,56935,95.3,85.6,7377,43971.0,75.7],[11538,10951,10092,94.9,87.5,1166,6336.0,53.3]],["19/12","2025-12-19","Fri","31/10",0,[81427,67870,58360,83.4,71.7,6784,36693.0,89.8],[68410,63675,56744,93.1,82.9,7280,44369.0,78.0],[11350,10685,9881,94.1,87.1,1151,6229.0,55.0]],["20/12","2025-12-20","Sat","01/11",0,[63758,53906,46436,84.5,72.8,5984,31039.0,87.6],[62536,59069,52748,94.5,84.3,6889,41289.0,77.5],[11282,10648,9744,94.4,86.4,1087,5982.0,55.3]],["21/12","2025-12-21","Sun","02/11",0,[43343,36949,31526,85.2,72.7,4296,20962.0,83.7],[42604,39655,35267,93.1,82.8,4674,26033.0,74.4],[10060,8770,7966,87.2,79.2,860,4600.0,60.2]],["22/12","2025-12-22","Mon","03/11",0,[75927,66848,58935,88.0,77.6,6809,36921.0,88.1],[69373,65711,59346,94.7,85.5,7305,44942.0,76.9],[10228,9758,9071,95.4,88.7,1119,6166.0,51.0]],["23/12","2025-12-23","Tue","04/11",0,[75590,68100,59751,90.1,79.0,7244,37460.0,87.1],[67535,64479,58314,95.5,86.3,7529,45611.0,75.2],[9678,9351,8658,96.6,89.5,1159,6330.0,46.8]],["24/12","2025-12-24","Wed","05/11",0,[82427,73452,64487,89.1,78.2,7343,39905.0,87.0],[76992,63198,56091,82.1,72.9,7179,42911.0,79.4],[10641,9875,9113,92.8,85.6,1132,6123.0,53.2]],["25/12","2025-12-25","Thu","06/11",0,[74969,66730,58018,89.0,77.4,6796,36590.0,85.9],[72311,63626,56997,88.0,78.8,6893,41918.0,81.4],[11973,10623,9656,88.7,80.6,1019,5445.0,63.3]],["26/12","2025-12-26","Fri","07/11",0,[75960,67043,57764,88.3,76.0,6936,36802.0,87.8],[68324,64746,58522,94.8,85.7,7445,45013.0,76.4],[10709,10127,9287,94.6,86.7,1123,6017.0,54.5]],["27/12","2025-12-27","Sat","08/11",0,[63802,54165,46218,84.9,72.4,5949,30742.0,87.0],[56945,54634,49227,95.9,86.4,6817,39902.0,72.8],[9501,9047,8282,95.2,87.2,1057,5874.0,48.5]],["28/12","2025-12-28","Sun","09/11",0,[42052,35992,30708,85.6,73.0,4222,20156.0,80.9],[39861,37712,33821,94.6,84.8,4734,25873.0,69.9],[8541,7796,7159,91.3,83.8,884,4861.0,51.5]],["29/12","2025-12-29","Mon","10/11",1,[75463,65846,57744,87.3,76.5,6602,35538.0,86.9],[65645,63286,57589,96.4,87.7,7409,45229.0,73.1],[9549,9126,8461,95.6,88.6,1089,6032.0,47.7]],["30/12","2025-12-30","Tue","11/11",1,[78426,68533,59707,87.4,76.1,6818,36842.0,87.8],[66940,64082,58177,95.7,86.9,7479,46038.0,73.4],[9927,9478,8707,95.5,87.7,1129,6214.0,48.2]],["31/12","2025-12-31","Wed","12/11",1,[99392,73573,62815,74.0,63.2,6239,35920.0,91.3],[79189,68803,61379,86.9,77.5,6980,44655.0,82.1],[11960,10713,9695,89.6,81.1,1054,5808.0,59.3]],["01/01","2026-01-01","Thu","13/11",1,[32756,27075,23166,82.7,70.7,3116,14633.0,80.2],[37231,35162,31211,94.4,83.8,4230,23439.0,72.5],[9261,8406,7663,90.8,82.7,825,4609.0,56.2]],["02/01","2026-01-02","Fri","14/11",1,[50943,43897,38066,86.2,74.7,4434,22950.0,85.5],[58431,56377,51063,96.5,87.4,6476,39954.0,72.7],[9854,9317,8635,94.6,87.6,1012,5999.0,50.0]],["03/01","2026-01-03","Sat","15/11",1,[47074,40956,35610,87.0,75.6,4393,22566.0,83.0],[53456,51703,46758,96.7,87.5,6459,38009.0,69.4],[9948,9431,8714,94.8,87.6,1017,5930.0,50.1]],["04/01","2026-01-04","Sun","16/11",1,[37575,32159,27640,85.6,73.6,3553,17262.0,80.9],[40341,38557,34711,95.6,86.0,4710,26608.0,69.8],[9317,8559,7888,91.9,84.7,898,4908.0,54.4]],["05/01","2026-01-05","Mon","17/11",1,[74165,62989,55068,84.9,74.3,6265,33454.0,88.4],[68031,64063,57836,94.2,85.0,7272,44416.0,76.2],[10607,10076,9416,95.0,88.8,1145,6333.0,49.2]],["06/01","2026-01-06","Tue","18/11",1,[72356,63434,55136,87.7,76.2,6538,33960.0,87.3],[67953,58773,52352,86.5,77.0,7260,41775.0,77.6],[11262,10595,9781,94.1,86.8,1148,6396.0,53.2]],["07/01","2026-01-07","Wed","19/11",1,[69324,63741,55976,91.9,80.7,6816,34842.0,84.4],[68266,65739,59704,96.3,87.5,7738,46626.0,73.3],[10922,10389,9580,95.1,87.7,1153,6376.0,52.7]],["08/01","2026-01-08","Thu","20/11",1,[67296,62301,54685,92.6,81.3,6779,34430.0,83.4],[64389,62442,56739,97.0,88.1,7671,45990.0,70.7],[10434,10010,9242,95.9,88.6,1160,6462.0,49.9]],["09/01","2026-01-09","Fri","21/11",1,[69144,63129,54839,91.3,79.3,6719,34508.0,84.2],[67225,64808,58776,96.4,87.4,7708,46354.0,74.0],[10395,9880,9093,95.0,87.5,1142,6505.0,50.3]],["10/01","2026-01-10","Sat","22/11",1,[68113,59455,51406,87.3,75.5,6230,32798.0,86.1],[66197,62905,56570,95.0,85.5,7195,43474.0,77.3],[11061,10429,9563,94.3,86.5,1101,6303.0,54.2]],["11/01","2026-01-11","Sun","23/11",1,[43281,37753,32413,87.2,74.9,4284,20463.0,81.5],[44142,41459,37317,93.9,84.5,4878,26863.0,74.8],[9774,8958,8232,91.7,84.2,945,5094.0,56.2]],["12/01","2026-01-12","Mon","24/11",1,[70086,63224,55360,90.2,79.0,6666,34994.0,85.7],[69667,66818,60592,95.9,87.0,7575,46174.0,75.1],[10833,10353,9560,95.6,88.2,1161,6425.0,50.7]],["13/01","2026-01-13","Tue","25/11",1,[68195,62458,54693,91.6,80.2,6826,35276.0,84.7],[66787,64086,58064,96.0,86.9,7611,45106.0,73.7],[10817,10331,9575,95.5,88.5,1158,6674.0,50.1]],["14/01","2026-01-14","Wed","26/11",1,[70574,64112,56051,90.8,79.4,7100,36617.0,84.0],[67584,65135,59147,96.4,87.5,7758,46734.0,72.7],[10902,10411,9599,95.5,88.0,1173,6672.0,49.2]],["15/01","2026-01-15","Thu","27/11",1,[78495,73149,64140,93.2,81.7,7263,39390.0,85.4],[83571,78662,70996,94.1,85.0,8031,51369.0,80.5],[13397,12713,11628,94.9,86.8,1267,7157.0,58.4]],["16/01","2026-01-16","Fri","28/11",1,[80430,72963,63486,90.7,78.9,7234,38867.0,87.3],[79536,73798,66409,92.8,83.5,7914,49683.0,81.0],[11931,11321,10500,94.9,88.0,1198,6929.0,53.7]],["17/01","2026-01-17","Sat","29/11",1,[69955,56464,47691,80.7,68.2,5847,29709.0,87.6],[66165,61512,54765,93.0,82.8,7062,42458.0,78.7],[10997,10009,9126,91.0,83.0,1040,5972.0,55.4]],["18/01","2026-01-18","Sun","30/11",1,[46930,41672,35257,88.8,75.1,4736,22789.0,81.7],[46823,43078,38411,92.0,82.0,5048,27677.0,77.2],[10251,9331,8554,91.0,83.4,930,5195.0,57.7]],["19/01","2026-01-19","Mon","01/12",1,[70916,64386,56327,90.8,79.4,6853,35925.0,84.7],[72664,67583,60747,93.0,83.6,7473,45570.0,79.4],[10554,10058,9348,95.3,88.6,1152,6438.0,50.9]],["20/01","2026-01-20","Tue","02/12",1,[73942,67020,58388,90.6,79.0,7336,38644.0,85.8],[72867,69200,62312,95.0,85.5,7720,46978.0,78.0],[11604,10889,10057,93.8,86.7,1213,6714.0,53.1]],["21/01","2026-01-21","Wed","03/12",1,[75121,61061,52288,81.3,69.6,6581,33147.0,89.5],[69857,66583,59712,95.3,85.5,7661,45868.0,76.2],[11053,10372,9537,93.8,86.3,1174,6358.0,51.7]],["22/01","2026-01-22","Thu","04/12",1,[77543,65047,55730,83.9,71.9,6509,34220.0,89.0],[70668,67307,60578,95.2,85.7,7697,46593.0,75.5],[11664,10812,9946,92.7,85.3,1117,6389.0,53.3]],["23/01","2026-01-23","Fri","05/12",1,[81508,66907,57531,82.1,70.6,6697,36697.0,89.4],[74076,69673,62356,94.1,84.2,7578,47289.0,78.1],[11428,10715,9838,93.8,86.1,1134,6483.0,53.6]],["24/01","2026-01-24","Sat","06/12",1,[71750,57306,48854,79.9,68.1,5940,31909.0,89.7],[67709,62563,55559,92.4,82.1,6817,41467.0,80.5],[11199,10383,9504,92.7,84.9,1021,5821.0,57.0]],["25/01","2026-01-25","Sun","07/12",1,[49095,42815,36612,87.2,74.6,4819,23711.0,85.2],[51211,47663,42219,93.1,82.4,5166,29713.0,77.8],[11522,10198,9315,88.5,80.8,929,4992.0,64.6]],["26/01","2026-01-26","Mon","08/12",1,[80627,69888,60984,86.7,75.6,7067,38315.0,88.8],[79749,74182,66600,93.0,83.5,7674,48502.0,80.9],[11252,10607,9719,94.3,86.4,1132,6294.0,54.8]],["27/01","2026-01-27","Tue","09/12",1,[77553,70175,60956,90.5,78.6,7474,40071.0,86.1],[75976,71896,64576,94.6,85.0,7759,48477.0,77.4],[11706,11043,10136,94.3,86.6,1152,6619.0,54.2]],["28/01","2026-01-28","Wed","10/12",1,[76583,68638,59759,89.6,78.0,7413,38776.0,87.3],[76209,71510,63983,93.8,84.0,7682,47045.0,79.6],[12038,11304,10409,93.9,86.5,1150,6573.0,55.0]],["29/01","2026-01-29","Thu","11/12",1,[76768,69164,60225,90.1,78.5,7450,39116.0,86.8],[75290,70131,62601,93.1,83.1,7550,46567.0,79.8],[10878,10304,9517,94.7,87.5,1128,6247.0,53.3]],["30/01","2026-01-30","Fri","12/12",1,[84355,73164,63090,86.7,74.8,7368,39358.0,88.6],[82307,74466,66094,90.5,80.3,7509,47032.0,83.2],[12893,11863,10792,92.0,83.7,1151,6500.0,61.1]],["31/01","2026-01-31","Sat","13/12",1,[78210,62092,52394,79.4,67.0,6461,33986.0,89.7],[76086,68172,60300,89.6,79.3,6934,43027.0,83.5],[11887,10936,10023,92.0,84.3,1064,6026.0,60.9]],["01/02","2026-02-01","Sun","14/12",1,[54757,47904,40423,87.5,73.8,5099,25902.0,84.3],[55777,49450,43495,88.7,78.0,5064,29730.0,81.6],[11696,9908,9011,84.7,77.0,886,5028.0,66.1]],["02/02","2026-02-02","Mon","15/12",1,[90032,80799,70017,89.7,77.8,7757,43364.0,88.2],[98424,88646,79285,90.1,80.6,7811,52471.0,85.6],[14425,12971,11746,89.9,81.4,1142,6561.0,66.6]],["03/02","2026-02-03","Tue","16/12",1,[85892,78408,66922,91.3,77.9,7959,44025.0,87.2],[92718,84938,75743,91.6,81.7,7869,51667.0,84.4],[13141,11934,10888,90.8,82.9,1143,6437.0,62.4]],["04/02","2026-02-04","Wed","17/12",1,[86821,77494,65829,89.3,75.8,7893,43089.0,87.8],[89500,80345,70984,89.8,79.3,7815,50048.0,83.9],[12765,11889,10935,93.1,85.7,1154,6585.0,59.8]],["05/02","2026-02-05","Thu","18/12",1,[91704,79981,67293,87.2,73.4,7799,43833.0,88.9],[91725,79895,70510,87.1,76.9,7529,49002.0,85.8],[12825,11805,10805,92.0,84.2,1152,6526.0,63.0]],["06/02","2026-02-06","Fri","19/12",1,[107441,86570,72132,80.6,67.1,7764,45743.0,90.6],[104406,84564,74616,81.0,71.5,7387,49446.0,87.9],[13323,11986,10954,90.0,82.2,1087,6429.0,64.7]],["07/02","2026-02-07","Sat","20/12",1,[91911,76879,63899,83.6,69.5,7105,41057.0,89.6],[94366,78133,68545,82.8,72.6,6882,45120.0,87.2],[13430,11763,10663,87.6,79.4,987,5792.0,68.3]],["08/02","2026-02-08","Sun","21/12",1,[66069,38784,30593,58.7,46.3,3612,18355.0,89.5],[66251,55525,48219,83.8,72.8,5151,30853.0,84.8],[12767,9638,8699,75.5,68.1,856,4692.0,70.2]],["09/02","2026-02-09","Mon","22/12",1,[112729,78464,65357,69.6,58.0,6627,41023.0,90.9],[103135,85827,75600,83.2,73.3,7237,49405.0,86.7],[14461,12352,11233,85.4,77.7,1015,5938.0,68.8]],["10/02","2026-02-10","Tue","23/12",1,[113315,91577,76809,80.8,67.8,7437,46269.0,90.9],[103254,86669,75873,83.9,73.5,7211,49055.0,87.4],[13844,12269,11228,88.6,81.1,1005,6066.0,69.5]],["11/02","2026-02-11","Wed","24/12",1,[113761,88981,73327,78.2,64.5,6950,43953.0,92.0],[95037,75352,65723,79.3,69.2,6481,42884.0,88.6],[13771,11618,10418,84.4,75.7,924,5526.0,72.2]],["12/02","2026-02-12","Thu","25/12",1,[104522,79979,66283,76.5,63.4,6036,39211.0,91.2],[89861,74225,64857,82.6,72.2,6072,40845.0,86.7],[12842,10748,9733,83.7,75.8,869,5106.0,70.6]],["13/02","2026-02-13","Fri","26/12",1,[82953,65223,53807,78.6,64.9,5044,31769.0,89.3],[78464,66006,57908,84.1,73.8,5513,36103.0,85.9],[11417,9155,8239,80.2,72.2,759,4523.0,68.8]],["14/02","2026-02-14","Sat","27/12",1,[36436,32021,27011,87.9,74.1,2973,16569.0,81.1],[44015,42427,38186,96.4,86.8,4130,26013.0,71.6],[7287,6635,5994,91.1,82.3,626,4022.0,56.8]],["15/02","2026-02-15","Sun","28/12",1,[14909,12934,10818,86.8,72.6,1438,7136.0,73.2],[24164,23167,20589,95.9,85.2,2639,15032.0,63.7],[4770,4304,3961,90.2,83.0,507,3005.0,50.2]],["16/02","2026-02-16","Mon","29/12",1,[5246,3871,3112,73.8,59.3,582,2393.0,65.9],[9769,8908,7913,91.2,81.0,1324,6682.0,59.2],[2410,1902,1684,78.9,69.9,292,1520.0,47.2]],["17/02","2026-02-17","Tue","01/01",1,[1069,552,411,51.6,38.4,123,510.0,44.4],[2180,1710,1409,78.4,64.6,346,1694.0,39.6],[469,274,218,58.4,46.5,85,372.0,29.1]],["18/02","2026-02-18","Wed","02/01",1,[1907,1210,982,63.5,51.5,217,896.0,53.1],[3624,3139,2717,86.6,75.0,602,2989.0,41.1],[1136,797,710,70.2,62.5,167,842.0,37.5]],["19/02","2026-02-19","Thu","03/01",1,[3192,2250,1835,70.5,57.5,358,1528.0,59.5],[5148,4643,4065,90.2,79.0,786,4231.0,47.6],[1928,1546,1380,80.2,71.6,205,1228.0,44.8]],["20/02","2026-02-20","Fri","04/01",1,[6430,4752,3911,73.9,60.8,635,2831.0,63.8],[11040,10111,8194,91.6,74.2,1301,7120.0,56.2],[4619,3536,2759,76.6,59.7,332,2052.0,56.8]],["21/02","2026-02-21","Sat","05/01",1,[10287,8176,7022,79.5,68.3,920,4638.0,69.9],[11930,11394,10118,95.5,84.8,1587,8893.0,54.2],[3702,3087,2775,83.4,75.0,377,2367.0,47.9]],["22/02","2026-02-22","Sun","06/01",1,[25689,16849,14169,65.6,55.2,1485,7533.0,87.3],[19189,18488,16474,96.3,85.9,2292,12874.0,60.7],[4976,4168,3698,83.8,74.3,477,2758.0,53.7]],["23/02","2026-02-23","Mon","",1,[49596,37493,32281,75.6,65.1,3437,18060.0,88.1],[43087,40609,36743,94.2,85.3,4239,25543.0,73.2],[7409,6310,5713,85.2,77.1,681,3856.0,56.9]],["24/02","2026-02-24","Tue","",1,[57735,39572,33714,68.5,58.4,3601,19488.0,88.6],[51011,48172,43541,94.4,85.4,5035,30485.0,75.4],[7883,6983,6422,88.6,81.5,790,4318.0,54.6]],["25/02","2026-02-25","Wed","",1,[69609,50847,43891,73.0,63.1,4703,25109.0,88.4],[64309,58816,53172,91.5,82.7,5733,35536.0,80.8],[9772,8658,7846,88.6,80.3,890,4917.0,58.7]],["26/02","2026-02-26","Thu","",1,[63723,47000,40216,73.8,63.1,4579,23717.0,89.7],[65709,49727,43881,75.7,66.8,5154,29346.0,85.8],[11386,9146,8244,80.3,72.4,841,4470.0,69.9]],["27/02","2026-02-27","Fri","",1,[65924,54754,47035,83.1,71.3,5413,28068.0,88.2],[64642,60438,54312,93.5,84.0,6251,38125.0,77.9],[10869,9319,8461,85.7,77.8,923,5165.0,62.3]],["28/02","2026-02-28","Sat","",1,[56498,45173,38340,80.0,67.9,4722,23667.0,87.2],[57690,54014,48260,93.6,83.7,5858,34657.0,76.7],[10090,8902,8099,88.2,80.3,908,5104.0,60.6]]]};
+      const ALL_WEEKS = DATA.weekly;
+      const ALL_DAYS = DATA.daily;
+
+      const TARGETS = {
+        HAN: { ar: 85, fr: 80, volMax: 660000, dayMax: 120000, drvMax: 8000, hrsMax: 52000 },
+        SGN: { ar: 93, fr: 85, volMax: 660000, dayMax: 120000, drvMax: 8000, hrsMax: 52000 },
+        EXP: { ar: 90, fr: 85, volMax: 100000, dayMax: 20000,  drvMax: 1500, hrsMax: 8500  }
+      };
+
+      let curWin = 'tet';
+      let curDayFilter = 'all';
+      let curDrvReg = 'HAN';
+
+      const tip = document.getElementById('tip');
+      const fmt = n => Math.round(n).toLocaleString('en-US');
+
+      function showTip(evt, html) {
+        tip.innerHTML = html;
+        tip.classList.add('show');
+        const r = tip.getBoundingClientRect();
+        let x = evt.clientX + 12, y = evt.clientY - r.height - 12;
+        if (x + r.width > window.innerWidth - 10) x = evt.clientX - r.width - 12;
+        if (y < 10) y = evt.clientY + 14;
+        tip.style.left = x + 'px';
+        tip.style.top = y + 'px';
+      }
+      function hideTip() { tip.classList.remove('show'); }
+
+      function getWeeks() {
+        return curWin === 'tet' ? ALL_WEEKS.filter(w => w.isTetWindow) : ALL_WEEKS;
+      }
+      function getDays() {
+        return curWin === 'tet' ? ALL_DAYS.filter(d => d[4] === 1) : ALL_DAYS;
+      }
+
+      function weekMilestone(w) {
+        if (w.ws === '22/12') return 'Noel';
+        if (w.ws === '29/12') return 'Tết DL';
+        if (w.ws === '02/02') return 'Rằm Chạp';
+        if (w.ws === '09/02') return 'Ông Táo';
+        if (w.ws === '16/02') return 'Nghỉ Tết';
+        if (w.ws === '23/02') return '6/7d · M10';
+        return '';
+      }
+
+      /* ---------------- 1. WEEKLY VOLUME + RATE CHARTS ---------------- */
+      function renderWeeklyRegion(reg) {
+        const weeks = getWeeks();
+        const cfg = TARGETS[reg];
+        // Add 1 placeholder slot at the end for missing post-28/02 data (Rằm Giêng & T+2)
+        const totalSlots = weeks.length + 1;
+
+        // A. VOLUME SVG
+        const svgV = document.getElementById('svg-wk-vol-' + reg);
+        const W = 640, H = svgV.viewBox.baseVal.height;
+        const m = { top: 24, right: 16, bottom: 44, left: 52 };
+        const cw = W - m.left - m.right, ch = H - m.top - m.bottom;
+        const step = cw / totalSlots;
+        const yV = v => m.top + ch - (v / cfg.volMax) * ch;
+
+        let outV = '';
+        for (let i = 0; i <= 4; i++) {
+          const val = (cfg.volMax / 4) * i;
+          const y = yV(val);
+          outV += `<line x1="${m.left}" y1="${y}" x2="${W - m.right}" y2="${y}" stroke="#E2E8F0" stroke-width="1"/>`;
+          outV += `<text x="${m.left - 6}" y="${y + 4}" text-anchor="end" font-size="12" fill="#64748B" font-family="JetBrains Mono, monospace">${Math.round(val / 1000)}K</text>`;
+        }
+
+        const bw = Math.max(5, Math.min(12, step * 0.23));
+        weeks.forEach((w, i) => {
+          const r = w.reg[reg];
+          const cx = m.left + step * i + step / 2;
+          const isPartial = w.days < 7;
+          const ms = weekMilestone(w);
+
+          if (ms) {
+            outV += `<text x="${cx}" y="14" text-anchor="middle" font-size="12" font-weight="700" fill="${isPartial ? '#B91C1C' : '#FF6B00'}">${ms}</text>`;
+          }
+
+          const bars = [
+            { v: r.req,  c: '#0E4174', dx: -bw * 1.1 },
+            { v: r.acc,  c: '#0284C7', dx: 0 },
+            { v: r.comp, c: '#10B981', dx: bw * 1.1 }
+          ];
+          bars.forEach(b => {
+            const by = yV(b.v), bh = Math.max(1, m.top + ch - by);
+            outV += `<rect x="${cx + b.dx - bw / 2}" y="${by}" width="${bw}" height="${bh}" rx="2" fill="${b.c}" ${(isPartial ? 'stroke="#B91C1C" stroke-dasharray="3 2" stroke-width="1"' : '')}/>`;
+          });
+
+          outV += `<text x="${cx}" y="${H - 22}" text-anchor="middle" font-size="12" font-weight="700" fill="#1E293B">${w.ws}</text>`;
+          outV += `<text x="${cx}" y="${H - 6}" text-anchor="middle" font-size="12" fill="#64748B">${w.lunarStart}</text>`;
+          outV += `<rect x="${m.left + step * i}" y="${m.top}" width="${step}" height="${ch}" fill="transparent" class="wv-hit" data-reg="${reg}" data-idx="${i}" style="cursor:pointer"/>`;
+        });
+
+        // Missing data placeholder slot after 28/02
+        const mx = m.left + step * weeks.length + 4;
+        const mw = Math.max(16, step - 8);
+        outV += `<rect x="${mx}" y="${m.top + 8}" width="${mw}" height="${ch - 8}" rx="4" fill="#F1F5F9" stroke="#94A3B8" stroke-dasharray="4 3"/>`;
+        outV += `<text x="${mx + mw / 2}" y="${m.top + ch / 2}" text-anchor="middle" font-size="12" font-weight="700" fill="#64748B" transform="rotate(-90 ${mx + mw / 2} ${m.top + ch / 2})">Thiếu data sau 28/02</text>`;
+        outV += `<text x="${mx + mw / 2}" y="${H - 22}" text-anchor="middle" font-size="12" font-weight="700" fill="#B91C1C">02–08/03</text>`;
+        outV += `<text x="${mx + mw / 2}" y="${H - 6}" text-anchor="middle" font-size="12" fill="#B91C1C">Rằm/T+2</text>`;
+
+        svgV.innerHTML = outV;
+
+        // B. RATE SVG (AR & FR on separate percentage scale)
+        const svgR = document.getElementById('svg-wk-rate-' + reg);
+        const HR = svgR.viewBox.baseVal.height;
+        const mr = { top: 18, right: 16, bottom: 26, left: 52 };
+        const chr = HR - mr.top - mr.bottom;
+        const minP = 50, maxP = 100;
+        const yR = p => mr.top + chr - ((p - minP) / (maxP - minP)) * chr;
+
+        let outR = '';
+        [50, 65, 80, 95].forEach(p => {
+          const y = yR(p);
+          outR += `<line x1="${mr.left}" y1="${y}" x2="${W - mr.right}" y2="${y}" stroke="#E2E8F0" stroke-width="1"/>`;
+          outR += `<text x="${mr.left - 6}" y="${y + 4}" text-anchor="end" font-size="12" fill="#64748B" font-family="JetBrains Mono, monospace">${p}%</text>`;
+        });
+
+        // Target FR dashed line
+        const yTfr = yR(cfg.fr);
+        outR += `<line x1="${mr.left}" y1="${yTfr}" x2="${W - mr.right}" y2="${yTfr}" stroke="#DC2626" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+
+        const arPts = [], frPts = [];
+        weeks.forEach((w, i) => {
+          const r = w.reg[reg];
+          const cx = mr.left + step * i + step / 2;
+          arPts.push(`${cx},${yR(r.ar)}`);
+          frPts.push(`${cx},${yR(r.fr)}`);
+        });
+        outR += `<polyline fill="none" stroke="#4F46E5" stroke-width="2.6" points="${arPts.join(' ')}"/>`;
+        outR += `<polyline fill="none" stroke="#FF6B00" stroke-width="3" points="${frPts.join(' ')}"/>`;
+
+        weeks.forEach((w, i) => {
+          const r = w.reg[reg];
+          const cx = mr.left + step * i + step / 2;
+          outR += `<circle cx="${cx}" cy="${yR(r.ar)}" r="3.8" fill="#4F46E5" stroke="#FFFFFF" stroke-width="1.2"/>`;
+          outR += `<circle cx="${cx}" cy="${yR(r.fr)}" r="4.5" fill="#FF6B00" stroke="#FFFFFF" stroke-width="1.5"/>`;
+          outR += `<text x="${cx}" y="${yR(r.fr) + 15}" text-anchor="middle" font-size="12" font-weight="700" fill="#C2410C" font-family="JetBrains Mono, monospace">${r.fr.toFixed(0)}%</text>`;
+          outR += `<rect x="${mr.left + step * i}" y="${mr.top}" width="${step}" height="${chr}" fill="transparent" class="wv-hit" data-reg="${reg}" data-idx="${i}" style="cursor:pointer"/>`;
+        });
+
+        // Missing placeholder in rate chart
+        outR += `<rect x="${mx}" y="${mr.top}" width="${mw}" height="${chr}" fill="#F1F5F9" stroke="#94A3B8" stroke-dasharray="4 3"/>`;
+
+        svgR.innerHTML = outR;
+
+        // Bind hover tooltips
+        [svgV, svgR].forEach(s => {
+          s.querySelectorAll('.wv-hit').forEach(el => {
+            el.addEventListener('mousemove', evt => {
+              const w = weeks[Number(el.getAttribute('data-idx'))];
+              const r = w.reg[reg];
+              showTip(evt, `
+                <div style="font-weight:800; color:#FF7F32;">${reg} · Tuần ${w.ws}–${w.we} (${w.days}/7 ngày)</div>
+                <div style="color:#CBD5E1; margin-bottom:4px;">Âm lịch: ${w.lunarStart} → ${w.lunarEnd}</div>
+                <div>Requested: <strong class="mono">${fmt(r.req)}</strong></div>
+                <div>Accept: <strong class="mono">${fmt(r.acc)}</strong> (AR: <strong class="mono">${r.ar}%</strong>)</div>
+                <div>Completed: <strong class="mono">${fmt(r.comp)}</strong> (FR: <strong class="mono">${r.fr}%</strong>)</div>
+              `);
+            });
+            el.addEventListener('mouseleave', hideTip);
+          });
+        });
+      }
+
+      /* ---------------- 2. DAILY SYNCHRONIZED CHARTS ---------------- */
+      function renderDailyRegion(reg) {
+        const days = getDays();
+        const cfg = TARGETS[reg];
+        const idxOffset = reg === 'HAN' ? 5 : (reg === 'SGN' ? 6 : 7);
+
+        const svgV = document.getElementById('svg-day-vol-' + reg);
+        const svgR = document.getElementById('svg-day-rate-' + reg);
+        const W = 640, HV = 175, HR = 145;
+        const m = { top: 20, right: 14, bottom: 26, left: 48 };
+        const cw = W - m.left - m.right, chV = HV - m.top - m.bottom, chR = HR - 16 - 24;
+        const step = cw / days.length;
+        const yV = v => m.top + chV - (v / cfg.dayMax) * chV;
+        const yR = p => 16 + chR - ((p - 35) / (100 - 35)) * chR;
+
+        let outV = '', outR = '';
+        [0, cfg.dayMax / 2, cfg.dayMax].forEach(v => {
+          const y = yV(v);
+          outV += `<line x1="${m.left}" y1="${y}" x2="${W - m.right}" y2="${y}" stroke="#E2E8F0"/>`;
+          outV += `<text x="${m.left - 6}" y="${y + 4}" text-anchor="end" font-size="12" fill="#64748B" font-family="JetBrains Mono, monospace">${Math.round(v/1000)}K</text>`;
+        });
+
+        [40, 60, 80, 100].forEach(p => {
+          const y = yR(p);
+          outR += `<line x1="${m.left}" y1="${y}" x2="${W - m.right}" y2="${y}" stroke="#E2E8F0"/>`;
+          outR += `<text x="${m.left - 6}" y="${y + 4}" text-anchor="end" font-size="12" fill="#64748B" font-family="JetBrains Mono, monospace">${p}%</text>`;
+        });
+        outR += `<line x1="${m.left}" y1="${yR(cfg.fr)}" x2="${W - m.right}" y2="${yR(cfg.fr)}" stroke="#DC2626" stroke-width="1.2" stroke-dasharray="4 3"/>`;
+
+        const milestones = {
+          '24/12': 'Noel', '31/12': '31/12', '02/02': 'Rằm',
+          '10/02': 'Táo', '17/02': 'M1', '26/02': 'ThầnTài'
+        };
+
+        const arPts = [], frPts = [];
+        days.forEach((d, i) => {
+          const arr = d[idxOffset]; // [req, acc, comp, ar, fr, drv, onl, util]
+          const cx = m.left + step * i + step / 2;
+          const bw = Math.max(2.5, step * 0.72);
+          outV += `<rect x="${cx - bw/2}" y="${yV(arr[0])}" width="${bw}" height="${Math.max(1, m.top + chV - yV(arr[0]))}" fill="#0E4174" opacity="0.35"/>`;
+          outV += `<rect x="${cx - bw/2}" y="${yV(arr[2])}" width="${bw}" height="${Math.max(1, m.top + chV - yV(arr[2]))}" fill="#10B981"/>`;
+
+          if (milestones[d[0]]) {
+            outV += `<line x1="${cx}" y1="${m.top}" x2="${cx}" y2="${HV - m.bottom}" stroke="#FF6B00" stroke-width="1.2" stroke-dasharray="3 2"/>`;
+            outV += `<text x="${cx}" y="13" text-anchor="middle" font-size="12" font-weight="700" fill="#C2410C">${milestones[d[0]]}</text>`;
+            outR += `<line x1="${cx}" y1="16" x2="${cx}" y2="${HR - 24}" stroke="#FF6B00" stroke-width="1.2" stroke-dasharray="3 2"/>`;
+          }
+          if (i % 10 === 0 || i === days.length - 1) {
+            outV += `<text x="${cx}" y="${HV - 6}" text-anchor="middle" font-size="12" fill="#64748B">${d[0]}</text>`;
+            outR += `<text x="${cx}" y="${HR - 5}" text-anchor="middle" font-size="12" fill="#64748B">${d[0]}</text>`;
+          }
+          arPts.push(`${cx},${yR(arr[3])}`);
+          frPts.push(`${cx},${yR(arr[4])}`);
+        });
+
+        outR += `<polyline fill="none" stroke="#4F46E5" stroke-width="2" points="${arPts.join(' ')}"/>`;
+        outR += `<polyline fill="none" stroke="#FF6B00" stroke-width="2.4" points="${frPts.join(' ')}"/>`;
+
+        days.forEach((d, i) => {
+          const arr = d[idxOffset];
+          const cx = m.left + step * i + step / 2;
+          if (arr[4] < cfg.fr - 12 && (d[1] < '2026-02-16' || d[1] > '2026-02-22')) {
+            outR += `<circle cx="${cx}" cy="${yR(arr[4])}" r="4" fill="#EF4444" stroke="#FFFFFF" stroke-width="1.2"/>`;
+          }
+          outV += `<rect x="${m.left + step * i}" y="${m.top}" width="${step}" height="${chV}" fill="transparent" class="dy-hit" data-reg="${reg}" data-idx="${i}" style="cursor:pointer"/>`;
+          outR += `<rect x="${m.left + step * i}" y="16" width="${step}" height="${chR}" fill="transparent" class="dy-hit" data-reg="${reg}" data-idx="${i}" style="cursor:pointer"/>`;
+        });
+
+        svgV.innerHTML = outV;
+        svgR.innerHTML = outR;
+
+        [svgV, svgR].forEach(s => {
+          s.querySelectorAll('.dy-hit').forEach(el => {
+            el.addEventListener('mousemove', evt => {
+              const d = days[Number(el.getAttribute('data-idx'))];
+              const a = d[idxOffset];
+              showTip(evt, `
+                <div style="font-weight:800; color:#FF7F32;">${reg} · ${d[0]} (${d[2]} | ${d[3]} ÂL)</div>
+                <div>Requested: <strong class="mono">${fmt(a[0])}</strong> · Completed: <strong class="mono">${fmt(a[2])}</strong></div>
+                <div>AR / FR: <strong class="mono">${a[3]}% / ${a[4]}%</strong></div>
+                <div>Active Drv: <strong class="mono">${fmt(a[5])}</strong> · Util: <strong class="mono">${a[7]}%</strong></div>
+              `);
+            });
+            el.addEventListener('mouseleave', hideTip);
+          });
+        });
+      }
+
+      /* ---------------- 3. DAILY HIGHLIGHTS TABLE ---------------- */
+      const highlightMeta = [
+        { iso: '2025-12-31', type: 'peak drop', tag: 'Đỉnh Tất niên DL · HAN Sập FR', cls: 'tr-warn' },
+        { iso: '2026-01-15', type: 'peak', tag: 'Sóng B2B/BULKY đầu mùa', cls: '' },
+        { iso: '2026-02-02', type: 'peak', tag: 'Rằm Chạp · Đỉnh SGN/EXP đầu T2', cls: '' },
+        { iso: '2026-02-06', type: 'peak drop', tag: 'Đỉnh SGN (104.4K) · Sụt FR T6', cls: 'tr-bad' },
+        { iso: '2026-02-08', type: 'drop', tag: 'CN 21 Tết · HAN Sập Đáy 46.3%', cls: 'tr-bad' },
+        { iso: '2026-02-09', type: 'peak drop', tag: 'Ngắt 4H · Đỉnh EXP & HAN 58.0%', cls: 'tr-bad' },
+        { iso: '2026-02-10', type: 'peak', tag: 'Ông Công Ông Táo · Đỉnh Toàn Năm', cls: 'tr-warn' },
+        { iso: '2026-02-11', type: 'peak drop', tag: 'Đỉnh HAN 113.8K · SGN Đáy Cận Tết 69.2%', cls: 'tr-bad' },
+        { iso: '2026-02-12', type: 'peak drop', tag: '25 Tết · Bắt đầu rút cung mạnh', cls: 'tr-warn' },
+        { iso: '2026-02-17', type: 'drop', tag: 'Mùng 1 Tết · HAN 38.4% / SGN 64.6%', cls: 'tr-bad' },
+        { iso: '2026-02-24', type: 'drop', tag: 'Mùng 8 · HAN Hậu Tết Sập 58.4%', cls: 'tr-bad' },
+        { iso: '2026-02-26', type: 'drop', tag: 'Mùng 10 Thần Tài · SGN Sập 66.8%', cls: 'tr-bad' }
+      ];
+
+      function renderDailyTable() {
+        const dayMap = Object.fromEntries(ALL_DAYS.map(d => [d[1], d]));
+        const rows = highlightMeta.filter(h => curDayFilter === 'all' || h.type.includes(curDayFilter));
+        document.getElementById('tbody-daily-highlights').innerHTML = rows.map(h => {
+          const d = dayMap[h.iso];
+          const han = d[5], sgn = d[6], exp = d[7];
+          const badge = h.type.includes('drop') && h.type.includes('peak')
+            ? '<span class="badge b-red">Đỉnh + Sập FR</span>'
+            : (h.type === 'peak' ? '<span class="badge b-blu">Đỉnh Volume</span>' : '<span class="badge b-org">Suy giảm FR</span>');
+          return `
+            <tr class="${h.cls}">
+              <th>${d[0]} <span style="font-weight:500;color:#64748B;">(${d[2]} | ${d[3]})</span></th>
+              <td>${badge}</td>
+              <td class="num-c num"><strong>${fmt(han[0])}</strong> (${han[3]}% / <strong style="color:${han[4]<70?'#B91C1C':'#047857'}">${han[4]}%</strong>)</td>
+              <td class="num-c num">${fmt(han[5])} · ${han[7]}%</td>
+              <td class="num-c num"><strong>${fmt(sgn[0])}</strong> (${sgn[3]}% / <strong style="color:${sgn[4]<75?'#B91C1C':'#047857'}">${sgn[4]}%</strong>)</td>
+              <td class="num-c num">${fmt(sgn[5])} · ${sgn[7]}%</td>
+              <td class="num-c num">${fmt(exp[0])} (${exp[4]}%)</td>
+              <td>${h.tag}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      /* ---------------- 4. DRIVER ACTIVITY CHARTS ---------------- */
+      function renderDriverSegChart(reg) {
+        const weeks = getWeeks();
+        const cfg = TARGETS[reg];
+        const svg = document.getElementById('svg-drv-seg-' + reg);
+        const W = 640, H = 220, m = { top: 20, right: 14, bottom: 42, left: 52 };
+        const cw = W - m.left - m.right, ch = H - m.top - m.bottom;
+        const step = cw / (weeks.length + 1);
+        const bw = Math.min(30, step * 0.6);
+        const yD = v => m.top + ch - (v / cfg.drvMax) * ch;
+
+        let out = '';
+        for (let i = 0; i <= 4; i++) {
+          const val = (cfg.drvMax / 4) * i;
+          const y = yD(val);
+          out += `<line x1="${m.left}" y1="${y}" x2="${W - m.right}" y2="${y}" stroke="#E2E8F0"/>`;
+          out += `<text x="${m.left - 6}" y="${y + 4}" text-anchor="end" font-size="12" fill="#64748B" font-family="JetBrains Mono, monospace">${val >= 1000 ? (val/1000).toFixed(1)+'K' : val}</text>`;
+        }
+
+        const segColors = [['FT','#0E4174'], ['PT','#3B82F6'], ['NLM','#10B981'], ['NIM','#F59E0B'], ['Return','#EF4444']];
+        weeks.forEach((w, i) => {
+          const r = w.reg[reg];
+          const cx = m.left + step * i + step / 2;
+          let base = 0;
+          segColors.forEach(([k, col]) => {
+            const v = r.segs[k] || 0;
+            if (v <= 0) return;
+            const yt = yD(base + v), yb = yD(base);
+            out += `<rect x="${cx - bw/2}" y="${yt}" width="${bw}" height="${Math.max(1, yb - yt)}" fill="${col}"/>`;
+            base += v;
+          });
+          out += `<text x="${cx}" y="${yD(r.avgDrv) - 5}" text-anchor="middle" font-size="12" font-weight="700" fill="#1E293B" font-family="JetBrains Mono, monospace">${(r.avgDrv/1000).toFixed(1)}K</text>`;
+          out += `<text x="${cx}" y="${H - 22}" text-anchor="middle" font-size="12" font-weight="700" fill="#1E293B">${w.ws}</text>`;
+          out += `<text x="${cx}" y="${H - 6}" text-anchor="middle" font-size="12" fill="#64748B">${w.days}d</text>`;
+          out += `<rect x="${m.left + step * i}" y="${m.top}" width="${step}" height="${ch}" fill="transparent" class="ds-hit" data-reg="${reg}" data-idx="${i}" style="cursor:pointer"/>`;
+        });
+
+        const mx = m.left + step * weeks.length + 4, mw = Math.max(16, step - 8);
+        out += `<rect x="${mx}" y="${m.top + 6}" width="${mw}" height="${ch - 6}" fill="#F1F5F9" stroke="#94A3B8" stroke-dasharray="4 3"/>`;
+        out += `<text x="${mx + mw/2}" y="${H - 22}" text-anchor="middle" font-size="12" font-weight="700" fill="#B91C1C">Thiếu</text>`;
+
+        svg.innerHTML = out;
+        svg.querySelectorAll('.ds-hit').forEach(el => {
+          el.addEventListener('mousemove', evt => {
+            const w = weeks[Number(el.getAttribute('data-idx'))];
+            const r = w.reg[reg];
+            showTip(evt, `
+              <div style="font-weight:800; color:#FF7F32;">${reg} · Tuần ${w.ws}–${w.we} (${w.days}/7d)</div>
+              <div>Tổng Driver-Days: <strong class="mono">${fmt(r.drvDays)}</strong></div>
+              <div>TB/ngày: <strong class="mono">${fmt(r.avgDrv)}</strong></div>
+              <div>FT ${r.segs.FT} · PT ${r.segs.PT} · NLM ${r.segs.NLM} · NIM ${r.segs.NIM} · Ret ${r.segs.Return}</div>
+            `);
+          });
+          el.addEventListener('mouseleave', hideTip);
+        });
+      }
+
+      function renderDriverHrsAndRates(reg) {
+        const weeks = getWeeks();
+        const cfg = TARGETS[reg];
+        const svgH = document.getElementById('svg-drv-hrs-' + reg);
+        const svgR = document.getElementById('svg-drv-rat-' + reg);
+        const W = 640, HH = 190, HR = 165;
+        const m = { top: 18, right: 14, bottom: 26, left: 52 };
+        const cw = W - m.left - m.right, chH = HH - m.top - m.bottom, chR = HR - 16 - 26;
+        const step = cw / (weeks.length + 1);
+        const bw = Math.min(18, step * 0.34);
+        const yH = v => m.top + chH - (v / cfg.hrsMax) * chH;
+        const yR = p => 16 + chR - (p / 100) * chR;
+
+        let outH = '', outR = '';
+        for (let i = 0; i <= 4; i++) {
+          const v = (cfg.hrsMax / 4) * i;
+          outH += `<line x1="${m.left}" y1="${yH(v)}" x2="${W - m.right}" y2="${yH(v)}" stroke="#E2E8F0"/>`;
+          outH += `<text x="${m.left - 6}" y="${yH(v) + 4}" text-anchor="end" font-size="12" fill="#64748B" font-family="JetBrains Mono, monospace">${Math.round(v/1000)}K</text>`;
+        }
+        [0, 25, 50, 75, 100].forEach(p => {
+          outR += `<line x1="${m.left}" y1="${yR(p)}" x2="${W - m.right}" y2="${yR(p)}" stroke="#E2E8F0"/>`;
+          outR += `<text x="${m.left - 6}" y="${yR(p) + 4}" text-anchor="end" font-size="12" fill="#64748B" font-family="JetBrains Mono, monospace">${p}%</text>`;
+        });
+
+        const uPts = [], nPts = [], cPts = [];
+        weeks.forEach((w, i) => {
+          const r = w.reg[reg];
+          const cx = m.left + step * i + step / 2;
+          outH += `<rect x="${cx - bw - 1}" y="${yH(r.avgOnl)}" width="${bw}" height="${Math.max(1, m.top + chH - yH(r.avgOnl))}" rx="2" fill="#0E4174"/>`;
+          outH += `<rect x="${cx + 1}" y="${yH(r.avgBusy)}" width="${bw}" height="${Math.max(1, m.top + chH - yH(r.avgBusy))}" rx="2" fill="#F59E0B"/>`;
+          outH += `<text x="${cx}" y="${HH - 6}" text-anchor="middle" font-size="12" fill="#1E293B">${w.ws}</text>`;
+
+          uPts.push(`${cx},${yR(r.util)}`);
+          nPts.push(`${cx},${yR(r.notiAr)}`);
+          cPts.push(`${cx},${yR(r.cr)}`);
+        });
+
+        outR += `<polyline fill="none" stroke="#7C3AED" stroke-width="2.6" points="${uPts.join(' ')}"/>`;
+        outR += `<polyline fill="none" stroke="#0D9488" stroke-width="2.4" points="${nPts.join(' ')}"/>`;
+        outR += `<polyline fill="none" stroke="#EF4444" stroke-width="2.2" points="${cPts.join(' ')}"/>`;
+
+        weeks.forEach((w, i) => {
+          const r = w.reg[reg];
+          const cx = m.left + step * i + step / 2;
+          outR += `<circle cx="${cx}" cy="${yR(r.util)}" r="3.5" fill="#7C3AED"/>`;
+          outR += `<text x="${cx}" y="${yR(r.util) - 6}" text-anchor="middle" font-size="12" font-weight="700" fill="#6D28D9" font-family="JetBrains Mono, monospace">${r.util.toFixed(0)}%</text>`;
+          outR += `<text x="${cx}" y="${HR - 6}" text-anchor="middle" font-size="12" fill="#64748B">${w.ws}</text>`;
+          outH += `<rect x="${m.left + step * i}" y="${m.top}" width="${step}" height="${chH}" fill="transparent" class="dh-hit" data-reg="${reg}" data-idx="${i}" style="cursor:pointer"/>`;
+          outR += `<rect x="${m.left + step * i}" y="16" width="${step}" height="${chR}" fill="transparent" class="dh-hit" data-reg="${reg}" data-idx="${i}" style="cursor:pointer"/>`;
+        });
+
+        svgH.innerHTML = outH;
+        svgR.innerHTML = outR;
+        [svgH, svgR].forEach(s => {
+          s.querySelectorAll('.dh-hit').forEach(el => {
+            el.addEventListener('mousemove', evt => {
+              const w = weeks[Number(el.getAttribute('data-idx'))];
+              const r = w.reg[reg];
+              showTip(evt, `
+                <div style="font-weight:800; color:#FF7F32;">${reg} · Tuần ${w.ws}–${w.we}</div>
+                <div>Online TB/d: <strong class="mono">${fmt(r.avgOnl)}h</strong> · Busy TB/d: <strong class="mono">${fmt(r.avgBusy)}h</strong></div>
+                <div>Time Utilization: <strong class="mono">${r.util}%</strong></div>
+                <div>Noti AR: <strong class="mono">${r.notiAr}%</strong> · Cancel Rate: <strong class="mono">${r.cr}%</strong></div>
+              `);
+            });
+            el.addEventListener('mouseleave', hideTip);
+          });
+        });
+      }
+
+      function renderExpDriverCombo() {
+        const weeks = getWeeks();
+        const svg = document.getElementById('svg-drv-exp-combo');
+        const W = 640, H = 225, m = { top: 22, right: 48, bottom: 34, left: 52 };
+        const cw = W - m.left - m.right, ch = H - m.top - m.bottom;
+        const step = cw / (weeks.length + 1);
+        const bw = Math.min(20, step * 0.42);
+        const yH = v => m.top + ch - (v / 8500) * ch;
+        const yP = p => m.top + ch - (p / 100) * ch;
+
+        let out = '';
+        [0, 4000, 8000].forEach(v => {
+          out += `<line x1="${m.left}" y1="${yH(v)}" x2="${W - m.right}" y2="${yH(v)}" stroke="#E2E8F0"/>`;
+          out += `<text x="${m.left - 6}" y="${yH(v) + 4}" text-anchor="end" font-size="12" fill="#64748B" font-family="JetBrains Mono, monospace">${v/1000}K</text>`;
+        });
+        [0, 50, 100].forEach(p => {
+          out += `<text x="${W - m.right + 6}" y="${yP(p) + 4}" font-size="12" fill="#64748B" font-family="JetBrains Mono, monospace">${p}%</text>`;
+        });
+
+        const uPts = [], nPts = [];
+        weeks.forEach((w, i) => {
+          const r = w.reg.EXP;
+          const cx = m.left + step * i + step / 2;
+          out += `<rect x="${cx - bw/2}" y="${yH(r.avgOnl)}" width="${bw}" height="${Math.max(1, m.top + ch - yH(r.avgOnl))}" rx="3" fill="#0E4174" opacity="0.28"/>`;
+          out += `<rect x="${cx - bw/2}" y="${yH(r.avgBusy)}" width="${bw}" height="${Math.max(1, m.top + ch - yH(r.avgBusy))}" rx="3" fill="#F59E0B" opacity="0.65"/>`;
+          out += `<text x="${cx}" y="${H - 10}" text-anchor="middle" font-size="12" fill="#1E293B">${w.ws}</text>`;
+          uPts.push(`${cx},${yP(r.util)}`);
+          nPts.push(`${cx},${yP(r.notiAr)}`);
+        });
+        out += `<polyline fill="none" stroke="#7C3AED" stroke-width="2.6" points="${uPts.join(' ')}"/>`;
+        out += `<polyline fill="none" stroke="#0D9488" stroke-width="2.4" points="${nPts.join(' ')}"/>`;
+        weeks.forEach((w, i) => {
+          const r = w.reg.EXP;
+          const cx = m.left + step * i + step / 2;
+          out += `<circle cx="${cx}" cy="${yP(r.util)}" r="3.5" fill="#7C3AED"/>`;
+          out += `<text x="${cx}" y="${yP(r.util) - 6}" text-anchor="middle" font-size="12" font-weight="700" fill="#6D28D9" font-family="JetBrains Mono, monospace">${r.util.toFixed(0)}%</text>`;
+          out += `<rect x="${m.left + step * i}" y="${m.top}" width="${step}" height="${ch}" fill="transparent" class="exp-hit" data-idx="${i}" style="cursor:pointer"/>`;
+        });
+        svg.innerHTML = out;
+        svg.querySelectorAll('.exp-hit').forEach(el => {
+          el.addEventListener('mousemove', evt => {
+            const w = weeks[Number(el.getAttribute('data-idx'))];
+            const r = w.reg.EXP;
+            showTip(evt, `<div style="font-weight:800; color:#FF7F32;">EXP · ${w.ws}–${w.we}</div><div>Tx TB/ngày: <strong>${fmt(r.avgDrv)}</strong> (Không có FT)</div><div>Online/Busy TB/d: <strong>${fmt(r.avgOnl)}h / ${fmt(r.avgBusy)}h</strong></div><div>Util: <strong>${r.util}%</strong> · Noti AR: <strong>${r.notiAr}%</strong></div>`);
+          });
+          el.addEventListener('mouseleave', hideTip);
+        });
+      }
+
+      function renderProductivityChart() {
+        const weeks = getWeeks();
+        const svg = document.getElementById('svg-drv-prod');
+        const W = 640, H = 225, m = { top: 22, right: 50, bottom: 34, left: 48 };
+        const cw = W - m.left - m.right, ch = H - m.top - m.bottom;
+        const step = cw / (weeks.length + 1);
+        const yS = v => m.top + ch - ((v - 1.0) / 1.0) * ch;  // SPH 1.0 - 2.0
+        const yE = v => m.top + ch - ((v - 30) / 60) * ch;    // EPH 30K - 90K
+
+        let out = '';
+        [1.0, 1.25, 1.5, 1.75, 2.0].forEach(s => {
+          out += `<line x1="${m.left}" y1="${yS(s)}" x2="${W - m.right}" y2="${yS(s)}" stroke="#E2E8F0"/>`;
+          out += `<text x="${m.left - 6}" y="${yS(s) + 4}" text-anchor="end" font-size="12" fill="#64748B" font-family="JetBrains Mono, monospace">${s.toFixed(2)}</text>`;
+        });
+        [30, 50, 70, 90].forEach(e => {
+          out += `<text x="${W - m.right + 6}" y="${yE(e) + 4}" font-size="12" fill="#C2410C" font-family="JetBrains Mono, monospace">${e}K</text>`;
+        });
+
+        const pts = { hs: [], ss: [], es: [], he: [], se: [] };
+        weeks.forEach((w, i) => {
+          const cx = m.left + step * i + step / 2;
+          pts.hs.push(`${cx},${yS(w.reg.HAN.sph)}`);
+          pts.ss.push(`${cx},${yS(w.reg.SGN.sph)}`);
+          pts.es.push(`${cx},${yS(w.reg.EXP.sph)}`);
+          pts.he.push(`${cx},${yE(w.reg.HAN.eph)}`);
+          pts.se.push(`${cx},${yE(w.reg.SGN.eph)}`);
+          out += `<text x="${cx}" y="${H - 10}" text-anchor="middle" font-size="12" fill="#1E293B">${w.ws}</text>`;
+        });
+        out += `<polyline fill="none" stroke="#0E4174" stroke-width="2.6" points="${pts.hs.join(' ')}"/>`;
+        out += `<polyline fill="none" stroke="#10B981" stroke-width="2.6" points="${pts.ss.join(' ')}"/>`;
+        out += `<polyline fill="none" stroke="#0D9488" stroke-width="2" points="${pts.es.join(' ')}"/>`;
+        out += `<polyline fill="none" stroke="#FF6B00" stroke-width="2.4" stroke-dasharray="5 3" points="${pts.he.join(' ')}"/>`;
+        out += `<polyline fill="none" stroke="#4F46E5" stroke-width="2.2" stroke-dasharray="5 3" points="${pts.se.join(' ')}"/>`;
+        weeks.forEach((w, i) => {
+          const cx = m.left + step * i + step / 2;
+          out += `<rect x="${m.left + step * i}" y="${m.top}" width="${step}" height="${ch}" fill="transparent" class="pr-hit" data-idx="${i}" style="cursor:pointer"/>`;
+        });
+        svg.innerHTML = out;
+        svg.querySelectorAll('.pr-hit').forEach(el => {
+          el.addEventListener('mousemove', evt => {
+            const w = weeks[Number(el.getAttribute('data-idx'))];
+            showTip(evt, `
+              <div style="font-weight:800; color:#FF7F32;">Năng suất Tuần ${w.ws}–${w.we}</div>
+              <div>HAN: SPH <strong class="mono">${w.reg.HAN.sph}</strong> · EPH <strong class="mono">${w.reg.HAN.eph}K/h</strong></div>
+              <div>SGN: SPH <strong class="mono">${w.reg.SGN.sph}</strong> · EPH <strong class="mono">${w.reg.SGN.eph}K/h</strong></div>
+              <div>EXP: SPH <strong class="mono">${w.reg.EXP.sph}</strong> · EPH <strong class="mono">${w.reg.EXP.eph}K/h</strong></div>
+            `);
+          });
+          el.addEventListener('mouseleave', hideTip);
+        });
+      }
+
+      function renderDriverTable() {
+        const weeks = getWeeks();
+        document.getElementById('tbody-drv-weekly').innerHTML = weeks.map(w => {
+          const r = w.reg[curDrvReg];
+          const cls = w.days < 7 ? 'tr-warn' : (r.util > 88 ? 'tr-bad' : '');
+          return `
+            <tr class="${cls}">
+              <th>${w.ws}–${w.we} (${w.days}/7d)<div style="font-weight:500;color:#64748B;">${w.lunarStart}–${w.lunarEnd}</div></th>
+              <td class="num-c num">${fmt(r.drvDays)}</td>
+              <td class="num-c num"><strong>${fmt(r.avgDrv)}</strong></td>
+              <td class="num-c num">${r.segs.FT} / ${r.segs.PT} / ${r.segs.NLM} / ${r.segs.NIM} / ${r.segs.Return}</td>
+              <td class="num-c num">${fmt(r.onl)} (${fmt(r.avgOnl)})</td>
+              <td class="num-c num">${fmt(r.busy)} (${fmt(r.avgBusy)})</td>
+              <td class="num-c num"><strong>${r.util.toFixed(1)}%</strong></td>
+              <td class="num-c num">${r.sph.toFixed(2)}</td>
+              <td class="num-c num">${r.stpPerDrv.toFixed(2)}</td>
+              <td class="num-c num">${r.eph.toFixed(1)}K</td>
+              <td class="num-c num" style="color:${r.notiAr<60?'#B91C1C':'#1E293B'}">${r.notiAr.toFixed(1)}%</td>
+              <td class="num-c num">${r.cr.toFixed(1)}%</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      /* ---------------- 5. ACTION TABLE LINKED TO TIMELINE 2027 ---------------- */
+      const timelineActions = [
+        {
+          stage: 'GĐ 1 · Campaign Tết Dương lịch<br/><span class="mono">28/12/26–03/01/27</span><br/><span class="badge b-blu">Thưởng Tết DL (31/12–02/01)</span>',
+          signal: '31/12 đạt đỉnh 99.4K đơn tại HAN (FR rơi 63.2%). Kỳ nghỉ Tết DL làm HAN hụt -22.4% tx (5,022 tx/d), FR tuần còn 72.3% (SGN 85.0%).',
+          action: 'Mở Peak Bonus khung chiều 31/12 tại HAN; đẩy chiến dịch Call/Push giữ đội FT trực xuyên 3 ngày nghỉ cuối tuần 01–03/01/2027.',
+          kpi: 'HAN FR ≥ 75% (31/12 ≥ 70%)<br/>SGN FR ≥ 85% · EXP FR ≥ 85%',
+          trigger: 'Khi dự báo đơn HAN &gt; 85K hoặc Util vượt 86% lúc 14h → kích hoạt Surge + thưởng đơn nội thành tức thời.'
+        },
+        {
+          stage: 'GĐ 2 · Inactive sau Tết DL<br/><span class="mono">04/01–10/01/27 (T-5)</span><br/><span class="badge b-org">08/01 = Mùng 1 Chạp</span>',
+          signal: 'Lịch 2027 vừa hết Tết DL đã bước ngay vào 01/12 ÂL. Tuần 05–11/01/2026 xảy ra lỗi Auto-Accept sập về 8.88%; nhóm Return có CR tới 19.7%–26.2%.',
+          action: 'Kiểm tra cấu hình hệ thống giữ Auto-Accept ≥60%. Gắn điều kiện CR PoC ≤12% mới tính thưởng kích hoạt Inactive (tích lượt game đợt 1).',
+          kpi: 'AA rate ≥ 60% · Return CR ≤ 16%<br/>Active HAN ≥ 6,300 · SGN ≥ 7,100 tx/d',
+          trigger: 'Nếu AA rate toàn sàn tụt &lt; 45% hoặc Return CR &gt; 18% trong 24h → tạm khóa thưởng ngắn hạn cho nhóm Return hủy cao.'
+        },
+        {
+          stage: 'GĐ 3 · Thưởng tuần đặc biệt &amp; Lookback<br/><span class="mono">11/01–17/01/27 (T-4)</span><br/><span class="badge b-blu">Tích lượt đợt 2 + Lookback</span>',
+          signal: 'Giai đoạn 12–18/01/2026 đạt đỉnh AR/FR (HAN 77.7%, SGN 85.1%) nhưng xuất hiện sóng BULKY sớm (13K đơn ngày 15–16/01). Năm 2026 hụt tuyển NIM cuối tháng.',
+          action: 'Hoàn tất 100% chỉ tiêu tuyển mới NIM và cấp phát Baga Bulky trước 15/01/2027. Dùng Lookback 2026 (Danh hiệu Chiến Binh) đẩy tỷ lệ giữ chân NLM.',
+          kpi: 'NIM onboard đạt 100% trước 15/01<br/>NW FR ≥ 82% · HAN ≥ 78%',
+          trigger: 'Nếu tiến độ tuyển NIM/Baga đến 12/01 đạt &lt; 80% mục tiêu → tăng thưởng giới thiệu tài xế (Referral) ngay 72h.'
+        },
+        {
+          stage: 'GĐ 4 · T-3 (Tuần Rằm Chạp 22/01)<br/><span class="mono">18/01–24/01/27</span><br/><span class="badge b-org">Game Tết (18/01) + Thưởng Tết 1</span>',
+          signal: 'Trong W10 (tuần Rằm Chạp 2026), cầu tăng +19.2% lên 88.6K/d (HAN) và 91.1K/d (SGN), Util vọt 85.7%–88.8%, Noti AR rơi mạnh.',
+          action: 'Trích 30% quỹ Thưởng tuần Tết 1 sang Flash Bonus cuối tuần (T6–CN 22–24/01) gắn điều kiện Noti AR ≥65% (HAN) / ≥72% (SGN) hoặc bật AA; mở Khung Vàng Game.',
+          kpi: 'HAN Noti AR ≥ 62% · FR ≥ 76%<br/>SGN Noti AR ≥ 72% · FR ≥ 83%',
+          trigger: 'Khi HAN Noti AR rơi &lt; 58% hoặc SGN Util &gt; 84% → mở ngay hệ số nhân thưởng Khung Vàng giờ cao điểm 15h–19h.'
+        },
+        {
+          stage: 'GĐ 5 · T-2 (Ông Công Ông Táo 30/01)<br/><span class="mono">25/01–31/01/27</span><br/><span class="badge b-red">Thưởng Tết 2 + Livestream 30/01 (⚠️ Game cũ dừng 29/01)</span>',
+          signal: 'Đỉnh tuyệt đối 230.4K đơn/ngày (23 Tết). Từ 22 Tết ngắt 4H đẩy 2H lên 41.3K; CN 21 Tết HAN mất 49% cung (FR 46.3%).',
+          action: '<strong>Gia hạn Game Đinh Mùi Húc Lộc qua 30–31/01</strong> (x2 Lượt Húc ngày Ông Táo). Hạ cánh mềm 4H (cut-off sau 13h từ 27/01); đẩy ca sáng MiniHub; giữ Vé Vàng giải lớn quay sau Tết.',
+          kpi: 'HAN FR ≥ 72% · SGN FR ≥ 78%<br/>EXP FR ≥ 82% · CR Total ≤ 16.5%',
+          trigger: 'Khi HAN Active &lt; 6,000 tx vào cuối tuần 30–31/01 → chuyển toàn bộ ngân sách khuyến khích tuần sang thưởng nóng từng đơn 1H/2H.'
+        },
+        {
+          stage: 'GĐ 6 · T-1 (Những ngày làm cuối &amp; Tết)<br/><span class="mono">01/02–07/02/27</span><br/><span class="badge b-red">01–03/02 Thưởng ĐB + Recap · 04–07 Nghỉ Tết</span>',
+          signal: '25–27 Tết cầu vẫn 165K–205K/ngày nhưng cung bốc hơi 1,300–3,500 tx/ngày. Nghỉ Tết HAN chỉ còn 617 tx (FR 58.4%).',
+          action: '<strong>Kéo dài Game hết 03/02 (27 Tết) với x3 Lượt Húc</strong>. Kích hoạt Dynamic Pricing 25–27 Tết; lập đội trực chiến FT nội thành HAN hưởng gói Trực Xuyên Tết (04–07/02).',
+          kpi: '25–27 Tết FR ≥ 72%<br/>Nghỉ Tết HAN FR ≥ 68% · SGN ≥ 80%',
+          trigger: 'Nếu tx online HAN ngày 01–03/02 giảm &gt; 25% WoW → kích hoạt thưởng hoàn thành chuỗi ca ngày (Daily Streak Bonus).'
+        },
+        {
+          stage: 'GĐ 7 · T (Tuần Tết) &amp; Valentine<br/><span class="mono">08/02–14/02/27</span><br/><span class="badge b-org">⚠️ Timeline đang trống (14/02 = Mùng 9)</span>',
+          signal: 'Mùng 6–9 Tết cầu thương mại &amp; hoa/quà Valentine tăng mạnh trong khi nguồn cung ngoại tỉnh chưa lên kịp.',
+          action: 'Bổ sung <strong>Gói Mở Hàng Khai Xuân (11–14/02)</strong>: Lì xì đơn đầu năm + Bonus đơn hoa/quà Chủ Nhật Valentine 14/02; Call CHL kéo FT/NLM HAN từ Mùng 5 Tết.',
+          kpi: 'Mùng 9 Valentine FR ≥ 80%<br/>HAN Active Mùng 9 ≥ 4,500 tx',
+          trigger: 'Khi tỷ lệ quay lại của FT HAN ngày Mùng 7 &lt; 60% mức nền → tăng mức lì xì mở hàng và nhắc quyền lợi quay Vé Vàng.'
+        },
+        {
+          stage: 'GĐ 8 · T+1 &amp; T+2 (Thần Tài &amp; Rằm Giêng)<br/><span class="mono">15/02–28/02/27</span><br/><span class="badge b-red">⚠️ Timeline trống (15/02 Thần Tài · 20/02 Rằm)</span>',
+          signal: 'W13 (T+1) cầu bật lại 89% ngày thường nhưng thiếu 26% tx, thưởng cắt về 1.34% làm SGN sập 66.8% ngày Vía Thần Tài và HAN kẹt 64.9%. Chưa có data T+2.',
+          action: 'Bổ sung <strong>Flash Bonus Sáng Vía Thần Tài (15/02)</strong> + <strong>Livestream Quay Vé Vàng Khai Xuân (Mùng 10)</strong> + Thưởng tuần Rằm Tháng Giêng (đưa tỷ trọng thưởng T+1 về ≥3.0%).',
+          kpi: 'T+1 Tx TB/d ≥ 88% nền (HAN ≥5.8K, SGN ≥6.4K)<br/>T+1 HAN FR ≥ 76% · SGN FR ≥ 83%',
+          trigger: 'Nếu sáng 15/02 Noti AR SGN/HAN &lt; 62% lúc 10h00 → bật ngay Surge + Bonus Khai Xuân cho các đơn hoàn thành trong ngày.'
+        }
+      ];
+
+      function renderActionTable() {
+        document.getElementById('tbody-action-timeline').innerHTML = timelineActions.map(a => `
+          <tr>
+            <th>${a.stage}</th>
+            <td>${a.signal}</td>
+            <td>${a.action}</td>
+            <td class="num">${a.kpi}</td>
+            <td>${a.trigger}</td>
+          </tr>
+        `).join('');
+      }
+
+      function renderAll() {
+        const lbl = curWin === 'tet' ? '29/12/2025–28/02/2026 (9 tuần)' : '01/12/2025–28/02/2026 (13 tuần)';
+        document.querySelectorAll('.win-lbl').forEach(el => el.textContent = lbl);
+
+        ['HAN', 'SGN', 'EXP'].forEach(r => {
+          renderWeeklyRegion(r);
+        });
+        ['HAN', 'SGN'].forEach(r => {
+          renderDailyRegion(r);
+          renderDriverSegChart(r);
+          renderDriverHrsAndRates(r);
+        });
+        renderExpDriverCombo();
+        renderProductivityChart();
+        renderDriverTable();
+        renderDailyTable();
+        renderActionTable();
+      }
+
+      /* ---------------- EVENT LISTENERS ---------------- */
+      document.querySelectorAll('[data-window]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-window]').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          curWin = btn.getAttribute('data-window');
+          renderAll();
+        });
+      });
+
+      document.querySelectorAll('[data-dayfilter]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-dayfilter]').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          curDayFilter = btn.getAttribute('data-dayfilter');
+          renderDailyTable();
+        });
+      });
+
+      document.querySelectorAll('[data-drvreg]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-drvreg]').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          curDrvReg = btn.getAttribute('data-drvreg');
+          renderDriverTable();
+        });
+      });
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

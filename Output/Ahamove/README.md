@@ -2,7 +2,7 @@
 
 **Owner:** Lê Phương Khanh | Driver Management Leader  
 **Scope:** Xe máy (Instant) — Giao ngay 1H, Siêu tốc, Ghép đơn, 4H  
-**Last updated:** 2026-10-19
+**Last updated:** 2026-12-03
 
 ---
 
@@ -127,6 +127,7 @@ Output/Ahamove/
 | `2026-06-open-source-repos-application.md` | Tài liệu chiến lược ứng dụng open-source repositories vào tối ưu vận hành |
 | `2027-supply-strategy-driver-specialization.md` | **v1.0 Brand Vision** — Twin Specialized Fleets (Bulky Baga Pro & COD Champion), Virtual COD Overdraft tiers, FinTech T0 luồng vận hành |
 | `2026-10-driver-specialization-moat-strategy.md` | **v2.0 Data-Backed Proposal** — Pyramid Principle; 3 painpoints SQL-backed; Virtual COD Overdraft phân tầng; FinTech T0 Partner; G1-G6 roadmap Q4/2026→Q3/2027; RACI; Risk register |
+| `2026-12-tet-2027-operation-plan-dashboard.html` | **HTML Operation Plan Dashboard Tết Đinh Mùi 2027** — Báo cáo tuần T2–CN, bộ lọc 4 vùng (NW/HAN/SGN/EXP), 12 ngày đỉnh volume, 5 phân khúc tài xế, Gantt 2027 & Action Plan |
 
 ---
 
@@ -163,6 +164,10 @@ Output/Ahamove/
 | `weekly-ops-dashboard.xlsx` | Dashboard vận hành tuần (master) |
 | `copyweekly-ops-dashboard.xlsx` | Copy backup dashboard |
 | `daily-ops-report-template.xlsx` | Template báo cáo ops hàng ngày |
+| `bao_cao_operation_plan_tet_duong_den_tet_am_2027.md` | **Báo cáo phân tích lịch sử & Operation Plan Tết 2027 (Lark Docs)** — Phân tích tuần T2–CN, ngày đỉnh volume, 5 phân khúc tài xế & kế hoạch hành động |
+| `2026-12-tet-2027-regional-ops-dashboard-v2.html` | **Dashboard Phân Tích Vận Hành Khu Vực V2 (HAN · SGN · EXP)** — Tách biệt HAN/SGN/EXP, đồng bộ trục tuần/ngày, tỷ lệ AR/FR/Util tách thang đo, công thức minh bạch & Action Plan gắn Timeline 2027 |
+| `2026-12-tet-2027-regional-ops-plan.xlsx` | **Workbook Excel 7 Sheets Operation Plan Tết 2027 (HAN · SGN · EXP)** — Báo cáo tuần T2–CN, biểu đồ native Excel tách volume & tỷ lệ, chuỗi 90 ngày đồng bộ, phân khúc & kiểm định dữ liệu |
+| `2026-12-tet-2027-regional-ops-dashboard-v2.xlsx` | **Dashboard Excel V2 Đồng Bộ Định Dạng HTML (HAN · SGN · EXP)** — Sheet `01_Dashboard_V2` bố cục 2 cột + 3 cột chuẩn dashboard, 14 biểu đồ native, công thức động & Action Plan gắn Timeline 2027 |
 
 #### 🏷️ Tag Request Portal — Web App (3-Gate Approval + RBAC + SLA)
 | File | Mô tả |

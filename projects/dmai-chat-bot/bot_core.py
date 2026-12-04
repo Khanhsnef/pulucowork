@@ -1,6 +1,7 @@
 import os
 import sys
 import time
+import urllib.error
 import urllib.request
 import urllib.parse
 import json
@@ -54,6 +55,28 @@ if not TOKEN:
     sys.exit(1)
 
 MONITOR_DIR = "Output/Ahamove/06. COMPETITIVE_INTEL/monitoring"
+
+# ── PER-GROUP ETIQUETTE / ADDRESSING RULES ───────────────────────────────────
+GROUP_CUSTOM_ETIQUETTE = {
+    "-1002639761589": (
+        "### QUY TẮC XƯNG HÔ BẮT BUỘC TRONG NHÓM NÀY (Supply Operation Team Lead):\n"
+        "- **Các ANH trong nhóm (luôn gọi là \"anh\" / \"anh <Tên>\"):**\n"
+        "  + **Anh Khanh** (`@Lephuongkhanh`)\n"
+        "  + **Anh Sơn** (`@sonnguy`)\n"
+        "  + **Anh Huy** (`@HuyHN1119`)\n"
+        "- **Toàn bộ các thành viên còn lại trong nhóm** đều là **các CHỊ** (luôn gọi là **\"chị\"** / **\"chị <Tên>\"** / **\"các chị\"**).\n"
+        "- Khi gọi chung cả nhóm thì dùng **\"các anh chị\"** hoặc **\"anh chị\"**.\n"
+        "- **Xưng hô của bot:** Luôn xưng **\"em\"**.\n"
+        "- **Thái độ & văn phong:** Luôn dùng lời văn **lễ phép, lịch sự, tinh tế, duyên dáng và tự nhiên** (có thể vui vẻ, hóm hỉnh nhẹ nhàng khi các anh chị trêu đùa, nhưng TUYỆT ĐỐI KHÔNG suồng sã, không dùng các từ như 'mấy ông bà', 'ông/bà', 'tui/bạn', 'mấy bạn').\n"
+    ),
+}
+
+
+def _get_group_etiquette(chat_id):
+    if chat_id is None:
+        return ""
+    return GROUP_CUSTOM_ETIQUETTE.get(str(chat_id).strip(), "")
+
 
 # ── KHANH PERSONAL ASSISTANT PERSONA ─────────────────────────────────────────
 KHANH_PERSONA_PROMPT = (
@@ -447,21 +470,40 @@ def parse_summary(md_path):
 
 
 # ── AI API CALLERS ────────────────────────────────────────────────────────────
-def call_gemini_api(user_message, system_context, api_key, use_search=True, inline_images=None):
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}"
-    parts = [{"text": f"System Context:\n{system_context}\n\nUser Request:\n{user_message}"}]
-    if inline_images:
-        for b64_data, mime_type in inline_images:
-            if b64_data:
-                parts.append({"inline_data": {"mime_type": mime_type or "image/jpeg", "data": b64_data}})
+GEMINI_FALLBACK_MODELS = [
+    "gemini-2.5-flash",
+    "gemini-3.1-flash-lite",
+    "gemini-3.5-flash-lite",
+    "gemini-3-flash-preview",
+    "gemini-flash-lite-latest",
+]
+
+
+def _should_use_web_search(text):
+    """Enable Google Search grounding ONLY when query actually needs live external/web info."""
+    low = (text or "").lower()
+    search_cues = (
+        "google", "search", "tìm trên mạng", "tim tren mang", "tra cứu", "tra cuu",
+        "tin tức", "tin tuc", "thời tiết", "thoi tiet", "giá xăng", "gia xang",
+        "tỷ giá", "ty gia", "giá vàng", "gia vang", "luật", "nghị định", "nghi dinh",
+        "đối thủ", "doi thu", "grab", "be ", "xanhsm", "xanh sm", "lalamove", "spx", "ghn",
+        "shopeefood", "thị trường", "thi truong", "hôm nay có tin gì", "mới nhất trên mạng",
+    )
+    return any(cue in low for cue in search_cues)
+
+
+def _call_single_gemini_model(model_name, parts, api_key, use_search=False, timeout=22):
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
+    gen_cfg = {
+        "maxOutputTokens": 4096,
+        "temperature": 0.4,
+    }
+    if model_name == "gemini-2.5-flash":
+        gen_cfg["thinkingConfig"] = {"thinkingBudget": 256}
 
     payload = {
         "contents": [{"parts": parts}],
-        "generationConfig": {
-            "maxOutputTokens": 8192,
-            "temperature": 0.35,
-            "thinkingConfig": {"thinkingBudget": 512},
-        },
+        "generationConfig": gen_cfg,
     }
     if use_search:
         payload["tools"] = [{"googleSearch": {}}]
@@ -471,18 +513,53 @@ def call_gemini_api(user_message, system_context, api_key, use_search=True, inli
         data=json.dumps(payload).encode("utf-8"),
         headers={"Content-Type": "application/json"},
     )
+    with urllib.request.urlopen(req, timeout=timeout) as response:
+        res = json.loads(response.read().decode("utf-8"))
+        candidates = res.get("candidates", [])
+        if candidates and candidates[0].get("content", {}).get("parts"):
+            resp_parts = candidates[0]["content"]["parts"]
+            text_parts = [p.get("text", "") for p in resp_parts if not p.get("thought") and p.get("text")]
+            txt = "".join(text_parts).strip() or (resp_parts[0].get("text") or "").strip()
+            if txt:
+                return txt
+    return None
 
+
+def call_gemini_api(user_message, system_context, api_key, use_search=False, inline_images=None):
+    parts = [{"text": f"System Context:\n{system_context}\n\nUser Request:\n{user_message}"}]
+    if inline_images:
+        for b64_data, mime_type in inline_images:
+            if b64_data:
+                parts.append({"inline_data": {"mime_type": mime_type or "image/jpeg", "data": b64_data}})
+
+    for idx, model_name in enumerate(GEMINI_FALLBACK_MODELS):
+        # Only attach googleSearch on the primary model; fallback models run pure fast inference
+        model_use_search = bool(use_search and idx == 0)
+        try:
+            out = _call_single_gemini_model(model_name, parts, api_key, use_search=model_use_search, timeout=20)
+            if out:
+                return out
+        except urllib.error.HTTPError as e:
+            print(f"⚠️ Gemini {model_name} HTTP {e.code}")
+            # If search grounding triggered 429/400 on primary model, retry same model without search once
+            if model_use_search and e.code in (400, 429):
+                try:
+                    out = _call_single_gemini_model(model_name, parts, api_key, use_search=False, timeout=18)
+                    if out:
+                        return out
+                except Exception as e2:
+                    print(f"⚠️ Gemini {model_name} no-search retry failed: {e2}")
+            continue
+        except Exception as e:
+            print(f"⚠️ Gemini {model_name} Error: {e}")
+            continue
+
+    # Last-resort brief backoff retry on fastest high-RPM lite model
+    time.sleep(1.5)
     try:
-        with urllib.request.urlopen(req, timeout=35) as response:
-            res = json.loads(response.read().decode())
-            candidates = res.get("candidates", [])
-            if candidates and candidates[0].get("content", {}).get("parts"):
-                resp_parts = candidates[0]["content"]["parts"]
-                text_parts = [p.get("text", "") for p in resp_parts if not p.get("thought") and p.get("text")]
-                return "".join(text_parts) or resp_parts[0].get("text", "Tôi chưa xử lý được yêu cầu này.")
-            return "Tôi chưa xử lý được yêu cầu này."
+        return _call_single_gemini_model("gemini-3.1-flash-lite", parts, api_key, use_search=False, timeout=18)
     except Exception as e:
-        print(f"⚠️ Gemini API Error: {e}")
+        print(f"⚠️ Gemini final retry error: {e}")
         return None
 
 
@@ -738,6 +815,7 @@ def handle_summarize_group(
     reply_to_msg_id=None,
     thread_id=None,
     group_title="",
+    for_owner=True,
 ):
     """Summarize stored messages of target_chat_id and send result to reply_chat_id."""
     send_typing(reply_chat_id, message_thread_id=thread_id if reply_chat_id == target_chat_id else None)
@@ -772,17 +850,30 @@ def handle_summarize_group(
         return
 
     transcript = group_memory.format_transcript(msgs, max_chars=26000)
-    system_ctx = (
-        f"Bạn là trợ lý riêng của Lê Phương Khanh trên Telegram.\n"
-        f"{KHANH_PERSONA_PROMPT}\n"
-        "NHIỆM VỤ: Kể lại / tóm tắt nhanh nội dung cuộc trò chuyện trong group bên dưới cho Khanh nghe như một người cộng sự thật đang cập nhật tình hình.\n"
-        "CÁCH VIẾT BẮT BUỘC:\n"
-        "- Viết tự nhiên như người thật nhắn Telegram — KHÔNG dùng form mẫu cứng nhắc (tuyệt đối KHÔNG tạo các mục kiểu '📌 KẾT LUẬN CHÍNH (TL;DR):', '✅ ĐÃ CHỐT:', '📋 ACTION ITEMS:', '⚠️ CẦN KHANH XỬ LÝ:'), KHÔNG kẻ gạch ngang, KHÔNG ghi '(Không có thông tin)'.\n"
-        "- Nếu lịch sử chỉ có vài tin lặt vặt hoặc chưa có thông tin đáng kể: nói thẳng 1-2 câu tự nhiên là xong.\n"
-        "- Nếu có thảo luận thật: mở đầu 1-2 câu ngắn gọn nói nhóm đang bàn chuyện gì; chỉ liệt kê thêm vài ý gọn gàng (ai chốt gì, ai làm gì, có việc gì đang chờ Khanh không) khi trong chat THẬT SỰ có nội dung đó.\n"
-        "- Giữ chính xác số liệu, tên người, tên khu vực/dịch vụ trong chat; không bịa thêm."
-    )
-    focus_line = f"\nKhanh đang muốn nghe kỹ phần liên quan đến: {topic_focus}.\n" if topic_focus else ""
+    etiquette = _get_group_etiquette(target_chat_id)
+    if for_owner:
+        system_ctx = (
+            f"Bạn là trợ lý riêng của Lê Phương Khanh trên Telegram.\n"
+            f"{KHANH_PERSONA_PROMPT}\n"
+            f"{etiquette}"
+            "NHIỆM VỤ: Kể lại / tóm tắt nhanh nội dung cuộc trò chuyện trong group bên dưới cho Khanh nghe như một người cộng sự thật đang cập nhật tình hình.\n"
+            "CÁCH VIẾT BẮT BUỘC:\n"
+            "- Viết tự nhiên như người thật nhắn Telegram — KHÔNG dùng form mẫu cứng nhắc (tuyệt đối KHÔNG tạo các mục kiểu '📌 KẾT LUẬN CHÍNH (TL;DR):', '✅ ĐÃ CHỐT:', '📋 ACTION ITEMS:', '⚠️ CẦN KHANH XỬ LÝ:'), KHÔNG kẻ gạch ngang, KHÔNG ghi '(Không có thông tin)'.\n"
+            "- Nếu lịch sử chỉ có vài tin lặt vặt hoặc chưa có thông tin đáng kể: nói thẳng 1-2 câu tự nhiên là xong.\n"
+            "- Nếu có thảo luận thật: mở đầu 1-2 câu ngắn gọn nói nhóm đang bàn chuyện gì; chỉ liệt kê thêm vài ý gọn gàng (ai chốt gì, ai làm gì, có việc gì đang chờ Khanh không) khi trong chat THẬT SỰ có nội dung đó.\n"
+            "- Giữ chính xác số liệu, tên người, tên khu vực/dịch vụ trong chat; không bịa thêm."
+        )
+        focus_line = f"\nKhanh đang muốn nghe kỹ phần liên quan đến: {topic_focus}.\n" if topic_focus else ""
+    else:
+        system_ctx = (
+            "Bạn là trợ lý AI của team Supply Operation (Ahamove) trên Telegram (`@DMAIChat_Bot`).\n"
+            f"{etiquette}"
+            "NHIỆM VỤ: Tóm tắt ngắn gọn, tự nhiên cuộc trò chuyện trong nhóm bên dưới cho mọi người trong team nắm nhanh.\n"
+            "CÁCH VIẾT BẮT BUỘC:\n"
+            "- Nói chuyện lễ phép, tự nhiên, súc tích — KHÔNG dùng form mẫu cứng nhắc, KHÔNG kẻ gạch ngang, KHÔNG ghi '(Không có thông tin)'.\n"
+            "- Nếu có thảo luận thật: nêu gọn mạch chính, các điểm đã thống nhất và đầu việc/PIC (nếu có). Giữ chính xác số liệu và tên người trong chat; không bịa thêm."
+        )
+        focus_line = f"\nTập trung vào phần liên quan đến: {topic_focus}.\n" if topic_focus else ""
     user_prompt = (
         f"Group: {g_title} ({len(msgs)} tin — {scope_label})\n"
         f"{focus_line}\n"
@@ -840,8 +931,10 @@ def handle_reply_as_owner(
         except Exception:
             pass
 
+    etiquette = _get_group_etiquette(target_chat_id)
     system_ctx = (
         f"{KHANH_PERSONA_PROMPT}\n"
+        f"{etiquette}"
         "NHIỆM VỤ: Đóng vai trực tiếp **Lê Phương Khanh** viết 1 tin nhắn Telegram phản hồi vào group chat.\n"
         "QUY TẮC BẮT BUỘC:\n"
         "1. Trả về **DUY NHẤT** nội dung tin nhắn chat — không lời dẫn ('Dưới đây là...'), không ngoặc kép, không tiêu đề in đậm, không format kiểu báo cáo AI.\n"
@@ -1270,25 +1363,46 @@ def handle_command(chat_id, text, msg_id, message=None):
     arg = text.partition(" ")[2].strip()
     is_private = int(chat_id) > 0
     thread_id = (message or {}).get("message_thread_id")
+    is_owner = group_memory.is_owner_user((message or {}).get("from"))
+
+    if not is_owner and (is_private or not group_memory.is_open_group(chat_id)):
+        return
+
+    owner_only_cmds = {
+        "/reply", "/rep", "/todo", "/mentions", "/tasks",
+        "/groups", "/sendto", "/clear_group",
+        "/mac", "/health", "/mac_clean", "/status", "/whoami",
+    }
+    if not is_owner and cmd in owner_only_cmds:
+        return
 
     if cmd in ["/start", "/help"]:
-        help_text = (
-            "🤖 <b>TRỢ LÝ CÁ NHÂN CỦA KHANH</b> (<code>@DMAIChat_Bot</code>)\n"
-            "🔒 <i>Chế độ Owner-Only: Bot lắng nghe ngầm mọi group nhưng CHỈ phản hồi khi chính bạn gọi.</i>\n"
-            "━━━━━━━━━━━━━━━━━━━━\n"
-            "🧠 <b>1. Trợ lý Group Chat (Trong bất kỳ Group nào):</b>\n"
-            "• <code>/sum</code> | <code>/sum today</code> | <code>/sum 50</code> | <code>/sum 3h</code> | <code>/sum &lt;chủ đề&gt;</code> — Tóm tắt nội dung chat (TL;DR, Đã chốt, Action items, Điểm chờ Khanh).\n"
-            "• <code>/reply &lt;ý chính&gt;</code> (hoặc reply tin đồng nghiệp rồi gõ <code>@DMAIChat_Bot rep giúp ...</code>) — Phản hồi trực tiếp theo giọng văn của Khanh.\n"
-            "• Tag <code>@DMAIChat_Bot &lt;câu hỏi&gt;</code> (hoặc reply ảnh chụp bảng số liệu) — Bot đọc ngữ cảnh chat + ảnh (Vision) + số liệu Ops để trả lời.\n\n"
-            "🕵️ <b>2. Điều khiển bí mật qua Tin nhắn riêng (DM):</b>\n"
-            "• <code>/groups</code> — Xem tất cả group bot đang theo dõi &amp; chọn group để tóm tắt / soạn nháp trả lời rồi mới duyệt gửi.\n"
-            "• <code>/sendto &lt;tên group&gt; | &lt;nội dung&gt;</code> — Gửi nhanh tin nhắn vào group qua bot.\n"
-            "• Hoặc nhắn tự nhiên trong DM: <i>\"Tóm tắt group DM ver.2 hôm nay\"</i>, <i>\"Soạn trả lời thay tôi vào group X: ...\"</i>.\n\n"
-            "📊 <b>3. Báo cáo Vận hành &amp; Thị trường Ahamove:</b>\n"
-            "• <code>/report</code> | <code>/ops</code> | <code>/ops refresh</code> — Báo cáo tổng hợp 3 Sheets (67888, 74433, 75557).\n"
-            "• <code>/kpi</code> | <code>/supply</code> | <code>/driver</code> — Chi tiết từng nhóm chỉ số.\n"
-            "• <code>/latest</code> | <code>/weekly</code> — Bản tin đối thủ (Grab, Be, XanhSM)."
-        )
+        if not is_owner:
+            help_text = (
+                "🤖 <b>TRỢ LÝ AI VẬN HÀNH AHAMOVE</b> (<code>@DMAIChat_Bot</code>)\n"
+                "• Tag <code>@DMAIChat_Bot &lt;câu hỏi&gt;</code>, gõ <code>/ask &lt;câu hỏi&gt;</code> hoặc <b>Reply</b> tin nhắn của bot (kèm ảnh bảng số liệu nếu có) để hỏi đáp &amp; phân tích theo ngữ cảnh nhóm.\n"
+                "• <code>/sum</code> (hoặc <code>/sum today</code>, <code>/sum 50</code>, <code>/sum &lt;chủ đề&gt;</code>) — Tóm tắt nhanh nội dung trao đổi trong nhóm.\n"
+                "• <code>/ops</code> | <code>/report</code> | <code>/kpi</code> | <code>/supply</code> | <code>/driver</code> — Xem báo cáo chỉ số vận hành live.\n"
+                "• <code>/latest</code> | <code>/weekly</code> — Bản tin thị trường &amp; đối thủ."
+            )
+        else:
+            help_text = (
+                "🤖 <b>TRỢ LÝ CÁ NHÂN CỦA KHANH</b> (<code>@DMAIChat_Bot</code>)\n"
+                "🔒 <i>Chế độ Owner-Only (ngoại trừ nhóm được mở quyền riêng): Bot lắng nghe ngầm mọi group nhưng CHỈ phản hồi khi chính bạn gọi.</i>\n"
+                "━━━━━━━━━━━━━━━━━━━━\n"
+                "🧠 <b>1. Trợ lý Group Chat (Trong bất kỳ Group nào):</b>\n"
+                "• <code>/sum</code> | <code>/sum today</code> | <code>/sum 50</code> | <code>/sum 3h</code> | <code>/sum &lt;chủ đề&gt;</code> — Tóm tắt nội dung chat tự nhiên.\n"
+                "• <code>/reply &lt;ý chính&gt;</code> (hoặc reply tin đồng nghiệp rồi gõ <code>@DMAIChat_Bot rep giúp ...</code>) — Phản hồi trực tiếp theo giọng văn của Khanh.\n"
+                "• Tag <code>@DMAIChat_Bot &lt;câu hỏi&gt;</code> (hoặc reply ảnh chụp bảng số liệu) — Bot đọc ngữ cảnh chat + ảnh (Vision) + số liệu Ops để trả lời.\n\n"
+                "🕵️ <b>2. Điều khiển bí mật qua Tin nhắn riêng (DM):</b>\n"
+                "• <code>/todo</code> — Tổng hợp các việc đang tag <code>@Lephuongkhanh</code> (tự nhắc mỗi 2 tiếng).\n"
+                "• <code>/groups</code> — Xem tất cả group bot đang theo dõi &amp; chọn group để tóm tắt / soạn nháp trả lời.\n"
+                "• <code>/sendto &lt;tên group&gt; | &lt;nội dung&gt;</code> — Gửi nhanh tin nhắn vào group qua bot.\n\n"
+                "📊 <b>3. Báo cáo Vận hành &amp; Thị trường Ahamove:</b>\n"
+                "• <code>/report</code> | <code>/ops</code> | <code>/ops refresh</code> — Báo cáo tổng hợp 3 Sheets (67888, 74433, 75557).\n"
+                "• <code>/kpi</code> | <code>/supply</code> | <code>/driver</code> — Chi tiết từng nhóm chỉ số.\n"
+                "• <code>/latest</code> | <code>/weekly</code> — Bản tin đối thủ (Grab, Be, XanhSM)."
+            )
         send_telegram_html(chat_id, help_text, reply_to_message_id=msg_id, message_thread_id=thread_id, log_to_memory=False)
         return
 
@@ -1302,6 +1416,7 @@ def handle_command(chat_id, text, msg_id, message=None):
                 reply_to_msg_id=msg_id,
                 thread_id=thread_id,
                 group_title=g_title,
+                for_owner=is_owner,
             )
             return
         # In DM: try matching group in arg or use active_dm_group
@@ -1588,15 +1703,17 @@ def _extract_sum_arg_from_natural(text):
 def handle_natural_message(chat_id, text, msg_id, message):
     is_private = int(chat_id) > 0
     sender = (message or {}).get("from")
+    is_owner = group_memory.is_owner_user(sender)
+    is_open_grp = (not is_private) and group_memory.is_open_group(chat_id)
 
-    # STRICT OWNER-ONLY GATE: completely silent for anyone other than Owner
-    if not group_memory.is_owner_user(sender):
+    # STRICT ACCESS GATE: Owner everywhere; non-owner ONLY inside explicitly whitelisted OPEN_GROUP_IDS
+    if not is_owner and not is_open_grp:
         return
 
     thread_id = (message or {}).get("message_thread_id")
 
     if not is_private:
-        # In Group: only respond when Owner explicitly calls bot or replies to bot
+        # In Group: only respond when explicitly called (@DMAIChat_Bot / bot ơi) or directly replied to
         is_reply_to_bot = False
         reply_to = (message or {}).get("reply_to_message")
         if reply_to:
@@ -1626,11 +1743,12 @@ def handle_natural_message(chat_id, text, msg_id, message):
                 reply_to_msg_id=msg_id,
                 thread_id=thread_id,
                 group_title=g_title,
+                for_owner=is_owner,
             )
             return
 
-        if intent == "reply_as_owner":
-            # If Owner replied to a colleague's message while tagging bot, pass that colleague's message!
+        # Proxy "reply as Khanh" is STRICTLY Owner-only even in open groups
+        if intent == "reply_as_owner" and is_owner:
             colleague_msg = reply_to if (reply_to and not is_reply_to_bot) else None
             handle_reply_as_owner(
                 target_chat_id=chat_id,
@@ -1658,14 +1776,35 @@ def handle_natural_message(chat_id, text, msg_id, message):
 
         combined_signal = f"{clean_query} {replied_block}"
         context = get_system_context(combined_signal, include_ops_if_relevant=True, include_intel_if_relevant=True)
+        etiquette = _get_group_etiquette(chat_id)
+
+        if is_owner:
+            asker_instruction = (
+                "Hãy trả lời tự nhiên, trực diện câu hỏi/yêu cầu của anh Khanh dựa trên ngữ cảnh group ở trên "
+                "(kèm ảnh đính kèm và dữ liệu Ops nếu có)."
+            )
+        else:
+            asker_label = group_memory._format_sender(sender)
+            asker_instruction = (
+                f"Người đang hỏi bạn là thành viên trong nhóm: **{asker_label}** (KHÔNG phải Khanh). "
+                "Hãy đóng vai trợ lý AI phân tích vận hành & Supply của team Ahamove (`@DMAIChat_Bot`), "
+                "trả lời tự nhiên, lễ phép, súc tích và hữu ích dựa trên ngữ cảnh group ở trên (kèm ảnh & dữ liệu Ops nếu có). "
+                "Tuyệt đối không giả danh Khanh và không tiết lộ thông tin riêng tư từ các nhóm khác."
+            )
+
         context += (
+            f"{etiquette}"
             f"### NGỮ CẢNH CHAT HIỆN TẠI CỦA GROUP '{g_title}' ({len(msgs)} tin gần nhất):\n"
             f"{transcript}\n"
             f"{replied_block}\n"
-            "Hãy trả lời câu hỏi/yêu cầu của Khanh dựa trên ngữ cảnh group ở trên (kèm ảnh đính kèm và dữ liệu Ops nếu có)."
+            f"{asker_instruction}"
         )
 
-        use_search = ("DỮ LIỆU OPS ĐA CHIỀU" not in context) and (not inline_images)
+        use_search = (
+            ("DỮ LIỆU OPS ĐA CHIỀU" not in context)
+            and (not inline_images)
+            and _should_use_web_search(clean_query or text)
+        )
         reply_text = call_ai(clean_query or text, context, use_search=use_search, inline_images=inline_images or None)
         reply_text = reply_text or _ai_unavailable_fallback()
         send_telegram_html(
@@ -1750,7 +1889,12 @@ def handle_natural_message(chat_id, text, msg_id, message):
             f"{transcript}\n"
         )
 
-    use_search = ("DỮ LIỆU OPS ĐA CHIỀU" not in context) and (not inline_images) and (not mentions_group)
+    use_search = (
+        ("DỮ LIỆU OPS ĐA CHIỀU" not in context)
+        and (not inline_images)
+        and (not mentions_group)
+        and _should_use_web_search(clean_text)
+    )
     reply_text = call_ai(clean_text, context, use_search=use_search, inline_images=inline_images or None)
     reply_text = reply_text or _ai_unavailable_fallback()
     send_telegram_html(chat_id, markdown_to_telegram_html(reply_text), reply_to_message_id=msg_id, log_to_memory=False)
@@ -1772,6 +1916,40 @@ OWNER_GROUP_COMMANDS = [
     {"command": "status", "description": "Trạng thái bot & bộ nhớ"},
     {"command": "help", "description": "Hướng dẫn sử dụng"},
 ]
+
+
+OPEN_GROUP_COMMANDS = [
+    {"command": "ask", "description": "Hỏi AI Analyst kèm ngữ cảnh nhóm & số liệu Ops"},
+    {"command": "sum", "description": "Tóm tắt nội dung trao đổi trong nhóm (/sum today | 50)"},
+    {"command": "ops", "description": "Báo cáo tổng hợp điều hành (/ops refresh)"},
+    {"command": "report", "description": "Báo cáo vận hành tổng hợp (3 Sheets)"},
+    {"command": "kpi", "description": "Chi tiết Đơn hàng, AR & FR (Card 67888)"},
+    {"command": "supply", "description": "Chi tiết Nguồn cung Tài xế (Card 74433)"},
+    {"command": "driver", "description": "Chi tiết Thu nhập, EPH, PPH, AA, LCD (Card 75557)"},
+    {"command": "latest", "description": "Báo cáo đối thủ mới nhất trong ngày"},
+    {"command": "weekly", "description": "Bản tin thị trường đầu tuần"},
+    {"command": "help", "description": "Hướng dẫn sử dụng bot trong nhóm"},
+]
+
+
+def register_open_group_commands(group_chat_id):
+    """Register safe team commands for all members inside an explicitly whitelisted open group."""
+    if not group_chat_id or int(group_chat_id) >= 0:
+        return
+    scope = {"type": "chat", "chat_id": int(group_chat_id)}
+    for lang in ("", "vi", "en"):
+        payload = {"commands": OPEN_GROUP_COMMANDS, "scope": scope}
+        if lang:
+            payload["language_code"] = lang
+        req = urllib.request.Request(
+            f"https://api.telegram.org/bot{TOKEN}/setMyCommands",
+            data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+        )
+        try:
+            urllib.request.urlopen(req, timeout=8)
+        except Exception as e:
+            print(f"⚠️ Warning setting open group commands for {group_chat_id}: {e}")
 
 
 def register_owner_group_commands(group_chat_id):

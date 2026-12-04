@@ -20,6 +20,12 @@ VN_TZ = datetime.timezone(datetime.timedelta(hours=7))
 
 OWNER_USER_ID = os.environ.get("OWNER_USER_ID", "356033114").strip()
 OWNER_USERNAME = os.environ.get("OWNER_USERNAME", "lephuongkhanh").strip().lower().lstrip("@")
+_DEFAULT_OPEN_GROUPS = "-1002639761589"
+OPEN_GROUP_IDS: set[str] = {
+    x.strip()
+    for x in os.environ.get("OPEN_GROUP_IDS", _DEFAULT_OPEN_GROUPS).split(",")
+    if x.strip()
+}
 MEMORY_GIST_ID = os.environ.get("MEMORY_GIST_ID", "").strip()
 MEMORY_GIST_TOKEN = os.environ.get("MEMORY_GIST_TOKEN", "").strip()
 GROUP_MAX_MESSAGES = int(os.environ.get("GROUP_MAX_MESSAGES", "350") or "350")
@@ -95,6 +101,13 @@ def get_owner_chat_id() -> int | None:
     if OWNER_USER_ID and OWNER_USER_ID.lstrip("-").isdigit():
         return int(OWNER_USER_ID)
     return None
+
+
+def is_open_group(chat_id: Any) -> bool:
+    """Return True if chat_id is explicitly whitelisted for all members to interact with the bot."""
+    if chat_id is None:
+        return False
+    return str(chat_id).strip() in OPEN_GROUP_IDS
 
 
 # ── GIST PERSISTENCE LAYER ────────────────────────────────────────────────────
@@ -266,38 +279,42 @@ def extract_image_summary(token: str, file_id: str, gemini_api_key: str, caption
     if caption:
         prompt += f"\nCaption đi kèm ảnh: {caption}"
 
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={gemini_api_key}"
-    payload = {
-        "contents": [
-            {
-                "parts": [
-                    {"text": prompt},
-                    {"inline_data": {"mime_type": mime, "data": b64}},
-                ]
-            }
-        ],
-        "generationConfig": {
+    for model_name in ("gemini-3.1-flash-lite", "gemini-2.5-flash", "gemini-3.5-flash-lite"):
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={gemini_api_key}"
+        gen_cfg: dict[str, Any] = {
             "maxOutputTokens": 280,
             "temperature": 0.1,
-            "thinkingConfig": {"thinkingBudget": 0},
-        },
-    }
-    req = urllib.request.Request(
-        url,
-        data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=12) as resp:
-            res = json.loads(resp.read().decode("utf-8"))
-        candidates = res.get("candidates") or []
-        if candidates and candidates[0].get("content", {}).get("parts"):
-            parts = candidates[0]["content"]["parts"]
-            text = "".join(p.get("text", "") for p in parts if not p.get("thought") and p.get("text")).strip()
-            if text:
-                return re.sub(r"\s+", " ", text)[:420]
-    except Exception as exc:
-        print(f"⚠️ Vision OCR summary warning: {exc}")
+        }
+        if model_name == "gemini-2.5-flash":
+            gen_cfg["thinkingConfig"] = {"thinkingBudget": 0}
+        payload = {
+            "contents": [
+                {
+                    "parts": [
+                        {"text": prompt},
+                        {"inline_data": {"mime_type": mime, "data": b64}},
+                    ]
+                }
+            ],
+            "generationConfig": gen_cfg,
+        }
+        req = urllib.request.Request(
+            url,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=12) as resp:
+                res = json.loads(resp.read().decode("utf-8"))
+            candidates = res.get("candidates") or []
+            if candidates and candidates[0].get("content", {}).get("parts"):
+                parts = candidates[0]["content"]["parts"]
+                text = "".join(p.get("text", "") for p in parts if not p.get("thought") and p.get("text")).strip()
+                if text:
+                    return re.sub(r"\s+", " ", text)[:420]
+        except Exception as exc:
+            print(f"⚠️ Vision OCR ({model_name}) warning: {exc}")
+            continue
     return None
 
 
