@@ -775,15 +775,15 @@
 
     /* Permanent Map Labels */
     .ward-label {
-      background: rgba(255, 255, 255, 0.88);
-      border: 1px solid rgba(15, 23, 42, 0.16);
-      border-radius: 6px;
-      padding: 1px 6px;
+      background: rgba(255, 255, 255, 0.90);
+      border: 1px solid rgba(15, 23, 42, 0.18);
+      border-radius: 5px;
+      padding: 1px 5px;
       font-family: var(--font-sans);
-      font-size: 10.5px;
+      font-size: 9.5px;
       font-weight: 700;
       color: #0F172A;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.08);
       white-space: nowrap;
       pointer-events: none;
     }
@@ -1039,8 +1039,8 @@
       </div>
 
       <div class="basemap-switch" id="basemapSwitch">
-        <button type="button" class="bm-btn active" data-bm="light">Bản đồ Sáng</button>
-        <button type="button" class="bm-btn" data-bm="osm">OSM Chuẩn</button>
+        <button type="button" class="bm-btn active" data-bm="gmap">Google Maps</button>
+        <button type="button" class="bm-btn" data-bm="osm">OSM</button>
         <button type="button" class="bm-btn" data-bm="sat">Vệ tinh</button>
       </div>
 
@@ -1092,21 +1092,23 @@
     });
 
     const basemaps = {
-      light: L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-        attribution: '&copy; OpenStreetMap &copy; CARTO',
-        maxZoom: 19
+      gmap: L.tileLayer('https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
+        subdomains: ['0', '1', '2', '3'],
+        attribution: '&copy; Google Maps',
+        maxZoom: 20
       }),
       osm: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '&copy; OpenStreetMap contributors',
         maxZoom: 19
       }),
-      sat: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-        attribution: 'Tiles &copy; Esri',
-        maxZoom: 19
+      sat: L.tileLayer('https://mt{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
+        subdomains: ['0', '1', '2', '3'],
+        attribution: '&copy; Google Satellite',
+        maxZoom: 20
       })
     };
 
-    let currentBasemap = basemaps.light.addTo(map);
+    let currentBasemap = basemaps.gmap.addTo(map);
 
     const newLayerGroup = L.layerGroup().addTo(map);
     const oldLayerGroup = L.layerGroup().addTo(map);
