@@ -95,4 +95,20 @@ Trên Cloudflare Tunnel → tab **Public Hostname** → thêm 2 dòng:
 * Quản lý Docker (Dockge): `https://dockge.snef.online`
 
 ### Bước 5 *(Khuyến nghị bảo mật)*
-- [ ] Vào Cloudflare Zero Trust → **Access → Applications** → bật xác thực OTP gửi về Gmail cho riêng `dockge.snef.online`.
+- [ ] Vào Cloudflare Zero Trust → **Access → Applications** → bật xác thực OTP gửi về Gmail cho riêng `dockge.snef.dpdns.org`.
+
+---
+
+## 3. Cập nhật triển khai ngày 2026-12-12 (Tên miền `snef.dpdns.org`)
+
+* **Cloudflare Tunnel ID:** `19c1f754-6bcb-441f-95ab-4df41a496f67`
+* **Các dịch vụ đang chạy trên VPS (`/opt/stacks/` — quản lý trên Dockge):**
+  * **Dockge:** `https://dockge.snef.dpdns.org` → `127.0.0.1:5001` (user: `lephuongkhanh8595`)
+  * **OpenCloud (thay FileBrowser):** `https://drive.snef.dpdns.org` → `127.0.0.1:8080` (`/opt/stacks/opencloud`, dữ liệu `/srv/opencloud/data`)
+  * **Immich v3 (tắt AI, chuyên Ảnh/Video):** `https://photos.snef.dpdns.org` → `127.0.0.1:2283` (`/opt/stacks/immich`, dữ liệu `/srv/immich/library`)
+  * **Bot:** `https://bot.snef.dpdns.org` → `127.0.0.1:8090`
+  * **Omada Controller (đã cài sẵn 24/7):** `140.245.54.21:8043` (`/opt/stacks/omada-controller`, dữ liệu `/srv/omada/data`)
+* **Việc còn lại để làm sau:**
+  - [ ] Kiểm tra & thêm bản ghi DNS `CNAME` cho `photos` (`19c1f754-6bcb-441f-95ab-4df41a496f67.cfargotunnel.com`, Proxied) nếu chưa có để truy cập `https://photos.snef.dpdns.org`.
+  - [ ] Xóa link share public cũ trên OpenCloud (`sNef`) nếu chưa xóa.
+  - [ ] Hoàn tất mở port OCI & Adopt Omada theo hướng dẫn chi tiết tại [OMADA_CLOUD_CONTROLLER_HANDOFF.md](./OMADA_CLOUD_CONTROLLER_HANDOFF.md).

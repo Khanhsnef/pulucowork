@@ -125,6 +125,7 @@ Output/Ahamove/
 |------|-------|
 | `2026-06-driver-journey-milestones.html` | Milestones HTML standalone (77KB) |
 | `2026-06-open-source-repos-application.md` | Tài liệu chiến lược ứng dụng open-source repositories vào tối ưu vận hành |
+| `2026-11-high-star-github-repos-strategic-guide.md` | **Tổng hợp 20 GitHub Repositories số sao cao (High-Star)** theo 4 trụ cột chiến lược (Data/DuckDB, Decision Science/Lifelines, AI Agent/MCP/MarkItDown, Automation/Crawl4AI) cho Ahamove & Pulu Workspace |
 | `2027-supply-strategy-driver-specialization.md` | **v1.0 Brand Vision** — Twin Specialized Fleets (Bulky Baga Pro & COD Champion), Virtual COD Overdraft tiers, FinTech T0 luồng vận hành |
 | `2026-10-driver-specialization-moat-strategy.md` | **v2.0 Data-Backed Proposal** — Pyramid Principle; 3 painpoints SQL-backed; Virtual COD Overdraft phân tầng; FinTech T0 Partner; G1-G6 roadmap Q4/2026→Q3/2027; RACI; Risk register |
 | `2026-12-tet-2027-operation-plan-dashboard.html` | **HTML Operation Plan Dashboard Tết Đinh Mùi 2027** — Báo cáo tuần T2–CN, bộ lọc 4 vùng (NW/HAN/SGN/EXP), 12 ngày đỉnh volume, 5 phân khúc tài xế, Gantt 2027 & Action Plan |
@@ -224,6 +225,7 @@ Output/Ahamove/
 | `2026-06-pulu-smartflow-risk-assessment.md` | **Đánh giá rủi ro & đề xuất bảo mật/hiệu năng** hệ thống PuluSmartFlow |
 | `2026-07-driver-churn-detection-data-design.md` | **Data design cho Churn Detection Framework** — label activity-gap, kiến trúc 3 bảng, 12 features, roadmap scoring model |
 | `2026-09-driver-supply-monthly-analysis.xlsx` | **Phân tích supply 2025 vs 2026** từ metabase_driver_monthly_full — 6 sheets: Executive Summary, Monthly Flow (active/new/churn), YoY Cohort, Segmentation theo giờ, Newcomer vs Churn profile, YoY Summary gốc |
+| `2026-11-duckdb-lifelines-driver-tiering-churn-poc.md` | **Báo cáo thực nghiệm DuckDB + Lifelines (Kaplan-Meier & Cox PH)** trên 191,338 dòng / 15,825 tài xế: Phân tích 4-Tier Restructuring, phát hiện điểm nghẽn 70.64% ngân sách thưởng ở T1 ("Sure Things") và điểm vàng Uplift (+9.36%p retention) ở T3/T4 |
 | `data-spec-driver-analysis.html` | Data spec cho driver analysis queries |
 
 ---
