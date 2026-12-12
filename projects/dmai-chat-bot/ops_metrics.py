@@ -52,7 +52,13 @@ CACHE_75557_MONTH_FILE = "/tmp/card_75557_month_cache.json"
 CACHE_EXTRA_FILE = "/tmp/card_extra_tabs_cache.json"
 CACHE_TTL_SEC = 300
 
-KNOWN_GIDS = {"0", "49583103", "2043805321", "1610938219", "1465916221"}
+KNOWN_GIDS = {
+    "0", "49583103", "2043805321", "1610938219", "1465916221",
+    # 12 Realtime tabs handled by realtime_metrics.py
+    "515836479", "79198059", "1612419642", "140326619", "811889851",
+    "1807164764", "1516830577", "1544284386", "836841778", "1365439571",
+    "1734391498", "1635896249",
+}
 
 SERVICE_COLS_74433 = [
     "total_active", "active_1h", "active_2h", "active_4h",

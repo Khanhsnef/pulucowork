@@ -17,6 +17,7 @@ if str(ROOT_DIR) not in sys.path:
 import bot_core  # noqa: E402
 import group_memory  # noqa: E402
 import ops_metrics  # noqa: E402
+import realtime_metrics  # noqa: E402
 import zalo_adapter  # noqa: E402
 
 
@@ -186,6 +187,42 @@ def process_update(update: dict[str, Any]) -> None:
         if not is_owner and cmd in owner_only_cmds:
             return
 
+        if cmd in ("/rt", "/realtime", "/live", "/now"):
+            bot_core.send_typing(chat_id, message_thread_id=thread_id)
+            try:
+                brief = realtime_metrics.fetch_realtime_report(arg)
+                bot_core.send_telegram_html(chat_id, brief, reply_to_message_id=msg_id, message_thread_id=thread_id, log_to_memory=False)
+            except Exception as exc:
+                bot_core.send_telegram_msg(chat_id, f"⚠️ Không lấy được dữ liệu Realtime: `{exc}`", reply_to_message_id=msg_id, log_to_memory=False)
+            return
+
+        if cmd in ("/demand", "/assigning", "/vol", "/volume"):
+            bot_core.send_typing(chat_id, message_thread_id=thread_id)
+            try:
+                brief = realtime_metrics.fetch_demand_report(arg)
+                bot_core.send_telegram_html(chat_id, brief, reply_to_message_id=msg_id, message_thread_id=thread_id, log_to_memory=False)
+            except Exception as exc:
+                bot_core.send_telegram_msg(chat_id, f"⚠️ Không lấy được Demand & Assigning Realtime: `{exc}`", reply_to_message_id=msg_id, log_to_memory=False)
+            return
+
+        if cmd in ("/busy", "/district", "/quan"):
+            bot_core.send_typing(chat_id, message_thread_id=thread_id)
+            try:
+                brief = realtime_metrics.fetch_busy_report(arg)
+                bot_core.send_telegram_html(chat_id, brief, reply_to_message_id=msg_id, message_thread_id=thread_id, log_to_memory=False)
+            except Exception as exc:
+                bot_core.send_telegram_msg(chat_id, f"⚠️ Không lấy được Busy Rate theo quận (72096/72220): `{exc}`", reply_to_message_id=msg_id, log_to_memory=False)
+            return
+
+        if cmd in ("/trend", "/block", "/10m"):
+            bot_core.send_typing(chat_id, message_thread_id=thread_id)
+            try:
+                brief = realtime_metrics.fetch_trend_report(arg)
+                bot_core.send_telegram_html(chat_id, brief, reply_to_message_id=msg_id, message_thread_id=thread_id, log_to_memory=False)
+            except Exception as exc:
+                bot_core.send_telegram_msg(chat_id, f"⚠️ Không lấy được xu hướng Block Hour / 10p / Capacity: `{exc}`", reply_to_message_id=msg_id, log_to_memory=False)
+            return
+
         if cmd in ("/report", "/ops", "/sgn"):
             bot_core.send_typing(chat_id, message_thread_id=thread_id)
             if arg_low in ("week", "weekly", "tuan", "tuần"):
@@ -319,12 +356,15 @@ class handler(BaseHTTPRequestHandler):
                 "ok": True,
                 "service": "dmai-chat-bot",
                 "bot": "@DMAIChat_Bot",
-                "version": "3.3-zalo-broadcast-adapter",
+                "version": "3.5-realtime-12cards-hybrid",
                 "mode": "vercel-webhook",
                 "bot_configured": bool(bot_core.TOKEN),
                 "owner_only": bool(group_memory.OWNER_USER_ID),
                 "open_groups": sorted(group_memory.OPEN_GROUP_IDS),
                 "zalo_adapter_mode": zalo_adapter.get_adapter_mode(),
+                "realtime_mode": realtime_metrics.get_realtime_mode(),
+                "realtime_cards": list(realtime_metrics.ALL_CARD_IDS),
+                "realtime_default_type": realtime_metrics.DEFAULT_TYPE_FILTER,
                 "memory_gist_configured": group_memory._gist_configured(),
                 "mention_cron_ready": bool(os.environ.get("CRON_SECRET")),
                 "vision_enabled": bool(bot_core.GEMINI_API_KEY),

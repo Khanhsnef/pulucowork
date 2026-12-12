@@ -769,12 +769,34 @@ def _should_load_ops_metrics(text):
         "segment", "tag", "ft", "pt", "nim", "nlm", "return", "bike", "eco",
         "pool", "aifood", "aibot", "tmdt", "2h", "4h", "bulky", "inday", "vận hành",
         "chỉ số", "74433", "67888", "75557",
+        "72103", "74720", "72095", "75589", "72096", "72220", "77533",
+        "72209", "74726", "72094", "72090", "75591",
         "requested", "accept", "accepted", "completed", "ar", "fr", "fulfillment", "acceptance", "service",
         "income", "thu nhập", "thưởng", "reward", "eph", "pph", "utilization", "auto-accept",
         "hard", "lcd", "gdr", "rating", "cancel", "cr", "ranking",
+        "realtime", "real-time", "busy rate", "open app", "capacity", "productivity", "quận nào", "hiện tại", "bây giờ",
+        "assigning", "đơn treo", "treo đơn", "sell owner", "lên đơn", "volume",
     )
     low = (text or "").lower()
     return any(k in low for k in ops_keywords)
+
+
+def _should_load_realtime_metrics(text):
+    try:
+        import realtime_metrics
+        return realtime_metrics.is_realtime_query(text)
+    except Exception:
+        return False
+
+
+def _wants_historical_ops_alongside_realtime(text):
+    low = (text or "").lower()
+    hist_hints = (
+        "tháng", "month", "mau", "wau", "74433", "67888", "75557",
+        "eph", "pph", "thu nhập", "income", "reward", "thưởng", "lcd", "gdr", "rating",
+        "requested", "fulfillment", "ar", "fr", "hôm qua chi tiết", "63 ngày", "7 ngày",
+    )
+    return any(h in low for h in hist_hints) or bool(re.search(r"20\d{2}-\d{2}-\d{2}|\b\d{1,2}[/-]\d{1,2}\b", low))
 
 
 def get_system_context(user_message="", include_ops_if_relevant=True, include_intel_if_relevant=True):
@@ -848,7 +870,28 @@ def get_system_context(user_message="", include_ops_if_relevant=True, include_in
                     except Exception:
                         pass
 
-    if include_ops_if_relevant and _should_load_ops_metrics(user_message):
+    is_rt_query = include_ops_if_relevant and _should_load_realtime_metrics(user_message)
+    if is_rt_query:
+        try:
+            import realtime_metrics
+            rt_ctx = realtime_metrics.build_realtime_ai_context(user_message)
+            if rt_ctx:
+                context += (
+                    "### ƯU TIÊN DỮ LIỆU REALTIME HIỆN TẠI (HÔM NAY TÍNH ĐẾN BÂY GIỜ):\n"
+                    "- Khi người dùng hỏi tình hình hiện tại / bây giờ / hôm nay / volume / đơn treo assigning / sell owner / busy rate / open app / quận nóng / capacity đầu ngày, "
+                    "BẮT BUỘC dùng số liệu từ 12 Card Realtime bên dưới (KHÔNG lấy nhầm số D-1 của các card ngày cũ).\n"
+                    "- Busy rate > 91% = Supply đang cạn dần so với Demand (cần cảnh báo rõ tên quận); <= 91% = vẫn còn khả năng xử lý.\n"
+                    f"{rt_ctx}\n\n"
+                )
+        except Exception as exc:
+            print(f"⚠️ Realtime metrics context error: {exc}")
+
+    need_hist_ops = (
+        include_ops_if_relevant
+        and _should_load_ops_metrics(user_message)
+        and (not is_rt_query or _wants_historical_ops_alongside_realtime(user_message))
+    )
+    if need_hist_ops:
         try:
             import ops_metrics
             ops_ctx = ops_metrics.build_query_context(user_message)
@@ -1019,14 +1062,22 @@ def handle_reply_as_owner(
             if b64:
                 inline_images.append((b64, mime))
 
-    # Optionally include live Ops metrics if instruction explicitly asks for Ops numbers
+    # Optionally include live Realtime / Ops metrics if instruction explicitly asks for Ops numbers
     ops_extra = ""
-    if _should_load_ops_metrics(instruction):
+    if _should_load_realtime_metrics(instruction):
+        try:
+            import realtime_metrics
+            rt_ctx = realtime_metrics.build_realtime_ai_context(instruction)
+            if rt_ctx:
+                ops_extra += f"\n### DỮ LIỆU REALTIME HIỆN TẠI (12 CARDS SUPPLY & DEMAND):\n{rt_ctx}\n"
+        except Exception:
+            pass
+    if _should_load_ops_metrics(instruction) and (not ops_extra or _wants_historical_ops_alongside_realtime(instruction)):
         try:
             import ops_metrics
             ops_ctx = ops_metrics.build_query_context(instruction)
             if ops_ctx:
-                ops_extra = f"\n### DỮ LIỆU OPS LIVE THAM KHẢO:\n{ops_ctx}\n"
+                ops_extra += f"\n### DỮ LIỆU OPS LIVE THAM KHẢO:\n{ops_ctx}\n"
         except Exception:
             pass
 
@@ -1724,6 +1775,7 @@ def handle_command(chat_id, text, msg_id, message=None):
                 "🤖 <b>TRỢ LÝ AI VẬN HÀNH AHAMOVE</b> (<code>@DMAIChat_Bot</code>)\n"
                 "• Tag <code>@DMAIChat_Bot &lt;câu hỏi&gt;</code>, gõ <code>/ask &lt;câu hỏi&gt;</code> hoặc <b>Reply</b> tin nhắn của bot (kèm ảnh bảng số liệu nếu có) để hỏi đáp &amp; phân tích theo ngữ cảnh nhóm.\n"
                 "• <code>/sum</code> (hoặc <code>/sum today</code>, <code>/sum 50</code>, <code>/sum &lt;chủ đề&gt;</code>) — Tóm tắt nhanh nội dung trao đổi trong nhóm.\n"
+                "• <code>/rt [sgn|han|all] [exclude|wh|ghn]</code> | <code>/demand</code> | <code>/busy</code> | <code>/trend</code> — Tình hình vận hành Realtime (12 cards Supply &amp; Demand).\n"
                 "• <code>/ops</code> | <code>/report</code> | <code>/kpi</code> | <code>/supply</code> | <code>/driver</code> — Xem báo cáo chỉ số vận hành live.\n"
                 "• <code>/latest</code> | <code>/weekly</code> — Bản tin thị trường &amp; đối thủ."
             )
@@ -1741,6 +1793,10 @@ def handle_command(chat_id, text, msg_id, message=None):
                 "• <code>/groups</code> — Xem tất cả group bot đang theo dõi &amp; chọn group để tóm tắt / soạn nháp trả lời.\n"
                 "• <code>/sendto &lt;tên group&gt; | &lt;nội dung&gt;</code> — Gửi nhanh tin nhắn vào group qua bot.\n\n"
                 "📊 <b>3. Báo cáo Vận hành &amp; Thị trường Ahamove:</b>\n"
+                "• <code>/rt [sgn|han|all] [exclude|wh|ghn]</code> — Tình hình Realtime hôm nay (12 cards: Volume, Assigning, Sell Owner, Active, Open App, Busy Rate, Block giờ/10p, Capacity).\n"
+                "• <code>/demand [sgn|han]</code> — Volume hôm nay (72090), Đơn treo Assigning (72209) &amp; Sell Owner (74726).\n"
+                "• <code>/busy [sgn|han]</code> — Busy Rate tổng &amp; theo quận cũ (cảnh báo 🔴 &gt;91%).\n"
+                "• <code>/trend [sgn|han]</code> — Xu hướng Volume &amp; Active theo Block giờ (72094/72095), Block 10p (75591/75589) &amp; Capacity (77533).\n"
                 "• <code>/report</code> | <code>/ops</code> | <code>/ops refresh</code> — Báo cáo tổng hợp 3 Sheets (67888, 74433, 75557).\n"
                 "• <code>/kpi</code> | <code>/supply</code> | <code>/driver</code> — Chi tiết từng nhóm chỉ số.\n"
                 "• <code>/latest</code> | <code>/weekly</code> — Bản tin đối thủ (Grab, Be, XanhSM)."
@@ -2353,6 +2409,10 @@ OWNER_GROUP_COMMANDS = [
     {"command": "reply", "description": "Phản hồi thay Khanh theo ngữ cảnh group (/reply <ý chính>)"},
     {"command": "zalo", "description": "Soạn & duyệt gửi thông báo/ảnh sang Zalo Tài xế"},
     {"command": "todo", "description": "Tổng hợp các việc đang tag @Lephuongkhanh (gửi về DM)"},
+    {"command": "rt", "description": "Tình hình vận hành Realtime (/rt sgn | han | all | exclude)"},
+    {"command": "demand", "description": "Volume hôm nay, Đơn treo Assigning & Sell Owner (/demand sgn | han)"},
+    {"command": "busy", "description": "Busy Rate chung & theo quận cũ (/busy sgn | han)"},
+    {"command": "trend", "description": "Xu hướng Volume & Active Block giờ, 10p & Capacity (/trend sgn | han)"},
     {"command": "ops", "description": "Báo cáo tổng hợp điều hành (/ops refresh)"},
     {"command": "report", "description": "Báo cáo vận hành tổng hợp (3 Sheets)"},
     {"command": "kpi", "description": "Chi tiết Đơn hàng, AR & FR (Card 67888)"},
@@ -2370,6 +2430,10 @@ OPEN_GROUP_COMMANDS = [
     {"command": "ask", "description": "Hỏi AI Analyst kèm ngữ cảnh nhóm & số liệu Ops"},
     {"command": "zalo", "description": "Soạn nháp thông báo/ảnh gửi sang Zalo (chờ anh Khanh duyệt)"},
     {"command": "sum", "description": "Tóm tắt nội dung trao đổi trong nhóm (/sum today | 50)"},
+    {"command": "rt", "description": "Tình hình vận hành Realtime (/rt sgn | han | all | exclude)"},
+    {"command": "demand", "description": "Volume hôm nay, Đơn treo Assigning & Sell Owner (/demand sgn | han)"},
+    {"command": "busy", "description": "Busy Rate chung & theo quận cũ (/busy sgn | han)"},
+    {"command": "trend", "description": "Xu hướng Volume & Active Block giờ, 10p & Capacity (/trend sgn | han)"},
     {"command": "ops", "description": "Báo cáo tổng hợp điều hành (/ops refresh)"},
     {"command": "report", "description": "Báo cáo vận hành tổng hợp (3 Sheets)"},
     {"command": "kpi", "description": "Chi tiết Đơn hàng, AR & FR (Card 67888)"},
@@ -2434,6 +2498,10 @@ def register_bot_commands():
         {"command": "reply", "description": "Soạn / phản hồi thay Khanh theo ngữ cảnh group"},
         {"command": "sendto", "description": "Gửi tin vào group (/sendto <tên group> | <nội dung>)"},
         {"command": "report", "description": "Báo cáo vận hành tổng hợp (3 Sheets + Insights chéo)"},
+        {"command": "rt", "description": "Tình hình vận hành Realtime (/rt sgn | han | all | exclude)"},
+        {"command": "demand", "description": "Volume hôm nay (72090), Đơn treo Assigning (72209) & Sell Owner (74726)"},
+        {"command": "busy", "description": "Busy Rate chung & theo quận cũ (/busy sgn | han, cảnh báo >91%)"},
+        {"command": "trend", "description": "Xu hướng Volume & Active Block giờ, 10p & Capacity (/trend sgn | han)"},
         {"command": "ops", "description": "Báo cáo tổng hợp điều hành (/ops refresh để đồng bộ mới)"},
         {"command": "kpi", "description": "Chi tiết Đơn hàng, AR & FR theo dịch vụ (Card 67888)"},
         {"command": "supply", "description": "Chi tiết Nguồn cung Tài xế theo Segment (Card 74433)"},
