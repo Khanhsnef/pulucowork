@@ -2176,24 +2176,39 @@ def _build_realtime_insights(parsed: dict[str, Any], city: str) -> list[str]:
     return insights
 
 
+def needs_wait_notice(arg_text: str = "", card_ids: tuple[int, ...] = ALL_CARD_IDS) -> bool:
+    """Return True if answering this realtime query requires waiting for an upstream/VPN fetch."""
+    req = parse_realtime_args(arg_text)
+    if req["force_refresh"]:
+        return True
+    tf = req["type_filter"]
+    for city in req["cities"]:
+        cache_key = f"dmai_rt_bundle_{city}_{_norm_key(tf)}_{'_'.join(map(str, card_ids))}.json"
+        cached = _cache_read(cache_key, REALTIME_CACHE_TTL_SEC)
+        if isinstance(cached, dict) and cached.get("cards"):
+            continue
+        existing = load_gist_realtime_bundle(city, tf, card_ids, force_refresh=False)
+        is_fresh = (
+            existing is not None
+            and existing.get("exact_match", False)
+            and len(existing.get("cards") or {}) >= len(card_ids)
+            and float(existing.get("age_sec", 999999)) <= ONDEMAND_FRESH_SEC
+        )
+        if not is_fresh:
+            return True
+    return False
+
+
 # ── FORMATTED TELEGRAM HTML REPORTS ───────────────────────────────────────────
 def _format_unconfigured_notice(bundle: dict[str, Any]) -> str:
     city = bundle["city"]
     errs = bundle.get("errors") or {}
     notes = bundle.get("notes") or []
-    err_bits = []
-    if errs:
-        sample_err = next(iter(errs.values()))
-        err_bits.append(f"Direct Metabase ({len(errs)} card lỗi): {sample_err[:140]}")
-    if notes:
-        err_bits.append("Fallback Sheet: " + "; ".join(notes[:2]))
-    detail = " | ".join(err_bits) or "Chưa cấu hình nguồn Metabase Direct API hoặc Google Sheet Fallback"
+    print(f"⚠️ Realtime fetch unavailable for {city} | errs={errs} | notes={notes}", flush=True)
     return (
-        f"⚠️ <b>Chưa kéo được dữ liệu Realtime ({city})</b>\n"
-        f"<i>Chi tiết:</i> <code>{_esc(detail)}</code>\n\n"
-        "🔧 <b>Nguyên nhân thường gặp:</b>\n"
-        "• Nếu thấy <code>HTTP 403</code> / <code>HTML login</code> / <code>timeout</code>: <code>bi.ahamove.com</code> đang chặn IP ngoài VPN công ty (Vercel chạy ngoài VPN).\n"
-        "• Nếu thấy <code>HTTP 401</code>: <code>METABASE_SESSION</code> đã hết hạn."
+        f"⚠️ <b>Hiện chưa thể lấy dữ liệu vận hành realtime cho {city}.</b>\n"
+        "<i>Hệ thống cập nhật dữ liệu trong ngày đang tạm gián đoạn hoặc phản hồi chậm. "
+        "Anh/chị vui lòng thử lại sau ít phút nhé.</i>"
     )
 
 
@@ -2347,8 +2362,8 @@ def _format_single_city_report(bundle: dict[str, Any]) -> str:
             out.append(f"• {ins}")
 
     if bundle.get("errors"):
-        miss = ", ".join(sorted(bundle["errors"].keys()))
-        out.append(f"\n⚠️ <i>Card chưa phản hồi:</i> <code>{miss}</code>")
+        print(f"⚠️ Partial realtime cards missing for {city}: {sorted(bundle['errors'].keys())}", flush=True)
+        out.append("\nℹ️ <i>Một vài chỉ số chi tiết đang được cập nhật bổ sung.</i>")
 
     out.append(f"\n<i>Chi tiết: /demand {city.lower()} • /busy {city.lower()} • /trend {city.lower()} • /rt {city.lower()} exclude</i>")
     return "\n".join(out)
@@ -2580,15 +2595,18 @@ def build_realtime_ai_context(user_message: str) -> str:
         "- 74726: Số lượng đơn hàng theo từng Sell owner hôm nay tính đến hiện tại so với cùng thời điểm hôm qua & cùng kỳ tuần trước.",
         "- 72094: Volume đơn hàng được lên theo từng block giờ hôm nay vs cùng thời điểm hôm qua & cùng kỳ tuần trước.",
         "- 75591: Volume đơn hàng được lên theo từng block 10 phút để xem xu hướng demand ngắn hạn.",
+        "QUY TẮC TRẢ LỜI KHI GẶP LỖI / THIẾU DỮ LIỆU: Tuyệt đối KHÔNG đề cập tới mã Card ID (như 72103, 72090, 72209...), "
+        "GID, Google Sheet, Gist, VPN hay tên biến kỹ thuật trong tin nhắn gửi người dùng; chỉ báo ngắn gọn rằng dữ liệu realtime đang tạm gián đoạn và mời thử lại sau ít phút.",
     ]
 
     any_loaded = False
     for b in bundles:
         city = b["city"]
         if not b.get("cards"):
+            print(f"⚠️ AI realtime context unavailable for {city}: mode={b['mode']} errors={b.get('errors')} notes={b.get('notes')}", flush=True)
             parts.append(
-                f"\n[{city}] CHƯA LẤY ĐƯỢC DỮ LIỆU REALTIME (mode={b['mode']}, errors={b.get('errors')}, notes={b.get('notes')}). "
-                "Tuyệt đối KHÔNG bịa số liệu realtime; hãy báo ngắn gọn là chưa cấu hình METABASE_API_KEY hoặc tab Google Sheet fallback cho 12 card realtime."
+                f"\n[{city}] HIỆN CHƯA LẤY ĐƯỢC DỮ LIỆU REALTIME. "
+                "Tuyệt đối KHÔNG bịa số liệu và KHÔNG nêu mã Card ID hay lỗi kỹ thuật; chỉ báo lịch sự rằng dữ liệu vận hành realtime của khu vực này đang tạm gián đoạn, mời anh/chị thử lại sau ít phút."
             )
             continue
 

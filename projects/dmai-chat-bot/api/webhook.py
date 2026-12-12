@@ -189,38 +189,90 @@ def process_update(update: dict[str, Any]) -> None:
 
         if cmd in ("/rt", "/realtime", "/live", "/now"):
             bot_core.send_typing(chat_id, message_thread_id=thread_id)
+            wait_id = (
+                bot_core.send_realtime_wait_notice(chat_id, reply_to_message_id=msg_id, message_thread_id=thread_id)
+                if realtime_metrics.needs_wait_notice(arg, realtime_metrics.ALL_CARD_IDS)
+                else None
+            )
             try:
                 brief = realtime_metrics.fetch_realtime_report(arg)
-                bot_core.send_telegram_html(chat_id, brief, reply_to_message_id=msg_id, message_thread_id=thread_id, log_to_memory=False)
+                bot_core.deliver_after_wait(chat_id, wait_id, brief, reply_to_message_id=msg_id, message_thread_id=thread_id, log_to_memory=False)
             except Exception as exc:
-                bot_core.send_telegram_msg(chat_id, f"⚠️ Không lấy được dữ liệu Realtime: `{exc}`", reply_to_message_id=msg_id, log_to_memory=False)
+                print(f"⚠️ {cmd} error: {exc}", flush=True)
+                bot_core.deliver_after_wait(
+                    chat_id,
+                    wait_id,
+                    "⚠️ <b>Hiện chưa thể xử lý dữ liệu vận hành realtime.</b>\n<i>Anh/chị vui lòng thử lại sau ít phút nhé.</i>",
+                    reply_to_message_id=msg_id,
+                    message_thread_id=thread_id,
+                    log_to_memory=False,
+                )
             return
 
         if cmd in ("/demand", "/assigning", "/vol", "/volume"):
             bot_core.send_typing(chat_id, message_thread_id=thread_id)
+            wait_id = (
+                bot_core.send_realtime_wait_notice(chat_id, reply_to_message_id=msg_id, message_thread_id=thread_id)
+                if realtime_metrics.needs_wait_notice(arg, realtime_metrics.DEMAND_CARD_IDS)
+                else None
+            )
             try:
                 brief = realtime_metrics.fetch_demand_report(arg)
-                bot_core.send_telegram_html(chat_id, brief, reply_to_message_id=msg_id, message_thread_id=thread_id, log_to_memory=False)
+                bot_core.deliver_after_wait(chat_id, wait_id, brief, reply_to_message_id=msg_id, message_thread_id=thread_id, log_to_memory=False)
             except Exception as exc:
-                bot_core.send_telegram_msg(chat_id, f"⚠️ Không lấy được Demand & Assigning Realtime: `{exc}`", reply_to_message_id=msg_id, log_to_memory=False)
+                print(f"⚠️ {cmd} error: {exc}", flush=True)
+                bot_core.deliver_after_wait(
+                    chat_id,
+                    wait_id,
+                    "⚠️ <b>Hiện chưa thể lấy dữ liệu Demand &amp; Assigning realtime.</b>\n<i>Anh/chị vui lòng thử lại sau ít phút nhé.</i>",
+                    reply_to_message_id=msg_id,
+                    message_thread_id=thread_id,
+                    log_to_memory=False,
+                )
             return
 
         if cmd in ("/busy", "/district", "/quan"):
             bot_core.send_typing(chat_id, message_thread_id=thread_id)
+            wait_id = (
+                bot_core.send_realtime_wait_notice(chat_id, reply_to_message_id=msg_id, message_thread_id=thread_id)
+                if realtime_metrics.needs_wait_notice(arg, realtime_metrics.BUSY_CARD_IDS)
+                else None
+            )
             try:
                 brief = realtime_metrics.fetch_busy_report(arg)
-                bot_core.send_telegram_html(chat_id, brief, reply_to_message_id=msg_id, message_thread_id=thread_id, log_to_memory=False)
+                bot_core.deliver_after_wait(chat_id, wait_id, brief, reply_to_message_id=msg_id, message_thread_id=thread_id, log_to_memory=False)
             except Exception as exc:
-                bot_core.send_telegram_msg(chat_id, f"⚠️ Không lấy được Busy Rate theo quận (72096/72220): `{exc}`", reply_to_message_id=msg_id, log_to_memory=False)
+                print(f"⚠️ {cmd} error: {exc}", flush=True)
+                bot_core.deliver_after_wait(
+                    chat_id,
+                    wait_id,
+                    "⚠️ <b>Hiện chưa thể lấy dữ liệu Busy Rate theo khu vực.</b>\n<i>Anh/chị vui lòng thử lại sau ít phút nhé.</i>",
+                    reply_to_message_id=msg_id,
+                    message_thread_id=thread_id,
+                    log_to_memory=False,
+                )
             return
 
         if cmd in ("/trend", "/block", "/10m"):
             bot_core.send_typing(chat_id, message_thread_id=thread_id)
+            wait_id = (
+                bot_core.send_realtime_wait_notice(chat_id, reply_to_message_id=msg_id, message_thread_id=thread_id)
+                if realtime_metrics.needs_wait_notice(arg, realtime_metrics.TREND_CARD_IDS)
+                else None
+            )
             try:
                 brief = realtime_metrics.fetch_trend_report(arg)
-                bot_core.send_telegram_html(chat_id, brief, reply_to_message_id=msg_id, message_thread_id=thread_id, log_to_memory=False)
+                bot_core.deliver_after_wait(chat_id, wait_id, brief, reply_to_message_id=msg_id, message_thread_id=thread_id, log_to_memory=False)
             except Exception as exc:
-                bot_core.send_telegram_msg(chat_id, f"⚠️ Không lấy được xu hướng Block Hour / 10p / Capacity: `{exc}`", reply_to_message_id=msg_id, log_to_memory=False)
+                print(f"⚠️ {cmd} error: {exc}", flush=True)
+                bot_core.deliver_after_wait(
+                    chat_id,
+                    wait_id,
+                    "⚠️ <b>Hiện chưa thể lấy dữ liệu xu hướng theo khung giờ &amp; Capacity.</b>\n<i>Anh/chị vui lòng thử lại sau ít phút nhé.</i>",
+                    reply_to_message_id=msg_id,
+                    message_thread_id=thread_id,
+                    log_to_memory=False,
+                )
             return
 
         if cmd in ("/report", "/ops", "/sgn"):
@@ -242,16 +294,19 @@ def process_update(update: dict[str, Any]) -> None:
             refresh_note = ""
             if force_refresh:
                 ok, info = ops_metrics.trigger_metabase_refresh()
+                if not ok:
+                    print(f"⚠️ Metabase ops refresh warning: {info}", flush=True)
                 refresh_note = (
-                    "✅ <i>Đã kích hoạt đồng bộ Metabase mới cho cả 3 Card (74433, 67888, 75557).</i>\n\n"
+                    "✅ <i>Đã kích hoạt đồng bộ dữ liệu vận hành mới nhất.</i>\n\n"
                     if ok
-                    else f"⚠️ <i>Metabase refresh cảnh báo:</i> <code>{ops_metrics._esc(info)}</code>\n\n"
+                    else "⚠️ <i>Đang tạm dùng bản dữ liệu gần nhất do đồng bộ mới phản hồi chậm.</i>\n\n"
                 )
             try:
                 report_html = ops_metrics.fetch_full_executive_report(force_refresh=force_refresh)
                 bot_core.send_telegram_html(chat_id, refresh_note + report_html, reply_to_message_id=msg_id, message_thread_id=thread_id, log_to_memory=False)
             except Exception as exc:
-                bot_core.send_telegram_msg(chat_id, f"⚠️ Không tạo được báo cáo tổng hợp: `{exc}`", reply_to_message_id=msg_id, log_to_memory=False)
+                print(f"⚠️ {cmd} report error: {exc}", flush=True)
+                bot_core.send_telegram_html(chat_id, "⚠️ <b>Hiện chưa thể tạo báo cáo tổng hợp.</b>\n<i>Anh/chị vui lòng thử lại sau ít phút nhé.</i>", reply_to_message_id=msg_id, message_thread_id=thread_id, log_to_memory=False)
             return
 
         if cmd in ("/supply", "/active"):
@@ -260,7 +315,8 @@ def process_update(update: dict[str, Any]) -> None:
                 brief = ops_metrics.fetch_supply_brief(force_refresh=force_refresh)
                 bot_core.send_telegram_html(chat_id, brief, reply_to_message_id=msg_id, message_thread_id=thread_id, log_to_memory=False)
             except Exception as exc:
-                bot_core.send_telegram_msg(chat_id, f"⚠️ Không lấy được chỉ số Nguồn cung (Card 74433): `{exc}`", reply_to_message_id=msg_id, log_to_memory=False)
+                print(f"⚠️ {cmd} supply error: {exc}", flush=True)
+                bot_core.send_telegram_html(chat_id, "⚠️ <b>Hiện chưa thể lấy chỉ số Nguồn cung tài xế.</b>\n<i>Anh/chị vui lòng thử lại sau ít phút nhé.</i>", reply_to_message_id=msg_id, message_thread_id=thread_id, log_to_memory=False)
             return
 
         if cmd in ("/kpi", "/orders", "/perf"):
@@ -269,7 +325,8 @@ def process_update(update: dict[str, Any]) -> None:
                 brief = ops_metrics.fetch_kpi_brief(force_refresh=force_refresh)
                 bot_core.send_telegram_html(chat_id, brief, reply_to_message_id=msg_id, message_thread_id=thread_id, log_to_memory=False)
             except Exception as exc:
-                bot_core.send_telegram_msg(chat_id, f"⚠️ Không lấy được chỉ số KPI (Card 67888): `{exc}`", reply_to_message_id=msg_id, log_to_memory=False)
+                print(f"⚠️ {cmd} kpi error: {exc}", flush=True)
+                bot_core.send_telegram_html(chat_id, "⚠️ <b>Hiện chưa thể lấy chỉ số Đơn hàng &amp; SLA.</b>\n<i>Anh/chị vui lòng thử lại sau ít phút nhé.</i>", reply_to_message_id=msg_id, message_thread_id=thread_id, log_to_memory=False)
             return
 
         if cmd in ("/driver", "/income"):
@@ -278,7 +335,8 @@ def process_update(update: dict[str, Any]) -> None:
                 brief = ops_metrics.fetch_driver_brief(force_refresh=force_refresh)
                 bot_core.send_telegram_html(chat_id, brief, reply_to_message_id=msg_id, message_thread_id=thread_id, log_to_memory=False)
             except Exception as exc:
-                bot_core.send_telegram_msg(chat_id, f"⚠️ Không lấy được chỉ số Driver (Card 75557): `{exc}`", reply_to_message_id=msg_id, log_to_memory=False)
+                print(f"⚠️ {cmd} driver error: {exc}", flush=True)
+                bot_core.send_telegram_html(chat_id, "⚠️ <b>Hiện chưa thể lấy chỉ số Thu nhập &amp; Chất lượng tài xế.</b>\n<i>Anh/chị vui lòng thử lại sau ít phút nhé.</i>", reply_to_message_id=msg_id, message_thread_id=thread_id, log_to_memory=False)
             return
 
         if cmd in ("/mac", "/health", "/mac_clean") and os.environ.get("VERCEL"):

@@ -260,6 +260,71 @@ def edit_telegram_html(chat_id, message_id, html_text, reply_markup=None):
         return None
 
 
+def delete_telegram_message(chat_id, message_id):
+    if not chat_id or not message_id:
+        return False
+    url = f"https://api.telegram.org/bot{TOKEN}/deleteMessage"
+    payload = {"chat_id": chat_id, "message_id": int(message_id)}
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=8):
+            return True
+    except Exception:
+        return False
+
+
+def send_realtime_wait_notice(chat_id, reply_to_message_id=None, message_thread_id=None):
+    """Send an immediate friendly placeholder so users know realtime data is being fetched and avoid repeating commands."""
+    res = send_telegram_html(
+        chat_id,
+        "⏳ <i>Dữ liệu vận hành realtime trong ngày cần chút thời gian tổng hợp, anh/chị chờ một chút để tôi xử lý dữ liệu nhé...</i>",
+        reply_to_message_id=reply_to_message_id,
+        message_thread_id=message_thread_id,
+        log_to_memory=False,
+    )
+    if isinstance(res, dict):
+        return (res.get("result") or {}).get("message_id")
+    return None
+
+
+def deliver_after_wait(
+    chat_id,
+    wait_msg_id,
+    html_text,
+    reply_to_message_id=None,
+    message_thread_id=None,
+    log_to_memory=False,
+):
+    """Replace the waiting notice in-place with the final report (or cleanly delete + send if multi-chunk)."""
+    if wait_msg_id and len(html_text) <= 3800:
+        edited = edit_telegram_html(chat_id, wait_msg_id, html_text)
+        if edited and edited.get("ok"):
+            if log_to_memory and int(chat_id) < 0:
+                try:
+                    group_memory.record_bot_outgoing_message(
+                        chat_id=chat_id,
+                        text=html_text,
+                        sent_result=edited,
+                        reply_to_message_id=reply_to_message_id,
+                    )
+                except Exception:
+                    pass
+            return edited
+    if wait_msg_id:
+        delete_telegram_message(chat_id, wait_msg_id)
+    return send_telegram_html(
+        chat_id,
+        html_text,
+        reply_to_message_id=reply_to_message_id,
+        message_thread_id=message_thread_id,
+        log_to_memory=log_to_memory,
+    )
+
+
 def edit_telegram_caption(chat_id, message_id, caption_html, reply_markup=None):
     url = f"https://api.telegram.org/bot{TOKEN}/editMessageCaption"
     payload = {
@@ -2278,6 +2343,14 @@ def handle_natural_message(chat_id, text, msg_id, message):
             replied_block = f"\n### TIN NHẮN ĐANG ĐƯỢC REPLY:\n[{r_u}]: {r_txt or '[ảnh/media]'}\n"
 
         combined_signal = f"{clean_query} {replied_block}"
+        wait_msg_id = None
+        if _should_load_realtime_metrics(combined_signal):
+            try:
+                import realtime_metrics as _rm
+                if _rm.needs_wait_notice(combined_signal):
+                    wait_msg_id = send_realtime_wait_notice(chat_id, reply_to_message_id=msg_id, message_thread_id=thread_id)
+            except Exception:
+                pass
         context = get_system_context(combined_signal, include_ops_if_relevant=True, include_intel_if_relevant=True)
         etiquette = _get_group_etiquette(chat_id)
 
@@ -2310,8 +2383,9 @@ def handle_natural_message(chat_id, text, msg_id, message):
         )
         reply_text = call_ai(clean_query or text, context, use_search=use_search, inline_images=inline_images or None)
         reply_text = reply_text or _ai_unavailable_fallback()
-        send_telegram_html(
+        deliver_after_wait(
             chat_id,
+            wait_msg_id,
             markdown_to_telegram_html(reply_text),
             reply_to_message_id=msg_id,
             message_thread_id=thread_id,
@@ -2379,6 +2453,14 @@ def handle_natural_message(chat_id, text, msg_id, message):
 
     # DM Q&A (inject group transcript if referencing a group or pinned group + group context cue)
     send_typing(chat_id)
+    wait_msg_id = None
+    if _should_load_realtime_metrics(clean_text):
+        try:
+            import realtime_metrics as _rm
+            if _rm.needs_wait_notice(clean_text):
+                wait_msg_id = send_realtime_wait_notice(chat_id, reply_to_message_id=msg_id)
+        except Exception:
+            pass
     inline_images = _extract_inline_images_from_message(message)
     context = get_system_context(clean_text, include_ops_if_relevant=True, include_intel_if_relevant=True)
 
@@ -2400,7 +2482,7 @@ def handle_natural_message(chat_id, text, msg_id, message):
     )
     reply_text = call_ai(clean_text, context, use_search=use_search, inline_images=inline_images or None)
     reply_text = reply_text or _ai_unavailable_fallback()
-    send_telegram_html(chat_id, markdown_to_telegram_html(reply_text), reply_to_message_id=msg_id, log_to_memory=False)
+    deliver_after_wait(chat_id, wait_msg_id, markdown_to_telegram_html(reply_text), reply_to_message_id=msg_id, log_to_memory=False)
 
 
 # ── COMMAND REGISTRATION & LOCAL POLLING FALLBACK ─────────────────────────────
