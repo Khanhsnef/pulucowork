@@ -30,6 +30,9 @@ import io
 import json
 import os
 import re
+import shutil
+import socket
+import subprocess
 import time
 import urllib.error
 import urllib.request
@@ -75,6 +78,27 @@ _VPS_SNAPSHOT_FILE = os.path.join(_VPS_DATA_DIR, GIST_SNAPSHOT_FILENAME)
 _MEM_LOCK = threading.Condition()
 _MEM_JOBS: dict[str, dict[str, Any]] = {}
 _MEM_SNAPSHOT_DOC: dict[str, Any] | None = None
+
+# Container-Isolated On-Demand Split-VPN (Oracle VPS 24/7):
+# Connects OpenVPN ONLY inside this container with --route-nopull + route solely for bi.ahamove.com,
+# fetches requested Metabase cards, then immediately terminates OpenVPN in `finally:`.
+_VPS_VPN_LOCK = threading.Lock()
+_VPS_VPN_ACTIVE = False
+_VPS_OVPN_DEFAULT_PATH = "/secrets/ahamove.ovpn"
+
+
+def _vps_ovpn_path() -> str:
+    return os.environ.get("VPS_OVPN_CONFIG", _VPS_OVPN_DEFAULT_PATH).strip()
+
+
+def _vps_split_vpn_ready() -> bool:
+    ovpn = _vps_ovpn_path()
+    has_auth = bool(
+        os.environ.get("METABASE_SESSION", "").strip()
+        or os.environ.get("METABASE_API_KEY", "").strip()
+        or (os.environ.get("METABASE_USERNAME", "").strip() and os.environ.get("METABASE_PASSWORD", "").strip())
+    )
+    return bool(ovpn and os.path.isfile(ovpn) and shutil.which("openvpn") and has_auth)
 
 REALTIME_CARDS: dict[int, dict[str, Any]] = {
     72103: {
@@ -341,6 +365,8 @@ def is_realtime_query(text: str) -> bool:
 # ── METABASE DIRECT AUTH & STATUS ─────────────────────────────────────────────
 def get_realtime_mode() -> str:
     """Return active realtime data transport mode for health/diagnostics."""
+    if _vps_split_vpn_ready():
+        return "vps_split_vpn"
     forced = os.environ.get("REALTIME_TRANSPORT_MODE", "auto").strip().lower()
     if forced == "sheet":
         return "sheet_forced"
@@ -360,10 +386,11 @@ def get_realtime_mode() -> str:
 
 
 def _get_direct_auth_headers(force_relogin: bool = False) -> dict[str, str] | None:
-    if os.environ.get("REALTIME_TRANSPORT_MODE", "auto").strip().lower() in ("sheet", "gist"):
-        return None
-    if not force_relogin and _cache_read("dmai_mb_vpn_blocked.json", VPN_BLOCK_TTL_SEC):
-        return None
+    if not _VPS_VPN_ACTIVE:
+        if os.environ.get("REALTIME_TRANSPORT_MODE", "auto").strip().lower() in ("sheet", "gist"):
+            return None
+        if not force_relogin and _cache_read("dmai_mb_vpn_blocked.json", VPN_BLOCK_TTL_SEC):
+            return None
 
     api_key = os.environ.get("METABASE_API_KEY", "").strip()
     if api_key:
@@ -1159,14 +1186,183 @@ def load_gist_realtime_bundle(
     }
 
 
+def _resolve_split_vpn_ips() -> list[str]:
+    """Resolve IPv4 addresses of internal Ahamove BI endpoints before starting OpenVPN."""
+    hosts_raw = os.environ.get("VPS_VPN_SPLIT_HOSTS", "bi.ahamove.com,ws.ahamove.com")
+    ips: set[str] = set()
+    for h in (x.strip() for x in hosts_raw.split(",") if x.strip()):
+        try:
+            for info in socket.getaddrinfo(h, 443, socket.AF_INET):
+                ips.add(info[4][0])
+        except Exception:
+            pass
+    if not ips:
+        ips.add("167.99.28.214")
+    return sorted(ips)
+
+
+def _fetch_via_vps_split_vpn(
+    city: str,
+    type_filter: str,
+    card_ids: tuple[int, ...],
+    force_refresh: bool = False,
+) -> dict[str, Any] | None:
+    """Connect container-isolated Split-VPN ONLY for bi.ahamove.com, fetch requested cards,
+    and terminate OpenVPN immediately in `finally:` so 0 idle VPN sessions remain."""
+    global _VPS_VPN_ACTIVE
+    if not _vps_split_vpn_ready():
+        return None
+
+    ovpn_path = _vps_ovpn_path()
+    t0 = time.time()
+
+    with _VPS_VPN_LOCK:
+        # Re-check snapshot freshness after acquiring lock (deduplicates concurrent requests)
+        if not force_refresh:
+            recent = load_gist_realtime_bundle(city, type_filter, card_ids, force_refresh=True)
+            if (
+                recent is not None
+                and recent.get("exact_match", False)
+                and len(recent.get("cards") or {}) >= len(card_ids)
+                and float(recent.get("age_sec", 999999)) <= ONDEMAND_FRESH_SEC
+            ):
+                recent["elapsed_ms"] = int((time.time() - t0) * 1000)
+                return recent
+
+        split_ips = _resolve_split_vpn_ips()
+        log_path = "/tmp/dmai_split_vpn.log"
+        try:
+            if os.path.exists(log_path):
+                os.remove(log_path)
+        except Exception:
+            pass
+
+        cmd = [
+            "openvpn",
+            "--config", ovpn_path,
+            "--route-nopull",
+            "--pull-filter", "ignore", "redirect-gateway",
+            "--pull-filter", "ignore", "dhcp-option",
+            "--verb", "3",
+            "--log", log_path,
+        ]
+        for ip in split_ips:
+            cmd.extend(["--route", ip, "255.255.255.255"])
+
+        proc = None
+        cards_out: dict[str, list[dict[str, Any]]] = {}
+        sources_out: dict[str, str] = {}
+        errors_out: dict[str, str] = {}
+        connected = False
+
+        try:
+            print(f"🔐 VPS Split-VPN starting for {city} ({len(card_ids)} cards, routes={split_ips})...", flush=True)
+            proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+            # Wait up to 18s for OpenVPN Initialization Sequence Completed
+            deadline = time.time() + 18.0
+            while time.time() < deadline:
+                if proc.poll() is not None:
+                    break
+                if os.path.exists(log_path):
+                    try:
+                        with open(log_path, "r", encoding="utf-8", errors="ignore") as lf:
+                            txt = lf.read()
+                        if "Initialization Sequence Completed" in txt:
+                            connected = True
+                            break
+                    except Exception:
+                        pass
+                time.sleep(0.35)
+
+            if not connected:
+                err_tail = ""
+                if os.path.exists(log_path):
+                    try:
+                        with open(log_path, "r", encoding="utf-8", errors="ignore") as lf:
+                            err_tail = " | ".join(lf.read().splitlines()[-6:])
+                    except Exception:
+                        pass
+                print(f"⚠️ VPS Split-VPN failed to connect in {time.time() - t0:.1f}s: {err_tail[:300]}", flush=True)
+                return None
+
+            print(f"🟢 VPS Split-VPN connected in {time.time() - t0:.1f}s -> fetching {city}...", flush=True)
+            _VPS_VPN_ACTIVE = True
+
+            def _fetch_one(cid: int) -> tuple[int, list[dict[str, Any]], str | None]:
+                try:
+                    return cid, fetch_card_direct(cid, city, type_filter), None
+                except Exception as exc:
+                    return cid, [], str(exc)
+
+            with ThreadPoolExecutor(max_workers=min(6, len(card_ids))) as pool:
+                for cid, rows, err in pool.map(_fetch_one, card_ids):
+                    scid = str(cid)
+                    if err is None and rows is not None:
+                        cards_out[scid] = rows
+                        sources_out[scid] = "VPS Split-VPN Direct"
+                    else:
+                        errors_out[scid] = err or "empty"
+                        print(f"⚠️ VPS Split-VPN Card {cid} error: {err}", flush=True)
+        finally:
+            _VPS_VPN_ACTIVE = False
+            if proc is not None:
+                try:
+                    proc.terminate()
+                    proc.wait(timeout=3.5)
+                except Exception:
+                    try:
+                        proc.kill()
+                        proc.wait(timeout=2.0)
+                    except Exception:
+                        pass
+            try:
+                if os.path.exists(log_path):
+                    os.remove(log_path)
+            except Exception:
+                pass
+            print(f"🔓 VPS Split-VPN disconnected (total={time.time() - t0:.1f}s, ok={len(cards_out)}/{len(card_ids)})", flush=True)
+
+    if not cards_out:
+        return None
+
+    now_str = _now_vn_str()
+    now_ts = time.time()
+    save_gist_realtime_snapshots(
+        [{
+            "city": city.upper(),
+            "type_filter": type_filter,
+            "fetched_at": now_str,
+            "updated_ts": now_ts,
+            "cards": cards_out,
+        }]
+    )
+    return {
+        "city": city.upper(),
+        "type_filter": type_filter,
+        "fetched_at": now_str,
+        "updated_ts": now_ts,
+        "age_sec": 0.0,
+        "exact_match": True,
+        "elapsed_ms": int((time.time() - t0) * 1000),
+        "mode": "vps_split_vpn_live",
+        "from_cache": False,
+        "cards": cards_out,
+        "sources": sources_out,
+        "errors": errors_out,
+        "notes": [],
+    }
+
+
 def fetch_ondemand_via_gist_queue(
     city: str,
     type_filter: str,
     card_ids: tuple[int, ...],
     force_refresh: bool = False,
 ) -> dict[str, Any] | None:
-    """Read Gist snapshot; if stale (>60s) or missing exact type_filter or force_refresh,
-    enqueue an on-demand job for the VPN listener and wait up to ONDEMAND_WAIT_TIMEOUT_SEC."""
+    """Read VPS/Gist snapshot; if stale (>60s) or missing exact type_filter or force_refresh:
+    1) Try self-contained VPS Split-VPN On-Demand if configured (24/7, zero laptop dependency),
+    2) Otherwise enqueue an on-demand job for external Windows/macOS listener."""
     t0 = time.time()
     existing = load_gist_realtime_bundle(city, type_filter, card_ids, force_refresh=True)
 
@@ -1179,6 +1375,12 @@ def fetch_ondemand_via_gist_queue(
     if is_fresh and not force_refresh:
         existing["elapsed_ms"] = int((time.time() - t0) * 1000)
         return existing
+
+    # Tier 0: Container-isolated VPS Split-VPN On-Demand (autonomous 24/7)
+    if _vps_split_vpn_ready():
+        live_vps = _fetch_via_vps_split_vpn(city, type_filter, card_ids, force_refresh=force_refresh)
+        if live_vps and live_vps.get("cards"):
+            return live_vps
 
     # Enqueue on-demand job so the VPN machine fetches ONLY what was just asked
     job_id, req_ts = enqueue_ondemand_job(city, type_filter, card_ids)
