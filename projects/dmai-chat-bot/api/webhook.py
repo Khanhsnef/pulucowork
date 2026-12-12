@@ -334,10 +334,41 @@ class handler(BaseHTTPRequestHandler):
             token = hdr
         return bool(token) and hmac.compare_digest(token, expected)
 
+    def _verify_push_secret(self) -> bool:
+        expected = (os.environ.get("REALTIME_PUSH_SECRET") or os.environ.get("CRON_SECRET") or "").strip()
+        if not expected:
+            return False
+        hdr = (self.headers.get("X-Push-Secret") or self.headers.get("X-Cron-Secret") or "").strip()
+        auth = (self.headers.get("Authorization") or "").strip()
+        token = auth[7:].strip() if auth.lower().startswith("bearer ") else hdr
+        return bool(token) and hmac.compare_digest(token, expected)
+
     def do_GET(self) -> None:
         parsed = urllib.parse.urlparse(self.path)
         params = urllib.parse.parse_qs(parsed.query)
         action = (params.get("action") or [""])[0].strip().lower()
+
+        if action == "rt_probe":
+            if not (self._verify_cron_secret() or self._verify_push_secret()):
+                self._send_json(401, {"ok": False, "error": "Unauthorized probe"})
+                return
+            city = (params.get("city") or ["SGN"])[0].upper()
+            direct_res: dict[str, Any] = {}
+            try:
+                rows = realtime_metrics.fetch_card_direct(72090, city, realtime_metrics.DEFAULT_TYPE_FILTER)
+                direct_res = {"ok": True, "rows": rows[:3]}
+            except Exception as exc:
+                direct_res = {"ok": False, "error": str(exc)[:300]}
+            self._send_json(
+                200,
+                {
+                    "ok": True,
+                    "city": city,
+                    "direct_72090": direct_res,
+                    "gist_snapshot": realtime_metrics.get_gist_snapshot_summary(),
+                },
+            )
+            return
 
         if action == "mention_digest":
             if not self._verify_cron_secret():
@@ -365,6 +396,7 @@ class handler(BaseHTTPRequestHandler):
                 "realtime_mode": realtime_metrics.get_realtime_mode(),
                 "realtime_cards": list(realtime_metrics.ALL_CARD_IDS),
                 "realtime_default_type": realtime_metrics.DEFAULT_TYPE_FILTER,
+                "realtime_push_ready": bool(os.environ.get("REALTIME_PUSH_SECRET")),
                 "memory_gist_configured": group_memory._gist_configured(),
                 "mention_cron_ready": bool(os.environ.get("CRON_SECRET")),
                 "vision_enabled": bool(bot_core.GEMINI_API_KEY),
@@ -375,12 +407,28 @@ class handler(BaseHTTPRequestHandler):
         )
 
     def do_POST(self) -> None:
+        parsed = urllib.parse.urlparse(self.path)
+        params = urllib.parse.parse_qs(parsed.query)
+        action = (params.get("action") or [""])[0].strip().lower()
+
         try:
             content_length = int(self.headers.get("Content-Length", "0") or "0")
             raw_body = self.rfile.read(content_length) if content_length > 0 else b"{}"
             update = json.loads(raw_body.decode("utf-8"))
         except Exception as exc:
             self._send_json(400, {"ok": False, "error": f"Invalid JSON: {exc}"})
+            return
+
+        if action == "rt_push":
+            if not self._verify_push_secret():
+                self._send_json(401, {"ok": False, "error": "Unauthorized rt_push"})
+                return
+            try:
+                snaps = update.get("snapshots") if isinstance(update, dict) and "snapshots" in update else [update]
+                ok, info = realtime_metrics.save_gist_realtime_snapshots(snaps)
+                self._send_json(200 if ok else 500, {"ok": ok, **info})
+            except Exception as exc:
+                self._send_json(500, {"ok": False, "error": str(exc)[:300]})
             return
 
         try:

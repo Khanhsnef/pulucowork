@@ -55,6 +55,8 @@ META_CACHE_TTL_SEC = 3600
 SESSION_CACHE_TTL_SEC = 3600 * 6
 TRIGGER_COOLDOWN_SEC = int(os.environ.get("REALTIME_TRIGGER_COOLDOWN_SEC", "90") or "90")
 EXPORT_WAIT_SEC = float(os.environ.get("REALTIME_EXPORT_WAIT_SEC", "6") or "6")
+GIST_SNAPSHOT_FILENAME = "realtime_ops_snapshot.json"
+VPN_BLOCK_TTL_SEC = 600
 
 REALTIME_CARDS: dict[int, dict[str, Any]] = {
     72103: {
@@ -324,21 +326,25 @@ def get_realtime_mode() -> str:
     forced = os.environ.get("REALTIME_TRANSPORT_MODE", "auto").strip().lower()
     if forced == "sheet":
         return "sheet_forced"
+    if forced == "gist":
+        return "gist_snapshot"
     if os.environ.get("METABASE_API_KEY", "").strip():
         return "direct_api_key"
     if os.environ.get("METABASE_SESSION", "").strip():
         return "direct_session"
     if os.environ.get("METABASE_USERNAME", "").strip() and os.environ.get("METABASE_PASSWORD", "").strip():
         return "direct_login"
+    if os.environ.get("MEMORY_GIST_ID", "").strip() and os.environ.get("MEMORY_GIST_TOKEN", "").strip():
+        return "gist_snapshot"
     if os.environ.get("REALTIME_SHEET_ID", "").strip() or os.environ.get("REALTIME_SHEET_TABS_JSON", "").strip():
         return "sheet_fallback"
     return "hybrid_waiting_config"
 
 
 def _get_direct_auth_headers(force_relogin: bool = False) -> dict[str, str] | None:
-    if os.environ.get("REALTIME_TRANSPORT_MODE", "auto").strip().lower() == "sheet":
+    if os.environ.get("REALTIME_TRANSPORT_MODE", "auto").strip().lower() in ("sheet", "gist"):
         return None
-    if not force_relogin and _cache_read("dmai_mb_vpn_blocked.json", 120):
+    if not force_relogin and _cache_read("dmai_mb_vpn_blocked.json", VPN_BLOCK_TTL_SEC):
         return None
 
     api_key = os.environ.get("METABASE_API_KEY", "").strip()
@@ -790,6 +796,133 @@ def fetch_cards_via_sheet_fallback(
     return data_map, src_map, notes
 
 
+# ── SECRET GIST REALTIME SNAPSHOT LAYER (VPN-SAFE CLOUD SYNC) ─────────────────
+def _gist_snapshot_key(city: str, type_filter: str) -> str:
+    return f"{city.upper()}|{type_filter}"
+
+
+def save_gist_realtime_snapshots(snapshots: list[dict[str, Any]]) -> tuple[bool, dict[str, Any]]:
+    """Save one or more {city, type_filter, fetched_at, cards} bundles into Secret Gist."""
+    import group_memory
+
+    doc = group_memory._read_json_file(GIST_SNAPSHOT_FILENAME, {}, force=True)
+    if not isinstance(doc, dict):
+        doc = {}
+    bundles = doc.get("bundles")
+    if not isinstance(bundles, dict):
+        bundles = {}
+
+    now_ts = time.time()
+    now_str = _now_vn_str()
+    saved_keys: list[str] = []
+    for snap in snapshots:
+        if not isinstance(snap, dict):
+            continue
+        city = str(snap.get("city") or DEFAULT_CITY).upper()
+        tf = str(snap.get("type_filter") or DEFAULT_TYPE_FILTER)
+        cards = snap.get("cards")
+        if not isinstance(cards, dict) or not cards:
+            continue
+        k = _gist_snapshot_key(city, tf)
+        bundles[k] = {
+            "city": city,
+            "type_filter": tf,
+            "fetched_at": snap.get("fetched_at") or now_str,
+            "updated_ts": float(snap.get("updated_ts") or now_ts),
+            "card_count": len(cards),
+            "cards": cards,
+        }
+        saved_keys.append(k)
+
+    doc["updated_at"] = now_str
+    doc["updated_ts"] = now_ts
+    doc["bundles"] = bundles
+
+    ok = group_memory._patch_gist_files({GIST_SNAPSHOT_FILENAME: doc})
+    return ok, {"saved_keys": saved_keys, "updated_at": now_str, "total_bundles": len(bundles)}
+
+
+def load_gist_realtime_bundle(
+    city: str,
+    type_filter: str,
+    card_ids: tuple[int, ...],
+    force_refresh: bool = False,
+) -> dict[str, Any] | None:
+    """Read latest VPN-synced realtime snapshot from Secret Gist for given city/type."""
+    try:
+        import group_memory
+        if not group_memory._gist_configured():
+            return None
+        doc = group_memory._read_json_file(GIST_SNAPSHOT_FILENAME, {}, force=force_refresh)
+    except Exception as exc:
+        print(f"⚠️ Gist realtime snapshot read error: {exc}")
+        return None
+
+    if not isinstance(doc, dict):
+        return None
+    bundles = doc.get("bundles") or {}
+    if not isinstance(bundles, dict) or not bundles:
+        return None
+
+    city_u = city.upper()
+    entry = bundles.get(_gist_snapshot_key(city_u, type_filter))
+    if not entry:
+        # Fallback to default filter for the same city if requested filter wasn't synced separately
+        entry = bundles.get(_gist_snapshot_key(city_u, DEFAULT_TYPE_FILTER))
+    if not entry:
+        for k, v in bundles.items():
+            if k.startswith(f"{city_u}|"):
+                entry = v
+                break
+    if not entry or not isinstance(entry.get("cards"), dict):
+        return None
+
+    raw_cards = entry["cards"]
+    picked_cards: dict[str, Any] = {}
+    picked_sources: dict[str, str] = {}
+    for cid in card_ids:
+        scid = str(cid)
+        if scid in raw_cards and raw_cards[scid]:
+            picked_cards[scid] = raw_cards[scid]
+            picked_sources[scid] = "VPN Gist Sync"
+
+    if not picked_cards:
+        return None
+
+    upd_ts = float(entry.get("updated_ts") or doc.get("updated_ts") or 0.0)
+    age_min = max(0, int((time.time() - upd_ts) / 60)) if upd_ts else 0
+    age_label = "vừa xong" if age_min < 1 else f"{age_min}p trước"
+    return {
+        "city": city_u,
+        "type_filter": entry.get("type_filter") or type_filter,
+        "fetched_at": entry.get("fetched_at") or doc.get("updated_at") or _now_vn_str(),
+        "elapsed_ms": 0,
+        "mode": f"vpn_gist_sync ({age_label})",
+        "from_cache": False,
+        "cards": picked_cards,
+        "sources": picked_sources,
+        "errors": {},
+        "notes": [],
+    }
+
+
+def get_gist_snapshot_summary() -> dict[str, Any]:
+    """Return compact metadata of the current realtime snapshot stored in Secret Gist."""
+    try:
+        import group_memory
+        if not group_memory._gist_configured():
+            return {"configured": False}
+        doc = group_memory._read_json_file(GIST_SNAPSHOT_FILENAME, {}, force=True)
+        bundles = (doc.get("bundles") or {}) if isinstance(doc, dict) else {}
+        return {
+            "configured": True,
+            "updated_at": doc.get("updated_at") if isinstance(doc, dict) else None,
+            "keys": {k: {"fetched_at": v.get("fetched_at"), "cards": len(v.get("cards") or {})} for k, v in bundles.items()},
+        }
+    except Exception as exc:
+        return {"configured": False, "error": str(exc)[:120]}
+
+
 # ── UNIFIED HYBRID ORCHESTRATOR ───────────────────────────────────────────────
 def fetch_realtime_bundle(
     city: str = DEFAULT_CITY,
@@ -797,7 +930,11 @@ def fetch_realtime_bundle(
     card_ids: tuple[int, ...] = ALL_CARD_IDS,
     force_refresh: bool = False,
 ) -> dict[str, Any]:
-    """Fetch requested realtime cards using Hybrid mode (Direct Metabase API -> Sheet fallback)."""
+    """Fetch requested realtime cards using 3-tier Hybrid mode:
+    Tier 1: Direct Metabase API (when reachable / inside VPN)
+    Tier 2: Secret Gist Live Snapshot (pushed from VPN-connected sync worker, <0.5s)
+    Tier 3: ws.ahamove.com export_to_gs + Google Sheet CSV fallback
+    """
     city = city.upper()
     cache_key = f"dmai_rt_bundle_{city}_{_norm_key(type_filter)}_{'_'.join(map(str, card_ids))}.json"
     if not force_refresh:
@@ -812,7 +949,7 @@ def fetch_realtime_bundle(
     errors: dict[int, str] = {}
     mode_used = "unconfigured"
 
-    # Tier 1: Direct Metabase API (parallel)
+    # Tier 1: Direct Metabase API (parallel, skipped immediately if mode=gist/sheet or VPN-blocked cached)
     direct_headers = _get_direct_auth_headers(force_relogin=False)
     if direct_headers:
         mode_used = "direct_api"
@@ -832,8 +969,23 @@ def fetch_realtime_bundle(
                     sources[cid] = "Metabase Direct API"
                 else:
                     errors[cid] = err
+                    print(f"⚠️ Direct API Card {cid} error: {err}")
 
-    # Tier 2: Fallback to export_to_gs + Google Sheet for any missing/failed cards
+        # If ALL direct calls failed due to VPN/firewall/HTML SSO gate, cache block flag so next queries hit Gist in <0.5s
+        if not cards_data and errors:
+            sample = next(iter(errors.values())).lower()
+            if any(k in sample for k in ("403", "html login", "timed out", "timeout", "refused", "unreachable")):
+                _cache_write("dmai_mb_vpn_blocked.json", {"reason": sample[:100]})
+
+    # Tier 2: Secret Gist Live Snapshot (VPN-safe cloud sync — super fast <0.5s on Vercel)
+    if not cards_data:
+        gist_bundle = load_gist_realtime_bundle(city, type_filter, card_ids, force_refresh=force_refresh)
+        if gist_bundle and gist_bundle.get("cards"):
+            gist_bundle["elapsed_ms"] = int((time.time() - t0) * 1000)
+            _cache_write(cache_key, gist_bundle)
+            return gist_bundle
+
+    # Tier 3: Fallback to export_to_gs + Google Sheet for any missing/failed cards
     missing_ids = tuple(cid for cid in card_ids if cid not in cards_data)
     fallback_notes: list[str] = []
     if missing_ids:
@@ -1700,13 +1852,19 @@ def _format_unconfigured_notice(bundle: dict[str, Any]) -> str:
     city = bundle["city"]
     errs = bundle.get("errors") or {}
     notes = bundle.get("notes") or []
-    detail = "; ".join(notes[:3]) or "; ".join(f"{k}:{v}" for k, v in list(errs.items())[:2])
+    err_bits = []
+    if errs:
+        sample_err = next(iter(errs.values()))
+        err_bits.append(f"Direct Metabase ({len(errs)} card lỗi): {sample_err[:140]}")
+    if notes:
+        err_bits.append("Fallback Sheet: " + "; ".join(notes[:2]))
+    detail = " | ".join(err_bits) or "Chưa cấu hình nguồn Metabase Direct API hoặc Google Sheet Fallback"
     return (
         f"⚠️ <b>Chưa kéo được dữ liệu Realtime ({city})</b>\n"
-        f"<i>Chi tiết:</i> <code>{_esc(detail or 'Chưa cấu hình nguồn Metabase Direct API hoặc Google Sheet Fallback')}</code>\n\n"
-        "🔧 <b>Cấu hình 1 trong 2 cách (trên Vercel Env):</b>\n"
-        "1. <b>Khuyến nghị (nhanh 2–4s, không cần Sheet):</b> Thêm <code>METABASE_API_KEY</code> (hoặc <code>METABASE_USERNAME</code> + <code>METABASE_PASSWORD</code>).\n"
-        "2. <b>Fallback Google Sheet:</b> Tạo tab đặt tên <code>&lt;card_id&gt;_SGN</code> / <code>&lt;card_id&gt;_HAN</code> cho 12 card realtime (72103, 74720, 72095, 75589, 72096, 72220, 77533, 72090, 72209, 74726, 72094, 75591) và đặt <code>REALTIME_SHEET_ID</code>."
+        f"<i>Chi tiết:</i> <code>{_esc(detail)}</code>\n\n"
+        "🔧 <b>Nguyên nhân thường gặp:</b>\n"
+        "• Nếu thấy <code>HTTP 403</code> / <code>HTML login</code> / <code>timeout</code>: <code>bi.ahamove.com</code> đang chặn IP ngoài VPN công ty (Vercel chạy ngoài VPN).\n"
+        "• Nếu thấy <code>HTTP 401</code>: <code>METABASE_SESSION</code> đã hết hạn."
     )
 
 
