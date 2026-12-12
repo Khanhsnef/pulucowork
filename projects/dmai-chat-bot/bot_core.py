@@ -657,7 +657,10 @@ def _should_use_web_search(text):
 
 
 def _call_single_gemini_model(model_name, parts, api_key, use_search=False, timeout=22):
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
+    if str(api_key).startswith("AQ."):
+        url = f"https://aiplatform.googleapis.com/v1/publishers/google/models/{model_name}:generateContent?key={api_key}"
+    else:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
     gen_cfg = {
         "maxOutputTokens": 4096,
         "temperature": 0.4,
