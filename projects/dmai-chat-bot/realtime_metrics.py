@@ -68,6 +68,8 @@ import threading
 _IS_VPS_STATEFUL = bool(os.environ.get("VPS_STATEFUL", "").strip() in ("1", "true", "yes")) or (
     not bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV")) and os.path.isdir("/data")
 )
+if _IS_VPS_STATEFUL and not os.environ.get("REALTIME_ONDEMAND_WAIT_SEC"):
+    ONDEMAND_WAIT_TIMEOUT_SEC = 55
 _VPS_DATA_DIR = os.environ.get("DMAI_DATA_DIR", "/data" if os.path.isdir("/data") else CACHE_DIR)
 _VPS_SNAPSHOT_FILE = os.path.join(_VPS_DATA_DIR, GIST_SNAPSHOT_FILENAME)
 _MEM_LOCK = threading.Condition()
@@ -1004,7 +1006,7 @@ def save_gist_realtime_snapshots(
                     "city": city,
                     "type_filter": tf,
                     "fetched_at": snap.get("fetched_at") or now_str,
-                    "updated_ts": float(snap.get("updated_ts") or now_ts),
+                    "updated_ts": now_ts,
                     "card_count": len(existing_cards),
                     "cards": existing_cards,
                 }
@@ -1180,14 +1182,16 @@ def fetch_ondemand_via_gist_queue(
         if _IS_VPS_STATEFUL:
             # Instant Condition-Variable wait (<10ms latency after VPN listener pushes!)
             job_key = _gist_snapshot_key(city, type_filter)
+            job_done = False
             with _MEM_LOCK:
                 while time.time() < deadline:
                     j = _MEM_JOBS.get(job_key) or {}
                     if j.get("job_id") == job_id and j.get("status") == "done":
+                        job_done = True
                         break
                     _MEM_LOCK.wait(timeout=max(0.1, deadline - time.time()))
             fresh = load_gist_realtime_bundle(city, type_filter, card_ids, force_refresh=True)
-            if fresh and fresh.get("exact_match") and float(fresh.get("updated_ts", 0)) >= req_ts:
+            if fresh and fresh.get("cards") and (job_done or (fresh.get("exact_match") and float(fresh.get("updated_ts", 0)) >= req_ts)):
                 fresh["elapsed_ms"] = int((time.time() - t0) * 1000)
                 fresh["mode"] = "on_demand_vps_live"
                 return fresh
@@ -1307,10 +1311,11 @@ def fetch_realtime_bundle(
             _cache_write(cache_key, gist_bundle)
             return gist_bundle
 
-    # Tier 3: Fallback to export_to_gs + Google Sheet for any missing/failed cards
+    # Tier 3: Fallback to export_to_gs + Google Sheet only if NOT in VPS/Gist forced mode
+    forced_mode = os.environ.get("REALTIME_TRANSPORT_MODE", "auto").strip().lower()
     missing_ids = tuple(cid for cid in card_ids if cid not in cards_data)
     fallback_notes: list[str] = []
-    if missing_ids:
+    if missing_ids and forced_mode != "gist":
         fb_data, fb_src, fb_notes = fetch_cards_via_sheet_fallback(
             missing_ids, city, type_filter, force_refresh=force_refresh
         )
@@ -1321,6 +1326,8 @@ def fetch_realtime_bundle(
         fallback_notes.extend(fb_notes)
         if fb_data:
             mode_used = "hybrid" if mode_used == "direct_api" else "sheet_fallback"
+    elif missing_ids and forced_mode == "gist":
+        fallback_notes.append(f"Máy VPN chưa trả kết quả trong {ONDEMAND_WAIT_TIMEOUT_SEC}s (kiểm tra DMAI_Realtime_VPN_Listener / VPN công ty).")
 
     bundle = {
         "city": city,

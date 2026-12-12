@@ -470,6 +470,21 @@ class handler(BaseHTTPRequestHandler):
                 self._send_json(500, {"ok": False, "error": str(exc)[:300]})
             return
 
+        if realtime_metrics._IS_VPS_STATEFUL:
+            # On persistent VPS, ack Telegram immediately (<10ms) and process in background thread
+            # so Telegram never retries long-running 12-card Metabase or AI Vision requests.
+            import threading
+
+            def _bg_process() -> None:
+                try:
+                    process_update(update)
+                except Exception as exc:
+                    print(f"⚠️ @DMAIChat_Bot VPS async webhook error: {exc}", flush=True)
+
+            threading.Thread(target=_bg_process, daemon=True).start()
+            self._send_json(200, {"ok": True})
+            return
+
         try:
             process_update(update)
         except Exception as exc:
