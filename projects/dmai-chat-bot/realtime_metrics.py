@@ -63,6 +63,17 @@ ONDEMAND_WAIT_TIMEOUT_SEC = int(os.environ.get("REALTIME_ONDEMAND_WAIT_SEC", "28
 ONDEMAND_POLL_INTERVAL_SEC = 1.5
 _GIST_ETAG_CACHE: dict[str, Any] = {"etag": None, "files": None}
 
+# Stateful VPS mode (Oracle VPS / Docker): In-Memory Long-Poll Queue + Local Disk Snapshot (<50ms wakeup, 0 Gist latency!)
+import threading
+_IS_VPS_STATEFUL = bool(os.environ.get("VPS_STATEFUL", "").strip() in ("1", "true", "yes")) or (
+    not bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV")) and os.path.isdir("/data")
+)
+_VPS_DATA_DIR = os.environ.get("DMAI_DATA_DIR", "/data" if os.path.isdir("/data") else CACHE_DIR)
+_VPS_SNAPSHOT_FILE = os.path.join(_VPS_DATA_DIR, GIST_SNAPSHOT_FILENAME)
+_MEM_LOCK = threading.Condition()
+_MEM_JOBS: dict[str, dict[str, Any]] = {}
+_MEM_SNAPSHOT_DOC: dict[str, Any] | None = None
+
 REALTIME_CARDS: dict[int, dict[str, Any]] = {
     72103: {
         "key": "current_active",
@@ -852,28 +863,45 @@ def _read_job_queue(use_etag: bool = False) -> dict[str, Any]:
     return doc if isinstance(doc, dict) else {"jobs": {}}
 
 
-def enqueue_ondemand_job(city: str, type_filter: str, card_ids: tuple[int, ...]) -> tuple[str | None, float]:
-    """Write a pending on-demand fetch job into Secret Gist for the VPN listener to pick up immediately."""
-    import group_memory
+def _vps_load_snapshot_doc() -> dict[str, Any]:
+    global _MEM_SNAPSHOT_DOC
+    if _MEM_SNAPSHOT_DOC is not None:
+        return _MEM_SNAPSHOT_DOC
+    if os.path.exists(_VPS_SNAPSHOT_FILE):
+        try:
+            with open(_VPS_SNAPSHOT_FILE, "r", encoding="utf-8") as f:
+                doc = json.load(f)
+            if isinstance(doc, dict):
+                _MEM_SNAPSHOT_DOC = doc
+                return doc
+        except Exception:
+            pass
+    _MEM_SNAPSHOT_DOC = {"bundles": {}}
+    return _MEM_SNAPSHOT_DOC
 
-    if not group_memory._gist_configured():
-        return None, 0.0
+
+def _vps_save_snapshot_doc(doc: dict[str, Any]) -> bool:
+    global _MEM_SNAPSHOT_DOC
+    _MEM_SNAPSHOT_DOC = doc
+    try:
+        os.makedirs(_VPS_DATA_DIR, exist_ok=True)
+        tmp = _VPS_SNAPSHOT_FILE + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(doc, f, ensure_ascii=False, separators=(",", ":"))
+        os.replace(tmp, _VPS_SNAPSHOT_FILE)
+        return True
+    except Exception as exc:
+        print(f"⚠️ VPS snapshot disk write error: {exc}")
+        return False
+
+
+def enqueue_ondemand_job(city: str, type_filter: str, card_ids: tuple[int, ...]) -> tuple[str | None, float]:
+    """Enqueue pending on-demand fetch job (instant RAM CondVar wakeup on VPS, or Secret Gist on Vercel)."""
     now_ts = time.time()
     city_u = city.upper()
     job_key = _gist_snapshot_key(city_u, type_filter)
     job_id = f"rt_{int(now_ts * 1000)}_{city_u}"
-
-    doc = _read_job_queue(use_etag=False)
-    jobs = doc.get("jobs")
-    if not isinstance(jobs, dict):
-        jobs = {}
-
-    # Prune stale jobs older than 10 minutes
-    jobs = {
-        k: v for k, v in jobs.items()
-        if isinstance(v, dict) and (now_ts - float(v.get("requested_at", 0))) < 600
-    }
-    jobs[job_key] = {
+    job_obj = {
         "job_id": job_id,
         "city": city_u,
         "type_filter": type_filter,
@@ -882,6 +910,31 @@ def enqueue_ondemand_job(city: str, type_filter: str, card_ids: tuple[int, ...])
         "requested_at": now_ts,
         "requested_str": _now_vn_str(),
     }
+
+    if _IS_VPS_STATEFUL:
+        with _MEM_LOCK:
+            for k in list(_MEM_JOBS.keys()):
+                if now_ts - float(_MEM_JOBS[k].get("requested_at", 0)) > 600:
+                    _MEM_JOBS.pop(k, None)
+            _MEM_JOBS[job_key] = job_obj
+            _MEM_LOCK.notify_all()
+        return job_id, now_ts
+
+    import group_memory
+
+    if not group_memory._gist_configured():
+        return None, 0.0
+
+    doc = _read_job_queue(use_etag=False)
+    jobs = doc.get("jobs")
+    if not isinstance(jobs, dict):
+        jobs = {}
+
+    jobs = {
+        k: v for k, v in jobs.items()
+        if isinstance(v, dict) and (now_ts - float(v.get("requested_at", 0))) < 600
+    }
+    jobs[job_key] = job_obj
     doc["jobs"] = jobs
     doc["updated_ts"] = now_ts
     ok = group_memory._patch_gist_files({GIST_JOB_QUEUE_FILENAME: doc})
@@ -890,8 +943,22 @@ def enqueue_ondemand_job(city: str, type_filter: str, card_ids: tuple[int, ...])
     return (job_id if ok else None), now_ts
 
 
-def get_pending_ondemand_jobs() -> list[dict[str, Any]]:
-    """Return active pending jobs (< 90s old) using ETag-cached Gist read (0 rate-limit cost when idle)."""
+def get_pending_ondemand_jobs(wait_sec: float = 0.0) -> list[dict[str, Any]]:
+    """Return active pending jobs (< 90s old). Supports true Long-Poll (wait_sec > 0) on VPS for <50ms wakeup."""
+    if _IS_VPS_STATEFUL:
+        deadline = time.time() + max(0.0, min(wait_sec, 25.0))
+        with _MEM_LOCK:
+            while True:
+                now_ts = time.time()
+                pending = [
+                    {"job_key": k, **j}
+                    for k, j in _MEM_JOBS.items()
+                    if j.get("status") == "pending" and (now_ts - float(j.get("requested_at", 0))) < 90
+                ]
+                if pending or now_ts >= deadline:
+                    return pending
+                _MEM_LOCK.wait(timeout=max(0.1, deadline - now_ts))
+
     now_ts = time.time()
     doc = _read_job_queue(use_etag=True)
     jobs = doc.get("jobs") or {}
@@ -910,7 +977,49 @@ def save_gist_realtime_snapshots(
     snapshots: list[dict[str, Any]],
     completed_job_ids: list[str] | None = None,
 ) -> tuple[bool, dict[str, Any]]:
-    """Save one or more {city, type_filter, fetched_at, cards} bundles into Secret Gist and mark jobs done."""
+    """Save one or more {city, type_filter, fetched_at, cards} bundles (RAM+Disk on VPS, or Secret Gist on Vercel)."""
+    now_ts = time.time()
+    now_str = _now_vn_str()
+    done_ids = set(completed_job_ids or [])
+
+    if _IS_VPS_STATEFUL:
+        with _MEM_LOCK:
+            doc = _vps_load_snapshot_doc()
+            bundles = doc.get("bundles")
+            if not isinstance(bundles, dict):
+                bundles = {}
+            saved_keys: list[str] = []
+            for snap in snapshots:
+                if not isinstance(snap, dict):
+                    continue
+                city = str(snap.get("city") or DEFAULT_CITY).upper()
+                tf = str(snap.get("type_filter") or DEFAULT_TYPE_FILTER)
+                cards = snap.get("cards")
+                if not isinstance(cards, dict) or not cards:
+                    continue
+                k = _gist_snapshot_key(city, tf)
+                existing_cards = dict((bundles.get(k) or {}).get("cards") or {})
+                existing_cards.update(cards)
+                bundles[k] = {
+                    "city": city,
+                    "type_filter": tf,
+                    "fetched_at": snap.get("fetched_at") or now_str,
+                    "updated_ts": float(snap.get("updated_ts") or now_ts),
+                    "card_count": len(existing_cards),
+                    "cards": existing_cards,
+                }
+                saved_keys.append(k)
+            doc["updated_at"] = now_str
+            doc["updated_ts"] = now_ts
+            doc["bundles"] = bundles
+            ok = _vps_save_snapshot_doc(doc)
+            for jk, jv in _MEM_JOBS.items():
+                if jv.get("job_id") in done_ids or (jk in saved_keys and jv.get("status") == "pending"):
+                    jv["status"] = "done"
+                    jv["completed_ts"] = now_ts
+            _MEM_LOCK.notify_all()
+        return ok, {"saved_keys": saved_keys, "updated_at": now_str, "total_bundles": len(bundles), "storage": "vps_ram_disk"}
+
     import group_memory
 
     doc = group_memory._read_json_file(GIST_SNAPSHOT_FILENAME, {}, force=True)
@@ -920,9 +1029,7 @@ def save_gist_realtime_snapshots(
     if not isinstance(bundles, dict):
         bundles = {}
 
-    now_ts = time.time()
-    now_str = _now_vn_str()
-    saved_keys: list[str] = []
+    saved_keys = []
     for snap in snapshots:
         if not isinstance(snap, dict):
             continue
@@ -932,7 +1039,6 @@ def save_gist_realtime_snapshots(
         if not isinstance(cards, dict) or not cards:
             continue
         k = _gist_snapshot_key(city, tf)
-        # Merge with existing cards for this (city, type_filter) so partial commands (/demand 5 cards) preserve other cards
         existing_cards = dict((bundles.get(k) or {}).get("cards") or {})
         existing_cards.update(cards)
         bundles[k] = {
@@ -951,8 +1057,6 @@ def save_gist_realtime_snapshots(
 
     patch_payload: dict[str, Any] = {GIST_SNAPSHOT_FILENAME: doc}
 
-    # Also mark any completed on-demand jobs as done in the same single PATCH request
-    done_ids = set(completed_job_ids or [])
     if done_ids or saved_keys:
         qdoc = _read_job_queue(use_etag=False)
         qjobs = qdoc.get("jobs")
@@ -972,7 +1076,7 @@ def save_gist_realtime_snapshots(
     ok = group_memory._patch_gist_files(patch_payload)
     if ok:
         _GIST_ETAG_CACHE["etag"] = None
-    return ok, {"saved_keys": saved_keys, "updated_at": now_str, "total_bundles": len(bundles)}
+    return ok, {"saved_keys": saved_keys, "updated_at": now_str, "total_bundles": len(bundles), "storage": "secret_gist"}
 
 
 def load_gist_realtime_bundle(
@@ -981,15 +1085,19 @@ def load_gist_realtime_bundle(
     card_ids: tuple[int, ...],
     force_refresh: bool = False,
 ) -> dict[str, Any] | None:
-    """Read latest VPN-synced realtime snapshot from Secret Gist for given city/type."""
-    try:
-        import group_memory
-        if not group_memory._gist_configured():
+    """Read latest VPN-synced realtime snapshot (from RAM+Disk on VPS, or Secret Gist on Vercel)."""
+    if _IS_VPS_STATEFUL:
+        with _MEM_LOCK:
+            doc = _vps_load_snapshot_doc()
+    else:
+        try:
+            import group_memory
+            if not group_memory._gist_configured():
+                return None
+            doc = group_memory._read_json_file(GIST_SNAPSHOT_FILENAME, {}, force=force_refresh)
+        except Exception as exc:
+            print(f"⚠️ Gist realtime snapshot read error: {exc}")
             return None
-        doc = group_memory._read_json_file(GIST_SNAPSHOT_FILENAME, {}, force=force_refresh)
-    except Exception as exc:
-        print(f"⚠️ Gist realtime snapshot read error: {exc}")
-        return None
 
     if not isinstance(doc, dict):
         return None
@@ -1069,23 +1177,37 @@ def fetch_ondemand_via_gist_queue(
     job_id, req_ts = enqueue_ondemand_job(city, type_filter, card_ids)
     if job_id:
         deadline = time.time() + ONDEMAND_WAIT_TIMEOUT_SEC
-        while time.time() < deadline:
-            time.sleep(ONDEMAND_POLL_INTERVAL_SEC)
-            qdoc = _read_job_queue(use_etag=False)
-            qjob = (qdoc.get("jobs") or {}).get(_gist_snapshot_key(city, type_filter)) or {}
-            if qjob.get("job_id") == job_id and qjob.get("status") == "done":
-                fresh = load_gist_realtime_bundle(city, type_filter, card_ids, force_refresh=True)
-                if fresh and fresh.get("cards"):
-                    fresh["elapsed_ms"] = int((time.time() - t0) * 1000)
-                    fresh["mode"] = "on_demand_live"
-                    return fresh
-                break
-            # Also check if snapshot timestamp was updated after our request
-            cand = load_gist_realtime_bundle(city, type_filter, card_ids, force_refresh=True)
-            if cand and cand.get("exact_match") and float(cand.get("updated_ts", 0)) >= req_ts:
-                cand["elapsed_ms"] = int((time.time() - t0) * 1000)
-                cand["mode"] = "on_demand_live"
-                return cand
+        if _IS_VPS_STATEFUL:
+            # Instant Condition-Variable wait (<10ms latency after VPN listener pushes!)
+            job_key = _gist_snapshot_key(city, type_filter)
+            with _MEM_LOCK:
+                while time.time() < deadline:
+                    j = _MEM_JOBS.get(job_key) or {}
+                    if j.get("job_id") == job_id and j.get("status") == "done":
+                        break
+                    _MEM_LOCK.wait(timeout=max(0.1, deadline - time.time()))
+            fresh = load_gist_realtime_bundle(city, type_filter, card_ids, force_refresh=True)
+            if fresh and fresh.get("exact_match") and float(fresh.get("updated_ts", 0)) >= req_ts:
+                fresh["elapsed_ms"] = int((time.time() - t0) * 1000)
+                fresh["mode"] = "on_demand_vps_live"
+                return fresh
+        else:
+            while time.time() < deadline:
+                time.sleep(ONDEMAND_POLL_INTERVAL_SEC)
+                qdoc = _read_job_queue(use_etag=False)
+                qjob = (qdoc.get("jobs") or {}).get(_gist_snapshot_key(city, type_filter)) or {}
+                if qjob.get("job_id") == job_id and qjob.get("status") == "done":
+                    fresh = load_gist_realtime_bundle(city, type_filter, card_ids, force_refresh=True)
+                    if fresh and fresh.get("cards"):
+                        fresh["elapsed_ms"] = int((time.time() - t0) * 1000)
+                        fresh["mode"] = "on_demand_live"
+                        return fresh
+                    break
+                cand = load_gist_realtime_bundle(city, type_filter, card_ids, force_refresh=True)
+                if cand and cand.get("exact_match") and float(cand.get("updated_ts", 0)) >= req_ts:
+                    cand["elapsed_ms"] = int((time.time() - t0) * 1000)
+                    cand["mode"] = "on_demand_live"
+                    return cand
 
     # Fallback gracefully to existing snapshot with clear offline note
     if existing and existing.get("cards"):
@@ -1097,7 +1219,17 @@ def fetch_ondemand_via_gist_queue(
 
 
 def get_gist_snapshot_summary() -> dict[str, Any]:
-    """Return compact metadata of the current realtime snapshot stored in Secret Gist."""
+    """Return compact metadata of the current realtime snapshot (VPS RAM+Disk or Secret Gist)."""
+    if _IS_VPS_STATEFUL:
+        with _MEM_LOCK:
+            doc = _vps_load_snapshot_doc()
+        bundles = doc.get("bundles") or {}
+        return {
+            "configured": True,
+            "storage": "vps_ram_disk",
+            "updated_at": doc.get("updated_at"),
+            "keys": {k: {"fetched_at": v.get("fetched_at"), "cards": len(v.get("cards") or {})} for k, v in bundles.items()},
+        }
     try:
         import group_memory
         if not group_memory._gist_configured():
@@ -1106,6 +1238,7 @@ def get_gist_snapshot_summary() -> dict[str, Any]:
         bundles = (doc.get("bundles") or {}) if isinstance(doc, dict) else {}
         return {
             "configured": True,
+            "storage": "secret_gist",
             "updated_at": doc.get("updated_at") if isinstance(doc, dict) else None,
             "keys": {k: {"fetched_at": v.get("fetched_at"), "cards": len(v.get("cards") or {})} for k, v in bundles.items()},
         }

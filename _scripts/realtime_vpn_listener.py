@@ -93,15 +93,17 @@ def _acquire_singleton_lock() -> bool:
     return True
 
 
-def _poll_jobs(base_url: str, push_secret: str) -> list[dict]:
+def _poll_jobs(base_url: str, push_secret: str, long_poll_sec: float = 0.0) -> tuple[list[dict], bool]:
+    qs = f"action=rt_poll_job&wait={int(long_poll_sec)}" if long_poll_sec > 0 else "action=rt_poll_job"
     req = urllib.request.Request(
-        f"{base_url}?action=rt_poll_job",
-        headers={"X-Push-Secret": push_secret, "User-Agent": "DMAI-VPN-Listener/1.0"},
+        f"{base_url}?{qs}",
+        headers={"X-Push-Secret": push_secret, "User-Agent": "DMAI-VPN-Listener/1.1"},
         method="GET",
     )
-    with urllib.request.urlopen(req, timeout=10) as resp:
+    timeout = max(10.0, long_poll_sec + 10.0)
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
         data = json.loads(resp.read().decode("utf-8", errors="replace"))
-    return data.get("jobs") or []
+    return (data.get("jobs") or []), bool(data.get("stateful_vps"))
 
 
 def _push_results(base_url: str, push_secret: str, snapshots: list[dict], completed_job_ids: list[str]) -> bool:
@@ -173,13 +175,17 @@ def main() -> None:
         _log("ℹ️ Listener already running (singleton PID active). Exiting duplicate.")
         sys.exit(0)
 
-    _log(f"🚀 On-Demand VPN Listener started (PID={os.getpid()}, poll={args.poll_interval}s, 0 Metabase queries while idle)")
+    _log(f"🚀 On-Demand VPN Listener started (PID={os.getpid()}, url={args.base_url}, poll={args.poll_interval}s)")
     handled_jobs: dict[str, float] = {}
     consecutive_errors = 0
+    is_vps = "vercel.app" not in args.base_url.lower()
 
     while True:
         try:
-            jobs = _poll_jobs(args.base_url, push_secret)
+            wait_sec = 22.0 if is_vps else 0.0
+            jobs, server_stateful = _poll_jobs(args.base_url, push_secret, long_poll_sec=wait_sec)
+            if server_stateful:
+                is_vps = True
             consecutive_errors = 0
             now = time.time()
             # Prune handled job cache older than 10 min
@@ -201,7 +207,8 @@ def main() -> None:
             time.sleep(min(15.0, args.poll_interval * 2))
             continue
 
-        time.sleep(max(1.5, args.poll_interval))
+        if not is_vps:
+            time.sleep(max(1.5, args.poll_interval))
 
 
 if __name__ == "__main__":

@@ -36,10 +36,17 @@ STATE_FILENAME = "owner_state.json"
 MENTIONS_FILENAME = "owner_mentions.json"
 MAX_STORED_MENTIONS = 150
 
-# Local fallback path for non-Vercel dev/test when Gist env is absent
+# Local fallback path for non-Vercel dev/test or VPS persistent Docker volume (/data/memory)
 _IS_VERCEL = bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"))
-_LOCAL_DIR = "/tmp/dmai_memory" if _IS_VERCEL else os.path.join(
-    os.path.dirname(os.path.abspath(__file__)), ".memory_cache"
+_DMAI_DATA_DIR = os.environ.get("DMAI_DATA_DIR", "").strip()
+_LOCAL_DIR = (
+    "/tmp/dmai_memory"
+    if _IS_VERCEL
+    else (
+        os.path.join(_DMAI_DATA_DIR, "memory")
+        if _DMAI_DATA_DIR
+        else os.path.join(os.path.dirname(os.path.abspath(__file__)), ".memory_cache")
+    )
 )
 
 # Short in-memory cache for warm Vercel containers (read path optimization)

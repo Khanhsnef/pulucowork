@@ -1,0 +1,24 @@
+services:
+  dmai-chat-bot:
+    build:
+      context: ./app
+      dockerfile: Dockerfile
+    container_name: dmai-chat-bot
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - TZ=Asia/Ho_Chi_Minh
+      - VPS_STATEFUL=1
+      - DMAI_DATA_DIR=/data
+      - REALTIME_TRANSPORT_MODE=gist
+      - PORT=8090
+    ports:
+      - "127.0.0.1:8090:8090"
+    volumes:
+      - ./data:/data
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

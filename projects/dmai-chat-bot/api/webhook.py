@@ -353,8 +353,9 @@ class handler(BaseHTTPRequestHandler):
                 self._send_json(401, {"ok": False, "error": "Unauthorized rt_poll_job"})
                 return
             try:
-                pending = realtime_metrics.get_pending_ondemand_jobs()
-                self._send_json(200, {"ok": True, "jobs": pending})
+                wait_sec = float((params.get("wait") or ["0"])[0] or "0")
+                pending = realtime_metrics.get_pending_ondemand_jobs(wait_sec=wait_sec)
+                self._send_json(200, {"ok": True, "jobs": pending, "stateful_vps": realtime_metrics._IS_VPS_STATEFUL})
             except Exception as exc:
                 self._send_json(500, {"ok": False, "error": str(exc)[:200]})
             return
@@ -425,12 +426,12 @@ class handler(BaseHTTPRequestHandler):
                 "service": "dmai-chat-bot",
                 "bot": "@DMAIChat_Bot",
                 "version": "3.6-realtime-ondemand-queue",
-                "mode": "vercel-webhook",
+                "mode": "vps-docker-webhook" if realtime_metrics._IS_VPS_STATEFUL else "vercel-webhook",
                 "bot_configured": bool(bot_core.TOKEN),
                 "owner_only": bool(group_memory.OWNER_USER_ID),
                 "open_groups": sorted(group_memory.OPEN_GROUP_IDS),
                 "zalo_adapter_mode": zalo_adapter.get_adapter_mode(),
-                "realtime_mode": realtime_metrics.get_realtime_mode(),
+                "realtime_mode": "vps_ondemand_ram" if realtime_metrics._IS_VPS_STATEFUL else realtime_metrics.get_realtime_mode(),
                 "realtime_cards": list(realtime_metrics.ALL_CARD_IDS),
                 "realtime_default_type": realtime_metrics.DEFAULT_TYPE_FILTER,
                 "realtime_push_ready": bool(os.environ.get("REALTIME_PUSH_SECRET")),
