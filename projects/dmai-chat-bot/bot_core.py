@@ -656,9 +656,9 @@ GEMINI_DEEP_MODELS = [
 ]
 
 GEMINI_FAST_MODELS = [
+    ("gemini-4-hydrogen", 512, 4096, 28),
     ("gemini-3-flash-preview", 768, 3072, 24),
     ("gemini-3.5-flash-lite", 512, 3072, 20),
-    ("gemini-4-hydrogen", 512, 4096, 28),
     ("gemini-3.1-flash-lite", 256, 3072, 18),
 ]
 
