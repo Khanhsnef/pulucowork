@@ -19,6 +19,8 @@ CHAT_ID = None
 GEMINI_API_KEY = None
 OPENAI_API_KEY = None
 ANTHROPIC_API_KEY = None
+GROQ_API_KEY = None
+OPENROUTER_API_KEY = None
 
 # Try loading from environment or .env file
 _env_candidates = [
@@ -43,6 +45,10 @@ for env_file in _env_candidates:
                         OPENAI_API_KEY = v
                     elif k == "ANTHROPIC_API_KEY" and not ANTHROPIC_API_KEY:
                         ANTHROPIC_API_KEY = v
+                    elif k == "GROQ_API_KEY" and not GROQ_API_KEY:
+                        GROQ_API_KEY = v
+                    elif k == "OPENROUTER_API_KEY" and not OPENROUTER_API_KEY:
+                        OPENROUTER_API_KEY = v
 
 # Override with environment variables if present
 TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", TOKEN)
@@ -50,6 +56,8 @@ CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", CHAT_ID)
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", GEMINI_API_KEY)
 OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY", OPENAI_API_KEY)
 ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", ANTHROPIC_API_KEY)
+GROQ_API_KEY = os.environ.get("GROQ_API_KEY", GROQ_API_KEY)
+OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY", OPENROUTER_API_KEY)
 
 if not TOKEN:
     print("❌ Error: TELEGRAM_BOT_TOKEN is not set.")
@@ -633,13 +641,77 @@ def parse_summary(md_path):
     return exec_summary, title
 
 
-# ── AI API CALLERS ────────────────────────────────────────────────────────────
-GEMINI_FALLBACK_MODELS = [
-    "gemini-3.5-flash-lite",
-    "gemini-3-flash-preview",
-    "gemini-3.1-flash-lite",
-    "gemini-flash-lite-latest",
+# ── AI API CALLERS ($0 ADAPTIVE DEEP REASONING ENGINE) ───────────────────────
+# Tuple format: (model_name, thinking_budget, max_output_tokens, timeout_sec)
+# Benchmarked live on Free Tier:
+# - gemini-4-hydrogen (budget=1024, max=6144): strongest $0 Vietnamese Ops reasoning (~9s)
+# - gemini-3-flash-preview (budget=2048): strong full-Flash reasoning (~5.8s)
+# - gemini-3.5-flash-lite (budget=1024-1536): fast reasoning (~3.7s)
+# - gemini-3.1-flash-lite: ultra-fast high-RPM safety net (~2.4s)
+GEMINI_DEEP_MODELS = [
+    ("gemini-4-hydrogen", 1024, 6144, 35),
+    ("gemini-3-flash-preview", 2048, 4096, 28),
+    ("gemini-3.5-flash-lite", 1536, 4096, 24),
+    ("gemini-3.1-flash-lite", 1024, 4096, 20),
 ]
+
+GEMINI_FAST_MODELS = [
+    ("gemini-3-flash-preview", 768, 3072, 24),
+    ("gemini-3.5-flash-lite", 512, 3072, 20),
+    ("gemini-4-hydrogen", 512, 4096, 28),
+    ("gemini-3.1-flash-lite", 256, 3072, 18),
+]
+
+GROQ_FREE_MODELS = [
+    "llama-3.3-70b-versatile",
+    "qwen/qwen3-32b",
+]
+
+OPENROUTER_FREE_MODELS = [
+    "deepseek/deepseek-r1:free",
+    "qwen/qwen3-235b-a22b:free",
+    "meta-llama/llama-3.3-70b-instruct:free",
+]
+
+_LAST_AI_MODEL = "unknown"
+
+
+def _strip_think_tags(text):
+    """Remove <think>...</think> reasoning blocks emitted by open-weight reasoning models (DeepSeek R1 / Qwen3)."""
+    if not text:
+        return ""
+    cleaned = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL | re.IGNORECASE)
+    return cleaned.strip()
+
+
+def _is_deep_reasoning_query(text, system_context=""):
+    """Auto-route analytical, root-cause, strategic, segment or realtime Ops questions to Deep Thinking mode."""
+    low = (text or "").lower()
+    if "[deep_mode]" in low:
+        return True
+    deep_cues = (
+        "phân tích", "phan tich", "đánh giá", "danh gia", "tại sao", "tai sao", "vì sao", "vi sao",
+        "nguyên nhân", "nguyen nhan", "gốc rễ", "goc re", "so sánh", "so sanh",
+        "đề xuất", "de xuat", "giải pháp", "giai phap", "chiến lược", "chien luoc",
+        "kịch bản", "kich ban", "dự báo", "du bao", "dự phóng", "du phong",
+        "nhận định", "nhan dinh", "rủi ro", "rui ro", "tối ưu", "toi uu",
+        "segment", "busy", "assigning", "đơn treo", "don treo", "capacity", "productivity",
+        "sell owner", "cpo", "sla", "fulfillment", "acceptance", "churn", "cohort", "okr",
+        "kế hoạch", "ke hoach", "action", "cần làm gì", "can lam gi", "nên làm gì", "nen lam gi",
+        "xử lý sao", "xu ly sao", "bất thường", "bat thuong", "giảm mạnh", "tăng đột biến",
+        "nghẽn", "nghen", "cạn supply", "can supply", "hụt tài xế", "tình hình", "tinh hinh",
+        "vận hành", "van hanh", "active", "volume", "realtime", "hiện tại", "hien tai", "hôm nay", "hom nay",
+    )
+    if any(c in low for c in deep_cues):
+        return True
+    if len(low) >= 120:
+        return True
+    if system_context and (
+        "DỮ LIỆU VẬN HÀNH REALTIME" in system_context
+        or "DỮ LIỆU OPS ĐA CHIỀU" in system_context
+    ):
+        return True
+    return False
 
 
 def _should_use_web_search(text):
@@ -655,19 +727,30 @@ def _should_use_web_search(text):
     return any(cue in low for cue in search_cues)
 
 
-def _call_single_gemini_model(model_name, parts, api_key, use_search=False, timeout=22):
+def _call_single_gemini_model(
+    model_name,
+    user_parts,
+    system_context,
+    api_key,
+    use_search=False,
+    thinking_budget=None,
+    max_output_tokens=4096,
+    timeout=25,
+):
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
     gen_cfg = {
-        "maxOutputTokens": 4096,
-        "temperature": 0.4,
+        "maxOutputTokens": max_output_tokens,
+        "temperature": 0.3,
     }
-    if model_name == "gemini-2.5-flash":
-        gen_cfg["thinkingConfig"] = {"thinkingBudget": 256}
+    if thinking_budget is not None and thinking_budget >= 0:
+        gen_cfg["thinkingConfig"] = {"thinkingBudget": int(thinking_budget)}
 
     payload = {
-        "contents": [{"parts": parts}],
+        "contents": [{"role": "user", "parts": user_parts}],
         "generationConfig": gen_cfg,
     }
+    if system_context:
+        payload["systemInstruction"] = {"parts": [{"text": system_context}]}
     if use_search:
         payload["tools"] = [{"googleSearch": {}}]
 
@@ -682,52 +765,104 @@ def _call_single_gemini_model(model_name, parts, api_key, use_search=False, time
         if candidates and candidates[0].get("content", {}).get("parts"):
             resp_parts = candidates[0]["content"]["parts"]
             text_parts = [p.get("text", "") for p in resp_parts if not p.get("thought") and p.get("text")]
-            txt = "".join(text_parts).strip() or (resp_parts[0].get("text") or "").strip()
+            txt = "".join(text_parts).strip()
+            if not txt:
+                txt = "".join(p.get("text", "") for p in resp_parts if p.get("text")).strip()
+            txt = _strip_think_tags(txt)
             if txt:
                 return txt
     return None
 
 
-def call_gemini_api(user_message, system_context, api_key, use_search=False, inline_images=None):
-    parts = [{"text": f"System Context:\n{system_context}\n\nUser Request:\n{user_message}"}]
+def call_gemini_api(user_message, system_context, api_key, use_search=False, inline_images=None, deep_mode=False):
+    global _LAST_AI_MODEL
+    user_parts = [{"text": user_message or "Hãy phản hồi ngắn gọn dựa trên ngữ cảnh."}]
     if inline_images:
         for b64_data, mime_type in inline_images:
             if b64_data:
-                parts.append({"inline_data": {"mime_type": mime_type or "image/jpeg", "data": b64_data}})
+                user_parts.append({"inline_data": {"mime_type": mime_type or "image/jpeg", "data": b64_data}})
 
-    for idx, model_name in enumerate(GEMINI_FALLBACK_MODELS):
-        # Only attach googleSearch on the primary model; fallback models run pure fast inference
-        model_use_search = bool(use_search and idx == 0)
+    model_chain = GEMINI_DEEP_MODELS if deep_mode else GEMINI_FAST_MODELS
+
+    for idx, (model_name, budget, max_tok, timeout_sec) in enumerate(model_chain):
+        # Attach googleSearch only on primary/secondary attempt; fallback runs pure inference
+        model_use_search = bool(use_search and idx <= 1)
         try:
-            out = _call_single_gemini_model(model_name, parts, api_key, use_search=model_use_search, timeout=20)
+            out = _call_single_gemini_model(
+                model_name,
+                user_parts,
+                system_context,
+                api_key,
+                use_search=model_use_search,
+                thinking_budget=budget,
+                max_output_tokens=max_tok,
+                timeout=timeout_sec,
+            )
             if out:
+                _LAST_AI_MODEL = f"{model_name}{'+think' if budget else ''}"
+                print(f"🧠 AI answered via {_LAST_AI_MODEL} (deep={deep_mode})", flush=True)
                 return out
         except urllib.error.HTTPError as e:
-            print(f"⚠️ Gemini {model_name} HTTP {e.code}")
-            # If search grounding triggered 429/400 on primary model, retry same model without search once
-            if model_use_search and e.code in (400, 429):
+            print(f"⚠️ Gemini {model_name} HTTP {e.code}", flush=True)
+            # If search grounding or thinkingConfig caused HTTP 400/429, retry same model cleanly once
+            if e.code == 400 or (model_use_search and e.code == 429):
                 try:
-                    out = _call_single_gemini_model(model_name, parts, api_key, use_search=False, timeout=18)
+                    out = _call_single_gemini_model(
+                        model_name,
+                        user_parts,
+                        system_context,
+                        api_key,
+                        use_search=False,
+                        thinking_budget=None if e.code == 400 else budget,
+                        max_output_tokens=max_tok,
+                        timeout=min(timeout_sec, 24),
+                    )
                     if out:
+                        _LAST_AI_MODEL = f"{model_name}(retry)"
+                        print(f"🧠 AI answered via {_LAST_AI_MODEL} (deep={deep_mode})", flush=True)
                         return out
                 except Exception as e2:
-                    print(f"⚠️ Gemini {model_name} no-search retry failed: {e2}")
+                    print(f"⚠️ Gemini {model_name} clean retry failed: {e2}", flush=True)
             continue
         except Exception as e:
-            print(f"⚠️ Gemini {model_name} Error: {e}")
+            print(f"⚠️ Gemini {model_name} Error: {e}", flush=True)
             continue
 
     # Last-resort brief backoff retry on fastest high-RPM lite model
-    time.sleep(1.5)
+    time.sleep(1.2)
     try:
-        return _call_single_gemini_model("gemini-3.1-flash-lite", parts, api_key, use_search=False, timeout=18)
+        out = _call_single_gemini_model(
+            "gemini-3.1-flash-lite",
+            user_parts,
+            system_context,
+            api_key,
+            use_search=False,
+            thinking_budget=256,
+            max_output_tokens=3072,
+            timeout=18,
+        )
+        if out:
+            _LAST_AI_MODEL = "gemini-3.1-flash-lite(last-resort)"
+            print(f"🧠 AI answered via {_LAST_AI_MODEL}", flush=True)
+            return out
     except Exception as e:
-        print(f"⚠️ Gemini final retry error: {e}")
-        return None
+        print(f"⚠️ Gemini final retry error: {e}", flush=True)
+    return None
 
 
-def call_openai_api(user_message, system_context, api_key, inline_images=None):
-    url = "https://api.openai.com/v1/chat/completions"
+def call_openai_compatible_api(
+    url,
+    model,
+    user_message,
+    system_context,
+    api_key,
+    inline_images=None,
+    extra_headers=None,
+    max_tokens=2048,
+    timeout=25,
+    provider_label="OpenAI-Compat",
+):
+    global _LAST_AI_MODEL
     if inline_images:
         user_content = [{"type": "text", "text": user_message}]
         for b64_data, mime_type in inline_images:
@@ -740,34 +875,95 @@ def call_openai_api(user_message, system_context, api_key, inline_images=None):
         user_content = user_message
 
     payload = {
-        "model": "gpt-4o-mini",
+        "model": model,
         "messages": [
             {"role": "system", "content": system_context},
             {"role": "user", "content": user_content},
         ],
-        "max_tokens": 2048,
-        "temperature": 0.35,
+        "max_tokens": max_tokens,
+        "temperature": 0.3,
     }
+    headers = {
+        "Content-Type": "application/json",
+        "Authorization": f"Bearer {api_key}",
+        "User-Agent": "DMAIChatBot/3.7",
+    }
+    if extra_headers:
+        headers.update(extra_headers)
 
     req = urllib.request.Request(
         url,
         data=json.dumps(payload).encode("utf-8"),
-        headers={
-            "Content-Type": "application/json",
-            "Authorization": f"Bearer {api_key}",
-        },
+        headers=headers,
     )
-
     try:
-        with urllib.request.urlopen(req, timeout=25) as response:
-            res = json.loads(response.read().decode())
+        with urllib.request.urlopen(req, timeout=timeout) as response:
+            res = json.loads(response.read().decode("utf-8"))
             choices = res.get("choices", [])
             if choices and choices[0].get("message", {}).get("content"):
-                return choices[0]["message"]["content"]
-            return "Tôi chưa xử lý được yêu cầu này."
+                txt = _strip_think_tags(choices[0]["message"]["content"])
+                if txt:
+                    _LAST_AI_MODEL = f"{provider_label}:{model}"
+                    print(f"🧠 AI answered via {_LAST_AI_MODEL}", flush=True)
+                    return txt
     except Exception as e:
-        print(f"⚠️ OpenAI API Error: {e}")
-        return None
+        print(f"⚠️ {provider_label} ({model}) Error: {e}", flush=True)
+    return None
+
+
+def call_groq_api(user_message, system_context, api_key):
+    """$0 Groq Free Tier fallback (Llama 3.3 70B / Qwen3 32B)."""
+    for model in GROQ_FREE_MODELS:
+        out = call_openai_compatible_api(
+            "https://api.groq.com/openai/v1/chat/completions",
+            model,
+            user_message,
+            system_context,
+            api_key,
+            max_tokens=2500,
+            timeout=22,
+            provider_label="Groq",
+        )
+        if out:
+            return out
+    return None
+
+
+def call_openrouter_api(user_message, system_context, api_key):
+    """$0 OpenRouter Free Tier fallback (DeepSeek R1 / Qwen3 235B / Llama 3.3 70B)."""
+    extra = {
+        "HTTP-Referer": "https://bot.snef.dpdns.org",
+        "X-Title": "DMAIChat_Bot",
+    }
+    for model in OPENROUTER_FREE_MODELS:
+        out = call_openai_compatible_api(
+            "https://openrouter.ai/api/v1/chat/completions",
+            model,
+            user_message,
+            system_context,
+            api_key,
+            extra_headers=extra,
+            max_tokens=2500,
+            timeout=30,
+            provider_label="OpenRouter",
+        )
+        if out:
+            return out
+    return None
+
+
+def call_openai_api(user_message, system_context, api_key, inline_images=None):
+    return call_openai_compatible_api(
+        "https://api.openai.com/v1/chat/completions",
+        "gpt-4o-mini",
+        user_message,
+        system_context,
+        api_key,
+        inline_images=inline_images,
+        max_tokens=2048,
+        timeout=25,
+        provider_label="OpenAI",
+    )
 
 
 def call_anthropic_api(user_message, system_context, api_key):
@@ -801,13 +997,23 @@ def call_anthropic_api(user_message, system_context, api_key):
         return None
 
 
-def call_ai(user_prompt, system_context, use_search=False, inline_images=None):
-    """Call configured LLM providers in priority order (Gemini -> OpenAI -> Anthropic)."""
+def call_ai(user_prompt, system_context, use_search=False, inline_images=None, deep_mode=None):
+    """Call configured LLM providers in $0-first priority order (Gemini 4/3 Thinking -> Groq Free -> OpenRouter Free -> OpenAI -> Anthropic)."""
+    use_deep = _is_deep_reasoning_query(user_prompt, system_context) if deep_mode is None else bool(deep_mode)
     reply_text = None
     if GEMINI_API_KEY and not reply_text:
         reply_text = call_gemini_api(
-            user_prompt, system_context, GEMINI_API_KEY, use_search=use_search, inline_images=inline_images
+            user_prompt,
+            system_context,
+            GEMINI_API_KEY,
+            use_search=use_search,
+            inline_images=inline_images,
+            deep_mode=use_deep,
         )
+    if GROQ_API_KEY and not reply_text and not inline_images:
+        reply_text = call_groq_api(user_prompt, system_context, GROQ_API_KEY)
+    if OPENROUTER_API_KEY and not reply_text and not inline_images:
+        reply_text = call_openrouter_api(user_prompt, system_context, OPENROUTER_API_KEY)
     if OPENAI_API_KEY and not reply_text:
         reply_text = call_openai_api(user_prompt, system_context, OPENAI_API_KEY, inline_images=inline_images)
     if ANTHROPIC_API_KEY and not reply_text:
@@ -820,11 +1026,15 @@ def call_ai(user_prompt, system_context, use_search=False, inline_images=None):
 
 def _ai_unavailable_fallback():
     has_any_key = bool(
-        GEMINI_API_KEY or OPENAI_API_KEY or (ANTHROPIC_API_KEY and ANTHROPIC_API_KEY.startswith("sk-ant"))
+        GEMINI_API_KEY
+        or GROQ_API_KEY
+        or OPENROUTER_API_KEY
+        or OPENAI_API_KEY
+        or (ANTHROPIC_API_KEY and ANTHROPIC_API_KEY.startswith("sk-ant"))
     )
     if has_any_key:
         return "⚠️ *Hệ thống AI tạm thời phản hồi chậm hoặc quá tải.* Vui lòng thử gửi lại sau vài giây."
-    return "⚠️ *Trợ lý AI chưa được cấu hình API Key (`GEMINI_API_KEY` / `OPENAI_API_KEY`).*"
+    return "⚠️ *Trợ lý AI chưa được cấu hình API Key (`GEMINI_API_KEY` / `GROQ_API_KEY` / `OPENROUTER_API_KEY`).*"
 
 
 def _should_load_ops_metrics(text):
@@ -941,10 +1151,15 @@ def get_system_context(user_message="", include_ops_if_relevant=True, include_in
             rt_ctx = realtime_metrics.build_realtime_ai_context(user_message)
             if rt_ctx:
                 context += (
-                    "### ƯU TIÊN DỮ LIỆU REALTIME HIỆN TẠI (HÔM NAY TÍNH ĐẾN BÂY GIỜ):\n"
-                    "- Khi người dùng hỏi tình hình hiện tại / bây giờ / hôm nay / volume / đơn treo assigning / sell owner / busy rate / open app / quận nóng / capacity đầu ngày, "
-                    "BẮT BUỘC dùng số liệu từ 12 Card Realtime bên dưới (KHÔNG lấy nhầm số D-1 của các card ngày cũ).\n"
-                    "- Busy rate > 91% = Supply đang cạn dần so với Demand (cần cảnh báo rõ tên quận); <= 91% = vẫn còn khả năng xử lý.\n"
+                    "### ƯU TIÊN DỮ LIỆU REALTIME HIỆN TẠI & KHUNG SUY LUẬN ĐIỀU HÀNH (HÔM NAY TÍNH ĐẾN BÂY GIỜ):\n"
+                    "- Khi người dùng hỏi tình hình hiện tại / bây giờ / hôm nay / volume / đơn treo assigning / sell owner / busy rate / open app / segment active / quận nóng / capacity đầu ngày, "
+                    "BẮT BUỘC dùng số liệu Realtime bên dưới (KHÔNG lấy nhầm số D-1 của các báo cáo lịch sử).\n"
+                    "- **Khung suy luận chuẩn Senior Ops Leader (BẮT BUỘC áp dụng khi phân tích/đánh giá):**\n"
+                    "  1. **Lead with the Answer:** Câu đầu tiên kết luận thẳng trạng thái vận hành (Ổn định / Căng cục bộ / Báo động cung-cầu) kèm 2-3 con số neo quan trọng nhất.\n"
+                    "  2. **Đối chiếu chéo đa chiều (Cross-Check):** Luôn ghép Demand (Volume %DoD/%WoW + Sell Owner nào đang kéo) với Supply (Active %DoD/%WoW, Open App, Segment FT/PT/NIM/NLM/Return/OLD, tỷ lệ bật dịch vụ 1h/2h/4h) và Điểm nghẽn thực địa (Busy Rate chung & quận >91%, Đơn treo Assigning & thời gian chờ TB, Capacity/Productivity). Không chỉ đọc lại số thô — hãy chỉ rõ **tại sao** (ví dụ: Volume tăng nhanh hơn Active khiến Demand-Supply Gap giãn rộng, hay Active giảm do hụt nhóm PT/Return/NIM, hay Productivity đang gánh thay số lượng tài xế).\n"
+                    "  3. **Ngưỡng vận hành:** Busy Rate > 91% = Supply đang cạn dần so với Demand (cần gọi đích danh các quận nóng); <= 91% = vẫn còn dư địa xử lý.\n"
+                    "  4. **Hành động thực địa (nếu thấy rủi ro hoặc người dùng yêu cầu đánh giá/đề xuất):** Gợi ý 2-3 đòn bẩy cụ thể làm được ngay trong ngày (bật bonus/nhiệt cục bộ quận nóng, đẩy push kích hoạt tài xế Online/bật dịch vụ 1h-2h-4h, giải tỏa dịch vụ có đơn treo chờ lâu, giữ nhịp nhóm FT/PT/Return).\n"
+                    "  5. **QUY TẮC ẨN KỸ THUẬT TUYỆT ĐỐI:** KHÔNG BAO GIỜ ghi mã Card ID (như 72103, 74720, 77533, 72090, 72209, 72096...), GID, Sheet, Gist, VPN hay tên biến code trong câu trả lời gửi người dùng.\n"
                     f"{rt_ctx}\n\n"
                 )
         except Exception as exc:
@@ -1838,8 +2053,9 @@ def handle_command(chat_id, text, msg_id, message=None):
             help_text = (
                 "🤖 <b>TRỢ LÝ AI VẬN HÀNH AHAMOVE</b> (<code>@DMAIChat_Bot</code>)\n"
                 "• Tag <code>@DMAIChat_Bot &lt;câu hỏi&gt;</code>, gõ <code>/ask &lt;câu hỏi&gt;</code> hoặc <b>Reply</b> tin nhắn của bot (kèm ảnh bảng số liệu nếu có) để hỏi đáp &amp; phân tích theo ngữ cảnh nhóm.\n"
+                "• <code>/deep &lt;câu hỏi&gt;</code> — Phân tích chuyên sâu nguyên nhân gốc rễ &amp; đề xuất hành động (Gemini 4 Thinking).\n"
                 "• <code>/sum</code> (hoặc <code>/sum today</code>, <code>/sum 50</code>, <code>/sum &lt;chủ đề&gt;</code>) — Tóm tắt nhanh nội dung trao đổi trong nhóm.\n"
-                "• <code>/rt [sgn|han|all] [exclude|wh|ghn]</code> | <code>/demand</code> | <code>/busy</code> | <code>/trend</code> — Tình hình vận hành Realtime (12 cards Supply &amp; Demand).\n"
+                "• <code>/rt [sgn|han|all] [exclude|wh|ghn]</code> | <code>/demand</code> | <code>/busy</code> | <code>/trend</code> — Tình hình vận hành Realtime (Supply &amp; Demand).\n"
                 "• <code>/ops</code> | <code>/report</code> | <code>/kpi</code> | <code>/supply</code> | <code>/driver</code> — Xem báo cáo chỉ số vận hành live.\n"
                 "• <code>/latest</code> | <code>/weekly</code> — Bản tin thị trường &amp; đối thủ."
             )
@@ -1848,7 +2064,8 @@ def handle_command(chat_id, text, msg_id, message=None):
                 "🤖 <b>TRỢ LÝ CÁ NHÂN CỦA KHANH</b> (<code>@DMAIChat_Bot</code>)\n"
                 "🔒 <i>Chế độ Owner-Only (ngoại trừ nhóm được mở quyền riêng): Bot lắng nghe ngầm mọi group nhưng CHỈ phản hồi khi chính bạn gọi.</i>\n"
                 "━━━━━━━━━━━━━━━━━━━━\n"
-                "🧠 <b>1. Trợ lý Group Chat (Trong bất kỳ Group nào):</b>\n"
+                "🧠 <b>1. Trợ lý Group Chat &amp; Suy luận chuyên sâu:</b>\n"
+                "• <code>/deep &lt;câu hỏi&gt;</code> — Kích hoạt suy luận sâu <b>Gemini 4 Thinking</b> (phân tích chéo Supply–Demand, Segment, nguyên nhân gốc rễ &amp; hành động thực địa).\n"
                 "• <code>/sum</code> | <code>/sum today</code> | <code>/sum 50</code> | <code>/sum 3h</code> | <code>/sum &lt;chủ đề&gt;</code> — Tóm tắt nội dung chat tự nhiên.\n"
                 "• <code>/reply &lt;ý chính&gt;</code> (hoặc reply tin đồng nghiệp rồi gõ <code>@DMAIChat_Bot rep giúp ...</code>) — Phản hồi trực tiếp theo giọng văn của Khanh.\n"
                 "• Tag <code>@DMAIChat_Bot &lt;câu hỏi&gt;</code> (hoặc reply ảnh chụp bảng số liệu) — Bot đọc ngữ cảnh chat + ảnh (Vision) + số liệu Ops để trả lời.\n\n"
@@ -1857,11 +2074,11 @@ def handle_command(chat_id, text, msg_id, message=None):
                 "• <code>/groups</code> — Xem tất cả group bot đang theo dõi &amp; chọn group để tóm tắt / soạn nháp trả lời.\n"
                 "• <code>/sendto &lt;tên group&gt; | &lt;nội dung&gt;</code> — Gửi nhanh tin nhắn vào group qua bot.\n\n"
                 "📊 <b>3. Báo cáo Vận hành &amp; Thị trường Ahamove:</b>\n"
-                "• <code>/rt [sgn|han|all] [exclude|wh|ghn]</code> — Tình hình Realtime hôm nay (12 cards: Volume, Assigning, Sell Owner, Active, Open App, Busy Rate, Block giờ/10p, Capacity).\n"
-                "• <code>/demand [sgn|han]</code> — Volume hôm nay (72090), Đơn treo Assigning (72209) &amp; Sell Owner (74726).\n"
+                "• <code>/rt [sgn|han|all] [exclude|wh|ghn]</code> — Tình hình Realtime hôm nay (Volume, Assigning, Sell Owner, Active, Open App, Busy Rate, Block giờ/10p, Capacity).\n"
+                "• <code>/demand [sgn|han]</code> — Volume hôm nay, Đơn treo Assigning &amp; Sell Owner.\n"
                 "• <code>/busy [sgn|han]</code> — Busy Rate tổng &amp; theo quận cũ (cảnh báo 🔴 &gt;91%).\n"
-                "• <code>/trend [sgn|han]</code> — Xu hướng Volume &amp; Active theo Block giờ (72094/72095), Block 10p (75591/75589) &amp; Capacity (77533).\n"
-                "• <code>/report</code> | <code>/ops</code> | <code>/ops refresh</code> — Báo cáo tổng hợp 3 Sheets (67888, 74433, 75557).\n"
+                "• <code>/trend [sgn|han]</code> — Xu hướng Volume &amp; Active theo Block giờ, Block 10p &amp; Capacity.\n"
+                "• <code>/report</code> | <code>/ops</code> | <code>/ops refresh</code> — Báo cáo tổng hợp vận hành.\n"
                 "• <code>/kpi</code> | <code>/supply</code> | <code>/driver</code> — Chi tiết từng nhóm chỉ số.\n"
                 "• <code>/latest</code> | <code>/weekly</code> — Bản tin đối thủ (Grab, Be, XanhSM)."
             )
@@ -2206,11 +2423,22 @@ def handle_command(chat_id, text, msg_id, message=None):
         groups = group_memory.list_groups(active_only=True)
         now_str = datetime.datetime.now(group_memory.VN_TZ).strftime("%Y-%m-%d %H:%M:%S")
         gist_ok = "✅ Kết nối Secret Gist" if group_memory._gist_configured() else "⚠️ Local fallback"
+        runtime_lbl = "Oracle VPS 24/7 (Stateful)" if os.path.isdir("/data") else "Cloud 24/7"
+        providers = []
+        if GEMINI_API_KEY:
+            providers.append("Gemini 4/3 Thinking")
+        if GROQ_API_KEY:
+            providers.append("Groq Free")
+        if OPENROUTER_API_KEY:
+            providers.append("OpenRouter Free")
+        if OPENAI_API_KEY:
+            providers.append("OpenAI")
+        ai_lbl = " → ".join(providers) if providers else "Chưa cấu hình"
         status_text = (
             "💻 <b>Trạng thái Trợ lý @DMAIChat_Bot:</b>\n\n"
-            f"• <b>Chế độ:</b> <code>Owner-Only Assistant (Vercel 24/7)</code>\n"
+            f"• <b>Hạ tầng:</b> <code>{runtime_lbl}</code>\n"
+            f"• <b>AI Engine ($0):</b> <code>{ai_lbl}</code> (Last: <code>{_html.escape(_LAST_AI_MODEL)}</code>)\n"
             f"• <b>Bộ nhớ Group:</b> {gist_ok} (đang theo dõi <code>{len(groups)}</code> group)\n"
-            f"• <b>Vision OCR:</b> ✅ Bật (Gemini 2.5 Flash)\n"
             f"• <b>Thời gian (VN):</b> <code>{now_str}</code>"
         )
         send_telegram_html(chat_id, status_text, reply_to_message_id=msg_id, log_to_memory=False)
@@ -2278,6 +2506,9 @@ def handle_natural_message(chat_id, text, msg_id, message):
         return
 
     thread_id = (message or {}).get("message_thread_id")
+    force_deep = "[deep_mode]" in (text or "").lower()
+    if force_deep:
+        text = re.sub(r"\[deep_mode\]", "", text or "", flags=re.IGNORECASE).strip()
 
     if not is_private:
         # In Group: only respond when explicitly called (@DMAIChat_Bot / bot ơi) or directly replied to
@@ -2377,10 +2608,17 @@ def handle_natural_message(chat_id, text, msg_id, message):
 
         use_search = (
             ("DỮ LIỆU OPS ĐA CHIỀU" not in context)
+            and ("DỮ LIỆU VẬN HÀNH REALTIME" not in context)
             and (not inline_images)
             and _should_use_web_search(clean_query or text)
         )
-        reply_text = call_ai(clean_query or text, context, use_search=use_search, inline_images=inline_images or None)
+        reply_text = call_ai(
+            clean_query or text,
+            context,
+            use_search=use_search,
+            inline_images=inline_images or None,
+            deep_mode=True if force_deep else None,
+        )
         reply_text = reply_text or _ai_unavailable_fallback()
         deliver_after_wait(
             chat_id,
@@ -2393,7 +2631,7 @@ def handle_natural_message(chat_id, text, msg_id, message):
         return
 
     # ── PRIVATE DM (OWNER SECRET CONTROL CENTER) ──────────────────────────────
-    clean_text = (text or "").strip()
+    clean_text = _strip_bot_mention(text) if "@dmaichat_bot" in (text or "").lower() else (text or "").strip()
     clean_low = clean_text.lower()
 
     # Check if Owner is asking about @lephuongkhanh mentions / pending to-dos across groups
@@ -2475,17 +2713,25 @@ def handle_natural_message(chat_id, text, msg_id, message):
 
     use_search = (
         ("DỮ LIỆU OPS ĐA CHIỀU" not in context)
+        and ("DỮ LIỆU VẬN HÀNH REALTIME" not in context)
         and (not inline_images)
         and (not mentions_group)
         and _should_use_web_search(clean_text)
     )
-    reply_text = call_ai(clean_text, context, use_search=use_search, inline_images=inline_images or None)
+    reply_text = call_ai(
+        clean_text,
+        context,
+        use_search=use_search,
+        inline_images=inline_images or None,
+        deep_mode=True if force_deep else None,
+    )
     reply_text = reply_text or _ai_unavailable_fallback()
     deliver_after_wait(chat_id, wait_msg_id, markdown_to_telegram_html(reply_text), reply_to_message_id=msg_id, log_to_memory=False)
 
 
 # ── COMMAND REGISTRATION & LOCAL POLLING FALLBACK ─────────────────────────────
 OWNER_GROUP_COMMANDS = [
+    {"command": "deep", "description": "Phân tích sâu nguyên nhân gốc rễ & đề xuất (Gemini 4 Thinking)"},
     {"command": "sum", "description": "Tóm tắt nội dung chat group (/sum today | 50 | 3h | chủ đề)"},
     {"command": "reply", "description": "Phản hồi thay Khanh theo ngữ cảnh group (/reply <ý chính>)"},
     {"command": "zalo", "description": "Soạn & duyệt gửi thông báo/ảnh sang Zalo Tài xế"},
@@ -2495,10 +2741,10 @@ OWNER_GROUP_COMMANDS = [
     {"command": "busy", "description": "Busy Rate chung & theo quận cũ (/busy sgn | han)"},
     {"command": "trend", "description": "Xu hướng Volume & Active Block giờ, 10p & Capacity (/trend sgn | han)"},
     {"command": "ops", "description": "Báo cáo tổng hợp điều hành (/ops refresh)"},
-    {"command": "report", "description": "Báo cáo vận hành tổng hợp (3 Sheets)"},
-    {"command": "kpi", "description": "Chi tiết Đơn hàng, AR & FR (Card 67888)"},
-    {"command": "supply", "description": "Chi tiết Nguồn cung Tài xế (Card 74433)"},
-    {"command": "driver", "description": "Chi tiết Thu nhập, EPH, PPH, AA, LCD (Card 75557)"},
+    {"command": "report", "description": "Báo cáo vận hành tổng hợp"},
+    {"command": "kpi", "description": "Chi tiết Đơn hàng, AR & FR"},
+    {"command": "supply", "description": "Chi tiết Nguồn cung Tài xế"},
+    {"command": "driver", "description": "Chi tiết Thu nhập, EPH, PPH, AA, LCD"},
     {"command": "ask", "description": "Hỏi AI Analyst kèm ngữ cảnh group"},
     {"command": "latest", "description": "Báo cáo đối thủ mới nhất trong ngày"},
     {"command": "weekly", "description": "Bản tin thị trường đầu tuần"},
@@ -2508,6 +2754,7 @@ OWNER_GROUP_COMMANDS = [
 
 
 OPEN_GROUP_COMMANDS = [
+    {"command": "deep", "description": "Phân tích chuyên sâu Supply–Demand & gốc rễ (Gemini 4 Thinking)"},
     {"command": "ask", "description": "Hỏi AI Analyst kèm ngữ cảnh nhóm & số liệu Ops"},
     {"command": "zalo", "description": "Soạn nháp thông báo/ảnh gửi sang Zalo (chờ anh Khanh duyệt)"},
     {"command": "sum", "description": "Tóm tắt nội dung trao đổi trong nhóm (/sum today | 50)"},
@@ -2516,10 +2763,10 @@ OPEN_GROUP_COMMANDS = [
     {"command": "busy", "description": "Busy Rate chung & theo quận cũ (/busy sgn | han)"},
     {"command": "trend", "description": "Xu hướng Volume & Active Block giờ, 10p & Capacity (/trend sgn | han)"},
     {"command": "ops", "description": "Báo cáo tổng hợp điều hành (/ops refresh)"},
-    {"command": "report", "description": "Báo cáo vận hành tổng hợp (3 Sheets)"},
-    {"command": "kpi", "description": "Chi tiết Đơn hàng, AR & FR (Card 67888)"},
-    {"command": "supply", "description": "Chi tiết Nguồn cung Tài xế (Card 74433)"},
-    {"command": "driver", "description": "Chi tiết Thu nhập, EPH, PPH, AA, LCD (Card 75557)"},
+    {"command": "report", "description": "Báo cáo vận hành tổng hợp"},
+    {"command": "kpi", "description": "Chi tiết Đơn hàng, AR & FR"},
+    {"command": "supply", "description": "Chi tiết Nguồn cung Tài xế"},
+    {"command": "driver", "description": "Chi tiết Thu nhập, EPH, PPH, AA, LCD"},
     {"command": "latest", "description": "Báo cáo đối thủ mới nhất trong ngày"},
     {"command": "weekly", "description": "Bản tin thị trường đầu tuần"},
     {"command": "help", "description": "Hướng dẫn sử dụng bot trong nhóm"},
@@ -2570,6 +2817,7 @@ def register_owner_group_commands(group_chat_id):
 def register_bot_commands():
     """Clear ALL public/group command menus so strangers see nothing; register menu ONLY in Owner's private DM."""
     commands = [
+        {"command": "deep", "description": "Phân tích sâu nguyên nhân gốc rễ & đề xuất (Gemini 4 Thinking)"},
         {"command": "todo", "description": "Tổng hợp việc cần làm từ các tin tag @Lephuongkhanh (/todo clear)"},
         {"command": "zalo", "description": "Soạn & duyệt gửi thông báo/ảnh sang Zalo Tài xế"},
         {"command": "zalo_groups", "description": "Xem danh sách nhóm Zalo đích & chế độ cổng gửi"},
@@ -2578,15 +2826,15 @@ def register_bot_commands():
         {"command": "sum", "description": "Tóm tắt nội dung chat group (/sum today | 50 | 3h | chủ đề)"},
         {"command": "reply", "description": "Soạn / phản hồi thay Khanh theo ngữ cảnh group"},
         {"command": "sendto", "description": "Gửi tin vào group (/sendto <tên group> | <nội dung>)"},
-        {"command": "report", "description": "Báo cáo vận hành tổng hợp (3 Sheets + Insights chéo)"},
+        {"command": "report", "description": "Báo cáo vận hành tổng hợp + Insights chéo"},
         {"command": "rt", "description": "Tình hình vận hành Realtime (/rt sgn | han | all | exclude)"},
-        {"command": "demand", "description": "Volume hôm nay (72090), Đơn treo Assigning (72209) & Sell Owner (74726)"},
+        {"command": "demand", "description": "Volume hôm nay, Đơn treo Assigning & Sell Owner"},
         {"command": "busy", "description": "Busy Rate chung & theo quận cũ (/busy sgn | han, cảnh báo >91%)"},
         {"command": "trend", "description": "Xu hướng Volume & Active Block giờ, 10p & Capacity (/trend sgn | han)"},
         {"command": "ops", "description": "Báo cáo tổng hợp điều hành (/ops refresh để đồng bộ mới)"},
-        {"command": "kpi", "description": "Chi tiết Đơn hàng, AR & FR theo dịch vụ (Card 67888)"},
-        {"command": "supply", "description": "Chi tiết Nguồn cung Tài xế theo Segment (Card 74433)"},
-        {"command": "driver", "description": "Chi tiết Thu nhập, EPH, PPH, AA, LCD, CR (Card 75557)"},
+        {"command": "kpi", "description": "Chi tiết Đơn hàng, AR & FR theo dịch vụ"},
+        {"command": "supply", "description": "Chi tiết Nguồn cung Tài xế theo Segment"},
+        {"command": "driver", "description": "Chi tiết Thu nhập, EPH, PPH, AA, LCD, CR"},
         {"command": "ask", "description": "Hỏi chuyên sâu AI Analyst kèm ngữ cảnh group"},
         {"command": "latest", "description": "Xem báo cáo giám sát đối thủ mới nhất trong ngày"},
         {"command": "weekly", "description": "Xem bản tin thị trường & đối thủ đầu tuần"},

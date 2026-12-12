@@ -2561,9 +2561,222 @@ def fetch_trend_report(arg_text: str = "") -> str:
     return "\n".join(out)
 
 
-# ── AI NATURAL-LANGUAGE CONTEXT BUILDER ───────────────────────────────────────
+# ── AI NATURAL-LANGUAGE CONTEXT BUILDER (PRE-COMPUTED DIAGNOSTIC MATRICES) ────
+def _pct_num(cur: float | None, base: float | None) -> float | None:
+    if cur is None or base is None or base == 0:
+        return None
+    return (cur - base) / base * 100.0
+
+
+def _build_diagnostic_matrix(bundle: dict[str, Any]) -> str:
+    """Pre-compute cross-card Supply-Demand ratios, Segment Active/Prod/Capacity matrix,
+    Realtime Open App by Segment & 1h/2h/4h coverage, Sell Owner deltas, and synchronized
+    Hourly / 10-Min Volume-vs-Active blocks so the LLM reasons over exact math instead of raw JSON."""
+    city = bundle.get("city", DEFAULT_CITY)
+    parsed = _parse_bundle(bundle)
+    p72090 = parsed["72090"]
+    p72209 = parsed["72209"]
+    p74726 = parsed["74726"]
+    p72094 = parsed["72094"]
+    p75591 = parsed["75591"]
+    p72103 = parsed["72103"]
+    p74720 = parsed["74720"]
+    p72095 = parsed["72095"]
+    p75589 = parsed["75589"]
+    p72096 = parsed["72096"]
+    p72220 = parsed["72220"]
+    p77533 = parsed["77533"]
+
+    lines: list[str] = [
+        f"\n================ BẢNG CHẨN ĐOÁN REALTIME — {city} ================",
+        f"Thời điểm cập nhật: {bundle.get('fetched_at')} | Filter: {bundle.get('type_filter')}",
+    ]
+
+    # 1. Supply-Demand Balance & Pre-computed Ratios
+    lines.append("\n[1. TỔNG QUAN CUNG – CẦU & ÁP LỰC ĐIỀU PHỐI (ĐÃ TÍNH SẴN)]")
+    vol_t, vol_p = p72090.get("today"), p72090.get("prev")
+    act_t, act_p = p72103.get("today"), p72103.get("prev")
+    vol_dod = _pct_num(vol_t, vol_p)
+    act_dod = _pct_num(act_t, act_p)
+
+    if vol_t is not None:
+        v_diff = f"{vol_t - vol_p:+,}" if vol_p is not None else "N/A"
+        lines.append(f"- Current Volume (đơn lũy kế hôm nay): {vol_t:,} đơn (Hôm qua cùng giờ: {vol_p:,} | {v_diff} | {_pct_delta(vol_t, vol_p)} DoD)" if vol_p is not None else f"- Current Volume: {vol_t:,} đơn")
+    if act_t is not None:
+        a_diff = f"{act_t - act_p:+,}" if act_p is not None else "N/A"
+        lines.append(f"- Current Active (TX lũy kế hôm nay): {act_t:,} TX (Hôm qua cùng giờ: {act_p:,} | {a_diff} | {_pct_delta(act_t, act_p)} DoD)" if act_p is not None else f"- Current Active: {act_t:,} TX")
+    if vol_dod is not None and act_dod is not None:
+        gap_pp = vol_dod - act_dod
+        gap_note = (
+            "Demand tăng nhanh hơn Supply -> áp lực nguồn cung tăng"
+            if gap_pp > 3.0
+            else ("Supply tăng nhanh hơn Demand -> nguồn cung thoáng/dư" if gap_pp < -3.0 else "Demand và Supply đang bám khá sát nhau")
+        )
+        lines.append(f"- Demand–Supply Elasticity Gap (%DoD Volume - %DoD Active): {gap_pp:+.1f} điểm % ({gap_note})")
+    if vol_t is not None and act_t:
+        lines.append(f"- Tỷ lệ Volume / Current Active hiện tại: {vol_t / act_t:.2f} đơn/TX")
+
+    oa = p74720.get("open_app")
+    onl = p74720.get("online")
+    bsy = p74720.get("busy")
+    br = p72220.get("busy_rate") if p72220.get("busy_rate") is not None else p74720.get("busy_ratio")
+    asg_tot = p72209.get("total_assigning")
+    if oa is not None:
+        en_parts = []
+        for lbl, val in (("1h", p74720.get("enabled_1h")), ("2h", p74720.get("enabled_2h")), ("4h", p74720.get("enabled_4h"))):
+            if val is not None:
+                pct = (val / oa * 100.0) if oa else 0.0
+                en_parts.append(f"{lbl}={val:,} ({pct:.1f}%)")
+        lines.append(
+            f"- Realtime Open App: {oa:,} TX (Online rảnh: {onl or 0:,} | Busy đang chạy: {bsy or 0:,})"
+            + (f" | Bật dịch vụ: {', '.join(en_parts)}" if en_parts else "")
+        )
+    if br is not None:
+        lines.append(f"- Busy Rate chung toàn thành phố: {br:.1f}% ({_busy_status_label(br)}; ngưỡng cảnh báo cạn supply là >91%)")
+    if asg_tot is not None:
+        ratio_s = f" | Tỷ lệ Assigning/Online rảnh = {asg_tot / onl:.2f}" if onl else ""
+        lines.append(f"- Tổng đơn đang treo (Assigning): {asg_tot:,} đơn{ratio_s}")
+        for s in (p72209.get("services") or [])[:10]:
+            share = (s["assigning"] / asg_tot * 100.0) if asg_tot else 0.0
+            wait_s = f", chờ TB {s['avg_wait_time']:.1f} phút" if s.get("avg_wait_time") is not None else ""
+            dist_s = f", cự ly {s['distance']}" if s.get("distance") else ""
+            lines.append(f"  + {s['service_id']}: {s['assigning']:,} đơn ({share:.1f}%{wait_s}{dist_s})")
+
+    # 2. Segment Active / Productivity / Capacity Matrix (Cumulative Today vs Yesterday vs Last Week)
+    per = p77533.get("periods") or {}
+    by_seg = p77533.get("by_segment") or {}
+    seg_act = by_seg.get("active") or {}
+    seg_prd = by_seg.get("prod") or {}
+    seg_cap = by_seg.get("capacity") or {}
+    if seg_act or any(per.get("today", {}).get(k) is not None for k in ("active", "prod", "capacity")):
+        lines.append("\n[2. MA TRẬN ACTIVE • PRODUCTIVITY • CAPACITY THEO SEGMENT (LŨY KẾ ĐẦU NGÀY → HIỆN TẠI)]")
+        tot_a_t = (per.get("today") or {}).get("active")
+        tot_a_p = (per.get("prev") or {}).get("active")
+        tot_a_lw = (per.get("lw") or {}).get("active")
+        tot_p_t = (per.get("today") or {}).get("prod")
+        tot_p_p = (per.get("prev") or {}).get("prod")
+        tot_p_lw = (per.get("lw") or {}).get("prod")
+        tot_c_t = (per.get("today") or {}).get("capacity")
+        tot_c_p = (per.get("prev") or {}).get("capacity")
+        tot_c_lw = (per.get("lw") or {}).get("capacity")
+
+        if tot_a_t is not None or tot_p_t is not None or tot_c_t is not None:
+            lines.append(
+                f"- TỔNG TOÀN TP: "
+                f"Active={tot_a_t:,.0f} (Hôm qua:{tot_a_p:,.0f} [{_pct_delta(tot_a_t, tot_a_p)} DoD], Tuần trước:{tot_a_lw:,.0f} [{_pct_delta(tot_a_t, tot_a_lw)} WoW]) | "
+                f"Prod={tot_p_t:.2f} ({_pct_delta(tot_p_t, tot_p_p)} DoD, {_pct_delta(tot_p_t, tot_p_lw)} WoW) | "
+                f"Capacity={tot_c_t:,.0f} ({_pct_delta(tot_c_t, tot_c_p)} DoD, {_pct_delta(tot_c_t, tot_c_lw)} WoW)"
+                if all(v is not None for v in (tot_a_t, tot_a_p, tot_a_lw, tot_p_t, tot_c_t))
+                else f"- TỔNG TOÀN TP: Active={tot_a_t} ({_pct_delta(tot_a_t, tot_a_p)} DoD, {_pct_delta(tot_a_t, tot_a_lw)} WoW) | Prod={tot_p_t} ({_pct_delta(tot_p_t, tot_p_p)} DoD) | Capacity={tot_c_t} ({_pct_delta(tot_c_t, tot_c_p)} DoD)"
+            )
+
+        all_segs = list(dict.fromkeys(list(seg_act.keys()) + list(seg_prd.keys()) + list(seg_cap.keys())))
+        all_segs.sort(key=lambda s: -((seg_act.get(s) or {}).get("today") or 0.0))
+        if all_segs:
+            lines.append("Segment | Active Today (Share% | Diff DoD | %DoD | %WoW) | Prod Today (%DoD | %WoW) | Capacity Today (Share% | %DoD | %WoW)")
+            for seg in all_segs:
+                a = seg_act.get(seg) or {}
+                p = seg_prd.get(seg) or {}
+                c = seg_cap.get(seg) or {}
+                at, ap, alw = a.get("today"), a.get("prev"), a.get("lw")
+                pt, pp, plw = p.get("today"), p.get("prev"), p.get("lw")
+                ct, cp, clw = c.get("today"), c.get("prev"), c.get("lw")
+
+                a_share = f"{at / tot_a_t * 100.0:.1f}%" if (at is not None and tot_a_t) else "N/A"
+                a_diff = f"{int(round(at - ap)):+,}" if (at is not None and ap is not None) else "N/A"
+                a_str = f"{int(round(at)):,} ({a_share} | {a_diff} | {_pct_delta(at, ap)} | {_pct_delta(at, alw)})" if at is not None else "N/A"
+
+                p_str = f"{pt:.2f} ({_pct_delta(pt, pp)} | {_pct_delta(pt, plw)})" if pt is not None else "N/A"
+
+                c_share = f"{ct / tot_c_t * 100.0:.1f}%" if (ct is not None and tot_c_t) else "N/A"
+                c_str = f"{int(round(ct)):,} ({c_share} | {_pct_delta(ct, cp)} | {_pct_delta(ct, clw)})" if ct is not None else "N/A"
+
+                lines.append(f"  * {seg}: Active {a_str} | Prod {p_str} | Cap {c_str}")
+
+    # 3. Realtime Open App by Segment & 1h/2h/4h Enabled Coverage
+    rt_segs = p74720.get("segments") or []
+    if rt_segs:
+        lines.append("\n[3. REALTIME OPEN APP THEO SEGMENT & ĐỘ PHỦ BẬT DỊCH VỤ 1H/2H/4H (NGAY BÂY GIỜ)]")
+        for s in rt_segs:
+            s_oa = s.get("open_app") or 0
+            s_on = s.get("online") or 0
+            s_bs = s.get("busy") or 0
+            s_br = (s_bs / s_oa * 100.0) if s_oa else 0.0
+            s_sh = (s_oa / oa * 100.0) if oa else 0.0
+            p1 = (s.get("enable_1h", 0) / s_oa * 100.0) if s_oa else 0.0
+            p2 = (s.get("enable_2h", 0) / s_oa * 100.0) if s_oa else 0.0
+            p4 = (s.get("enable_4h", 0) / s_oa * 100.0) if s_oa else 0.0
+            lines.append(
+                f"  * {s['segment']}: OpenApp={s_oa:,} ({s_sh:.1f}% share) | Online={s_on:,} | Busy={s_bs:,} (Busy%={s_br:.1f}%) "
+                f"| Bật 1h={s.get('enable_1h', 0):,} ({p1:.0f}%), 2h={s.get('enable_2h', 0):,} ({p2:.0f}%), 4h={s.get('enable_4h', 0):,} ({p4:.0f}%)"
+            )
+
+    # 4. Busy Rate by District (Old Districts)
+    dists = p72096.get("districts") or []
+    if dists:
+        hot = p72096.get("hot_over_91") or []
+        warn = p72096.get("warn_85_91") or []
+        ok_d = p72096.get("ok_under_85") or []
+        lines.append(
+            f"\n[4. BUSY RATE THEO QUẬN CŨ (Tổng {len(dists)} quận: Đỏ >91%={len(hot)} | Vàng 85-91%={len(warn)} | Xanh <85%={len(ok_d)})]"
+        )
+        for d in dists[:20]:
+            flag = "ĐỎ >91% (CẠN SUPPLY)" if d["alert"] else ("VÀNG 85-91%" if d["warn"] else "Xanh")
+            cnt_s = f" ({d['busy']}/{d['total']} TX)" if (d.get("busy") is not None and d.get("total")) else ""
+            lines.append(f"  * {d['district']}: {d['busy_rate']:.1f}%{cnt_s} [{flag}]")
+
+    # 5. Demand by Sell Owner
+    owners = p74726.get("owners") or []
+    if owners:
+        lines.append(
+            f"\n[5. DEMAND THEO SELL OWNER (Tổng: {p74726['total_today']:,} đơn | "
+            f"{_pct_delta(p74726['total_today'], p74726.get('total_prev'))} DoD | "
+            f"{_pct_delta(p74726['total_today'], p74726.get('total_lw'))} WoW)]"
+        )
+        for o in owners[:12]:
+            diff_s = f"{o['diff_dod']:+,}" if o.get("diff_dod") is not None else "N/A"
+            share = (o["today"] / p74726["total_today"] * 100.0) if p74726.get("total_today") else 0.0
+            lines.append(
+                f"  * {o['owner']}: {o['today']:,} đơn ({share:.1f}% share | {diff_s} | "
+                f"{_pct_delta(o['today'], o.get('prev'))} DoD | {_pct_delta(o['today'], o.get('lw'))} WoW)"
+            )
+
+    # 6. Synchronized Hourly & 10-Min Demand vs Supply Trends
+    rec_vh = {pt["block"]: pt for pt in (p72094.get("recent") or [])}
+    rec_sh = {pt["block"]: pt for pt in (p72095.get("recent") or [])}
+    h_blocks = sorted(set(rec_vh.keys()) | set(rec_sh.keys()))[-6:]
+    if h_blocks:
+        lines.append("\n[6. NHỊP DEMAND VS SUPPLY THEO BLOCK GIỜ GẦN NHẤT]")
+        for blk in h_blocks:
+            vh = rec_vh.get(blk) or {}
+            sh = rec_sh.get(blk) or {}
+            vt, st = vh.get("today"), sh.get("today")
+            ratio_s = f" | Vol/Act={vt / st:.2f}" if (vt is not None and st) else ""
+            v_s = f"Vol={int(vt):,} ({_pct_delta(vt, vh.get('prev'))} DoD, {_pct_delta(vt, vh.get('lw'))} WoW)" if vt is not None else "Vol=N/A"
+            s_s = f"Act={int(st):,} ({_pct_delta(st, sh.get('prev'))} DoD, {_pct_delta(st, sh.get('lw'))} WoW)" if st is not None else "Act=N/A"
+            lines.append(f"  * {blk}: {v_s} | {s_s}{ratio_s}")
+
+    rec_v10 = {pt["block"]: pt for pt in (p75591.get("recent") or [])}
+    rec_s10 = {pt["block"]: pt for pt in (p75589.get("recent") or [])}
+    m_blocks = sorted(set(rec_v10.keys()) | set(rec_s10.keys()))[-6:]
+    if m_blocks:
+        mv = f" (Momentum Vol: {p75591['momentum_pct']:+.1f}%)" if p75591.get("momentum_pct") is not None else ""
+        ms = f" (Momentum Act: {p75589['momentum_pct']:+.1f}%)" if p75589.get("momentum_pct") is not None else ""
+        lines.append(f"\n[7. NHỊP DEMAND VS SUPPLY THEO BLOCK 10 PHÚT GẦN NHẤT{mv}{ms}]")
+        for blk in m_blocks:
+            v10 = rec_v10.get(blk) or {}
+            s10 = rec_s10.get(blk) or {}
+            vt, st = v10.get("today"), s10.get("today")
+            ratio_s = f" | Vol/Act={vt / st:.2f}" if (vt is not None and st) else ""
+            v_s = f"Vol={int(vt):,} ({_pct_delta(vt, v10.get('prev'))} DoD, {_pct_delta(vt, v10.get('lw'))} WoW)" if vt is not None else "Vol=N/A"
+            s_s = f"Act={int(st):,} ({_pct_delta(st, s10.get('prev'))} DoD, {_pct_delta(st, s10.get('lw'))} WoW)" if st is not None else "Act=N/A"
+            lines.append(f"  * {blk}: {v_s} | {s_s}{ratio_s}")
+
+    return "\n".join(lines)
+
+
 def build_realtime_ai_context(user_message: str) -> str:
-    """Build rich realtime context across all 12 live Supply & Demand cards for natural-language AI responses."""
+    """Build rich, pre-computed realtime context across all 12 live Supply & Demand streams for AI reasoning."""
     req = parse_realtime_args(user_message, default_city=DEFAULT_CITY)
     cities = req["cities"]
     tf = req["type_filter"]
@@ -2578,25 +2791,16 @@ def build_realtime_ai_context(user_message: str) -> str:
         )
 
     parts: list[str] = [
-        "=== DỮ LIỆU VẬN HÀNH REALTIME (12 METABASE CARDS: 7 SUPPLY + 5 DEMAND — HÔM NAY TÍNH ĐẾN HIỆN TẠI) ===",
+        "=== DỮ LIỆU VẬN HÀNH REALTIME (SUPPLY & DEMAND — HÔM NAY TÍNH ĐẾN HIỆN TẠI) ===",
         f"Thời điểm truy vấn: {_now_vn_str()} (GMT+7) | Khu vực: {', '.join(cities)} | Filter type: {tf}",
-        "TỪ ĐIỂN & NGƯỠNG NGHIỆP VỤ REALTIME BẮT BUỘC:",
-        "[NHÓM SUPPLY]",
-        "- 72103: Current Active (active lũy kế hôm nay đến hiện tại) so với hôm qua (Previous day).",
-        "- 74720: Tài xế Online, Busy, Open App = Online + Busy (gọi là Realtime Active) và số TX bật dịch vụ 1h / 2h / 4h.",
-        "- 72095: Active drivers (có nhận và thực hiện đơn) theo từng block giờ hôm nay vs hôm qua vs cùng thứ tuần trước.",
-        "- 75589: Active drivers theo block 10 phút để xem xu hướng supply ngắn hạn.",
-        "- 72096: Busy Rate theo quận cũ = busy / total active tại quận. NGƯỠNG CẢNH BÁO: >91% = nguồn tài xế (supply) đang cạn dần so với demand; <=91% = vẫn còn khả năng xử lý.",
-        "- 72220: Tỉ lệ Busy Rate chung toàn thành phố.",
-        "- 77533: Active, Productivity (prod), Capacity từ đầu ngày đến hiện tại so với hôm qua và cùng thứ tuần trước.",
-        "[NHÓM DEMAND & ASSIGNING]",
-        "- 72090: Tổng số lượng đơn được lên (Current Volume) hôm nay tính đến hiện tại so với cùng thời điểm hôm qua.",
-        "- 72209: Số lượng đơn đang treo (Assigning) theo từng dịch vụ (service_id) — phản ánh độ ứ đơn/nghẽn hiện tại.",
-        "- 74726: Số lượng đơn hàng theo từng Sell owner hôm nay tính đến hiện tại so với cùng thời điểm hôm qua & cùng kỳ tuần trước.",
-        "- 72094: Volume đơn hàng được lên theo từng block giờ hôm nay vs cùng thời điểm hôm qua & cùng kỳ tuần trước.",
-        "- 75591: Volume đơn hàng được lên theo từng block 10 phút để xem xu hướng demand ngắn hạn.",
-        "QUY TẮC TRẢ LỜI KHI GẶP LỖI / THIẾU DỮ LIỆU: Tuyệt đối KHÔNG đề cập tới mã Card ID (như 72103, 72090, 72209...), "
-        "GID, Google Sheet, Gist, VPN hay tên biến kỹ thuật trong tin nhắn gửi người dùng; chỉ báo ngắn gọn rằng dữ liệu realtime đang tạm gián đoạn và mời thử lại sau ít phút.",
+        "TỪ ĐIỂN NGHIỆP VỤ REALTIME BẮT BUỘC:",
+        "- Current Active: số tài xế đã có đơn lũy kế hôm nay đến hiện tại (so với cùng giờ hôm qua).",
+        "- Realtime Open App = Online (rảnh chờ đơn) + Busy (đang chạy đơn), kèm phân bổ theo segment (OLD, Return, NLM, NIM) và tỷ lệ bật dịch vụ 1h/2h/4h.",
+        "- Active / Productivity (Prod = đơn/tài xế) / Capacity lũy kế đầu ngày chia theo Segment: FT (Full-time), PT (Part-time), NIM (New in Month), NLM (New last Month), Return (quay lại), Other(EXP).",
+        "- Busy Rate theo quận cũ: NGƯỠNG CẢNH BÁO >91% = nguồn cung tài xế đang cạn dần so với Demand; 85–91% = bắt đầu căng; <=85% = còn dư địa xử lý.",
+        "- Current Volume: tổng đơn được lên hôm nay tính đến hiện tại; Assigning: đơn đang treo chưa có tài xế nhận (kèm thời gian chờ TB); Sell Owner: cơ cấu đơn theo nhóm khách hàng/kênh bán.",
+        "QUY TẮC BẮT BUỘC: Tuyệt đối KHÔNG đề cập tới mã Card ID (như 72103, 74720, 77533, 72090, 72209...), "
+        "GID, Google Sheet, Gist, VPN hay tên biến kỹ thuật trong câu trả lời gửi người dùng.",
     ]
 
     any_loaded = False
@@ -2611,17 +2815,7 @@ def build_realtime_ai_context(user_message: str) -> str:
             continue
 
         any_loaded = True
-        summary_plain = html_lib.unescape(re.sub(r"<[^>]+>", "", _format_single_city_report(b)))
-        parts.append(f"\n--- TỔNG HỢP REALTIME {city} ---\n{summary_plain}")
-
-        parts.append(f"\n--- DỮ LIỆU CHI TIẾT TỪNG CARD ({city}) ---")
-        for cid in ALL_CARD_IDS:
-            rows = (b.get("cards") or {}).get(str(cid))
-            if not rows:
-                continue
-            limit = 30 if cid in (72096, 72095, 75589, 72094, 75591, 74726, 72209) else 12
-            slice_rows = rows[-limit:] if cid in (72095, 75589, 72094, 75591) else rows[:limit]
-            parts.append(f"Card {cid} ({REALTIME_CARDS[cid]['title']} | {len(rows)} rows): {json.dumps(slice_rows, ensure_ascii=False)}")
+        parts.append(_build_diagnostic_matrix(b))
 
     if not any_loaded:
         return "\n".join(parts)

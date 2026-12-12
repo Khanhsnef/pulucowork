@@ -351,6 +351,19 @@ def process_update(update: dict[str, Any]) -> None:
             )
             return
 
+        if cmd == "/deep":
+            if arg:
+                bot_core.handle_natural_message(chat_id, f"@DMAIChat_Bot [deep_mode] {arg}", msg_id, message)
+            else:
+                bot_core.send_telegram_html(
+                    chat_id,
+                    "🧠 Dùng <code>/deep &lt;câu hỏi&gt;</code> để kích hoạt chế độ suy luận sâu <b>Gemini 4</b> (phân tích gốc rễ đa chiều + đề xuất hành động thực địa).",
+                    reply_to_message_id=msg_id,
+                    message_thread_id=thread_id,
+                    log_to_memory=False,
+                )
+            return
+
         if cmd == "/ask":
             if arg:
                 bot_core.handle_natural_message(chat_id, f"@DMAIChat_Bot {arg}", msg_id, message)
@@ -483,7 +496,7 @@ class handler(BaseHTTPRequestHandler):
                 "ok": True,
                 "service": "dmai-chat-bot",
                 "bot": "@DMAIChat_Bot",
-                "version": "3.6-realtime-ondemand-queue",
+                "version": "3.7-gemini4-deep-reasoning",
                 "mode": "vps-docker-webhook" if realtime_metrics._IS_VPS_STATEFUL else "vercel-webhook",
                 "bot_configured": bool(bot_core.TOKEN),
                 "owner_only": bool(group_memory.OWNER_USER_ID),
