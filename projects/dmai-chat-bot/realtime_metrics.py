@@ -69,7 +69,7 @@ _IS_VPS_STATEFUL = bool(os.environ.get("VPS_STATEFUL", "").strip() in ("1", "tru
     not bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV")) and os.path.isdir("/data")
 )
 if _IS_VPS_STATEFUL and not os.environ.get("REALTIME_ONDEMAND_WAIT_SEC"):
-    ONDEMAND_WAIT_TIMEOUT_SEC = 55
+    ONDEMAND_WAIT_TIMEOUT_SEC = 75
 _VPS_DATA_DIR = os.environ.get("DMAI_DATA_DIR", "/data" if os.path.isdir("/data") else CACHE_DIR)
 _VPS_SNAPSHOT_FILE = os.path.join(_VPS_DATA_DIR, GIST_SNAPSHOT_FILENAME)
 _MEM_LOCK = threading.Condition()
@@ -946,17 +946,22 @@ def enqueue_ondemand_job(city: str, type_filter: str, card_ids: tuple[int, ...])
 
 
 def get_pending_ondemand_jobs(wait_sec: float = 0.0) -> list[dict[str, Any]]:
-    """Return active pending jobs (< 90s old). Supports true Long-Poll (wait_sec > 0) on VPS for <50ms wakeup."""
+    """Return active pending jobs (< 90s old) with atomic 45s claim lease on VPS so multiple laptops never duplicate work."""
     if _IS_VPS_STATEFUL:
         deadline = time.time() + max(0.0, min(wait_sec, 25.0))
         with _MEM_LOCK:
             while True:
                 now_ts = time.time()
-                pending = [
-                    {"job_key": k, **j}
-                    for k, j in _MEM_JOBS.items()
-                    if j.get("status") == "pending" and (now_ts - float(j.get("requested_at", 0))) < 90
-                ]
+                pending = []
+                for k, j in _MEM_JOBS.items():
+                    if (now_ts - float(j.get("requested_at", 0))) >= 120:
+                        continue
+                    st = j.get("status")
+                    claim_expired = (st == "claimed" and (now_ts - float(j.get("claimed_at", 0))) >= 75)
+                    if st == "pending" or claim_expired:
+                        j["status"] = "claimed"
+                        j["claimed_at"] = now_ts
+                        pending.append({"job_key": k, **j})
                 if pending or now_ts >= deadline:
                     return pending
                 _MEM_LOCK.wait(timeout=max(0.1, deadline - now_ts))
@@ -1016,7 +1021,7 @@ def save_gist_realtime_snapshots(
             doc["bundles"] = bundles
             ok = _vps_save_snapshot_doc(doc)
             for jk, jv in _MEM_JOBS.items():
-                if jv.get("job_id") in done_ids or (jk in saved_keys and jv.get("status") == "pending"):
+                if jv.get("job_id") in done_ids or (jk in saved_keys and jv.get("status") in ("pending", "claimed")):
                     jv["status"] = "done"
                     jv["completed_ts"] = now_ts
             _MEM_LOCK.notify_all()
