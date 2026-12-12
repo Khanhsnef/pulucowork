@@ -348,6 +348,43 @@ class handler(BaseHTTPRequestHandler):
         params = urllib.parse.parse_qs(parsed.query)
         action = (params.get("action") or [""])[0].strip().lower()
 
+        if action == "rt_poll_job":
+            if not self._verify_push_secret():
+                self._send_json(401, {"ok": False, "error": "Unauthorized rt_poll_job"})
+                return
+            try:
+                pending = realtime_metrics.get_pending_ondemand_jobs()
+                self._send_json(200, {"ok": True, "jobs": pending})
+            except Exception as exc:
+                self._send_json(500, {"ok": False, "error": str(exc)[:200]})
+            return
+
+        if action == "rt_test_ondemand":
+            if not self._verify_push_secret():
+                self._send_json(401, {"ok": False, "error": "Unauthorized rt_test_ondemand"})
+                return
+            city = (params.get("city") or ["SGN"])[0].upper()
+            tf = (params.get("type") or [realtime_metrics.DEFAULT_TYPE_FILTER])[0]
+            bundle = realtime_metrics.fetch_realtime_bundle(
+                city=city,
+                type_filter=tf,
+                card_ids=realtime_metrics.DEMAND_CARD_IDS,
+                force_refresh=True,
+            )
+            self._send_json(
+                200,
+                {
+                    "ok": bool(bundle.get("cards")),
+                    "city": city,
+                    "type_filter": bundle.get("type_filter"),
+                    "mode": bundle.get("mode"),
+                    "fetched_at": bundle.get("fetched_at"),
+                    "elapsed_ms": bundle.get("elapsed_ms"),
+                    "card_count": len(bundle.get("cards") or {}),
+                },
+            )
+            return
+
         if action == "rt_probe":
             if not (self._verify_cron_secret() or self._verify_push_secret()):
                 self._send_json(401, {"ok": False, "error": "Unauthorized probe"})
@@ -387,7 +424,7 @@ class handler(BaseHTTPRequestHandler):
                 "ok": True,
                 "service": "dmai-chat-bot",
                 "bot": "@DMAIChat_Bot",
-                "version": "3.5-realtime-12cards-hybrid",
+                "version": "3.6-realtime-ondemand-queue",
                 "mode": "vercel-webhook",
                 "bot_configured": bool(bot_core.TOKEN),
                 "owner_only": bool(group_memory.OWNER_USER_ID),
@@ -425,7 +462,8 @@ class handler(BaseHTTPRequestHandler):
                 return
             try:
                 snaps = update.get("snapshots") if isinstance(update, dict) and "snapshots" in update else [update]
-                ok, info = realtime_metrics.save_gist_realtime_snapshots(snaps)
+                done_ids = update.get("completed_job_ids") if isinstance(update, dict) else None
+                ok, info = realtime_metrics.save_gist_realtime_snapshots(snaps, completed_job_ids=done_ids)
                 self._send_json(200 if ok else 500, {"ok": ok, **info})
             except Exception as exc:
                 self._send_json(500, {"ok": False, "error": str(exc)[:300]})

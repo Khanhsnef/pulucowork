@@ -56,7 +56,12 @@ SESSION_CACHE_TTL_SEC = 3600 * 6
 TRIGGER_COOLDOWN_SEC = int(os.environ.get("REALTIME_TRIGGER_COOLDOWN_SEC", "90") or "90")
 EXPORT_WAIT_SEC = float(os.environ.get("REALTIME_EXPORT_WAIT_SEC", "6") or "6")
 GIST_SNAPSHOT_FILENAME = "realtime_ops_snapshot.json"
+GIST_JOB_QUEUE_FILENAME = "realtime_job_queue.json"
 VPN_BLOCK_TTL_SEC = 600
+ONDEMAND_FRESH_SEC = int(os.environ.get("REALTIME_ONDEMAND_FRESH_SEC", "60") or "60")
+ONDEMAND_WAIT_TIMEOUT_SEC = int(os.environ.get("REALTIME_ONDEMAND_WAIT_SEC", "28") or "28")
+ONDEMAND_POLL_INTERVAL_SEC = 1.5
+_GIST_ETAG_CACHE: dict[str, Any] = {"etag": None, "files": None}
 
 REALTIME_CARDS: dict[int, dict[str, Any]] = {
     72103: {
@@ -796,13 +801,116 @@ def fetch_cards_via_sheet_fallback(
     return data_map, src_map, notes
 
 
-# ── SECRET GIST REALTIME SNAPSHOT LAYER (VPN-SAFE CLOUD SYNC) ─────────────────
+# ── SECRET GIST REALTIME SNAPSHOT + ON-DEMAND JOB QUEUE (VPN-SAFE) ────────────
 def _gist_snapshot_key(city: str, type_filter: str) -> str:
     return f"{city.upper()}|{type_filter}"
 
 
-def save_gist_realtime_snapshots(snapshots: list[dict[str, Any]]) -> tuple[bool, dict[str, Any]]:
-    """Save one or more {city, type_filter, fetched_at, cards} bundles into Secret Gist."""
+def _fetch_gist_files_etag() -> dict[str, Any]:
+    """Lightweight conditional GET with ETag (304 Not Modified does not count against GitHub rate limit)."""
+    import group_memory
+
+    if not group_memory._gist_configured():
+        return {}
+    url = f"https://api.github.com/gists/{group_memory.MEMORY_GIST_ID}"
+    headers = group_memory._gist_headers()
+    if _GIST_ETAG_CACHE.get("etag"):
+        headers["If-None-Match"] = _GIST_ETAG_CACHE["etag"]
+    req = urllib.request.Request(url, headers=headers, method="GET")
+    try:
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            etag = resp.headers.get("ETag")
+            data = json.loads(resp.read().decode("utf-8"))
+            files = data.get("files") or {}
+            _GIST_ETAG_CACHE["etag"] = etag
+            _GIST_ETAG_CACHE["files"] = files
+            return files
+    except urllib.error.HTTPError as exc:
+        if exc.code == 304 and _GIST_ETAG_CACHE.get("files") is not None:
+            return _GIST_ETAG_CACHE["files"]
+        print(f"⚠️ Gist ETag GET HTTP {exc.code}")
+        return _GIST_ETAG_CACHE.get("files") or {}
+    except Exception as exc:
+        print(f"⚠️ Gist ETag GET error: {exc}")
+        return _GIST_ETAG_CACHE.get("files") or {}
+
+
+def _read_job_queue(use_etag: bool = False) -> dict[str, Any]:
+    import group_memory
+
+    if use_etag and group_memory._gist_configured():
+        files = _fetch_gist_files_etag()
+        fobj = files.get(GIST_JOB_QUEUE_FILENAME)
+        if not fobj or not fobj.get("content"):
+            return {"jobs": {}}
+        try:
+            doc = json.loads(fobj["content"])
+            return doc if isinstance(doc, dict) else {"jobs": {}}
+        except Exception:
+            return {"jobs": {}}
+    doc = group_memory._read_json_file(GIST_JOB_QUEUE_FILENAME, {"jobs": {}}, force=True)
+    return doc if isinstance(doc, dict) else {"jobs": {}}
+
+
+def enqueue_ondemand_job(city: str, type_filter: str, card_ids: tuple[int, ...]) -> tuple[str | None, float]:
+    """Write a pending on-demand fetch job into Secret Gist for the VPN listener to pick up immediately."""
+    import group_memory
+
+    if not group_memory._gist_configured():
+        return None, 0.0
+    now_ts = time.time()
+    city_u = city.upper()
+    job_key = _gist_snapshot_key(city_u, type_filter)
+    job_id = f"rt_{int(now_ts * 1000)}_{city_u}"
+
+    doc = _read_job_queue(use_etag=False)
+    jobs = doc.get("jobs")
+    if not isinstance(jobs, dict):
+        jobs = {}
+
+    # Prune stale jobs older than 10 minutes
+    jobs = {
+        k: v for k, v in jobs.items()
+        if isinstance(v, dict) and (now_ts - float(v.get("requested_at", 0))) < 600
+    }
+    jobs[job_key] = {
+        "job_id": job_id,
+        "city": city_u,
+        "type_filter": type_filter,
+        "card_ids": list(card_ids),
+        "status": "pending",
+        "requested_at": now_ts,
+        "requested_str": _now_vn_str(),
+    }
+    doc["jobs"] = jobs
+    doc["updated_ts"] = now_ts
+    ok = group_memory._patch_gist_files({GIST_JOB_QUEUE_FILENAME: doc})
+    if ok:
+        _GIST_ETAG_CACHE["etag"] = None
+    return (job_id if ok else None), now_ts
+
+
+def get_pending_ondemand_jobs() -> list[dict[str, Any]]:
+    """Return active pending jobs (< 90s old) using ETag-cached Gist read (0 rate-limit cost when idle)."""
+    now_ts = time.time()
+    doc = _read_job_queue(use_etag=True)
+    jobs = doc.get("jobs") or {}
+    if not isinstance(jobs, dict):
+        return []
+    pending = []
+    for k, j in jobs.items():
+        if not isinstance(j, dict):
+            continue
+        if j.get("status") == "pending" and (now_ts - float(j.get("requested_at", 0))) < 90:
+            pending.append({"job_key": k, **j})
+    return pending
+
+
+def save_gist_realtime_snapshots(
+    snapshots: list[dict[str, Any]],
+    completed_job_ids: list[str] | None = None,
+) -> tuple[bool, dict[str, Any]]:
+    """Save one or more {city, type_filter, fetched_at, cards} bundles into Secret Gist and mark jobs done."""
     import group_memory
 
     doc = group_memory._read_json_file(GIST_SNAPSHOT_FILENAME, {}, force=True)
@@ -824,13 +932,16 @@ def save_gist_realtime_snapshots(snapshots: list[dict[str, Any]]) -> tuple[bool,
         if not isinstance(cards, dict) or not cards:
             continue
         k = _gist_snapshot_key(city, tf)
+        # Merge with existing cards for this (city, type_filter) so partial commands (/demand 5 cards) preserve other cards
+        existing_cards = dict((bundles.get(k) or {}).get("cards") or {})
+        existing_cards.update(cards)
         bundles[k] = {
             "city": city,
             "type_filter": tf,
             "fetched_at": snap.get("fetched_at") or now_str,
             "updated_ts": float(snap.get("updated_ts") or now_ts),
-            "card_count": len(cards),
-            "cards": cards,
+            "card_count": len(existing_cards),
+            "cards": existing_cards,
         }
         saved_keys.append(k)
 
@@ -838,7 +949,29 @@ def save_gist_realtime_snapshots(snapshots: list[dict[str, Any]]) -> tuple[bool,
     doc["updated_ts"] = now_ts
     doc["bundles"] = bundles
 
-    ok = group_memory._patch_gist_files({GIST_SNAPSHOT_FILENAME: doc})
+    patch_payload: dict[str, Any] = {GIST_SNAPSHOT_FILENAME: doc}
+
+    # Also mark any completed on-demand jobs as done in the same single PATCH request
+    done_ids = set(completed_job_ids or [])
+    if done_ids or saved_keys:
+        qdoc = _read_job_queue(use_etag=False)
+        qjobs = qdoc.get("jobs")
+        if isinstance(qjobs, dict):
+            changed = False
+            for jk, jv in qjobs.items():
+                if not isinstance(jv, dict):
+                    continue
+                if jv.get("job_id") in done_ids or (jk in saved_keys and jv.get("status") == "pending"):
+                    jv["status"] = "done"
+                    jv["completed_ts"] = now_ts
+                    changed = True
+            if changed:
+                qdoc["updated_ts"] = now_ts
+                patch_payload[GIST_JOB_QUEUE_FILENAME] = qdoc
+
+    ok = group_memory._patch_gist_files(patch_payload)
+    if ok:
+        _GIST_ETAG_CACHE["etag"] = None
     return ok, {"saved_keys": saved_keys, "updated_at": now_str, "total_bundles": len(bundles)}
 
 
@@ -865,9 +998,10 @@ def load_gist_realtime_bundle(
         return None
 
     city_u = city.upper()
+    exact_match = True
     entry = bundles.get(_gist_snapshot_key(city_u, type_filter))
     if not entry:
-        # Fallback to default filter for the same city if requested filter wasn't synced separately
+        exact_match = False
         entry = bundles.get(_gist_snapshot_key(city_u, DEFAULT_TYPE_FILTER))
     if not entry:
         for k, v in bundles.items():
@@ -884,26 +1018,82 @@ def load_gist_realtime_bundle(
         scid = str(cid)
         if scid in raw_cards and raw_cards[scid]:
             picked_cards[scid] = raw_cards[scid]
-            picked_sources[scid] = "VPN Gist Sync"
+            picked_sources[scid] = "VPN On-Demand Sync"
 
     if not picked_cards:
         return None
 
     upd_ts = float(entry.get("updated_ts") or doc.get("updated_ts") or 0.0)
-    age_min = max(0, int((time.time() - upd_ts) / 60)) if upd_ts else 0
-    age_label = "vừa xong" if age_min < 1 else f"{age_min}p trước"
+    age_sec = max(0.0, time.time() - upd_ts) if upd_ts else 999999.0
+    age_min = int(age_sec // 60)
+    age_label = "vừa cập nhật" if age_sec < 60 else f"{age_min}p trước"
     return {
         "city": city_u,
         "type_filter": entry.get("type_filter") or type_filter,
         "fetched_at": entry.get("fetched_at") or doc.get("updated_at") or _now_vn_str(),
+        "updated_ts": upd_ts,
+        "age_sec": age_sec,
+        "exact_match": exact_match,
         "elapsed_ms": 0,
-        "mode": f"vpn_gist_sync ({age_label})",
+        "mode": f"on_demand_vpn ({age_label})",
         "from_cache": False,
         "cards": picked_cards,
         "sources": picked_sources,
         "errors": {},
         "notes": [],
     }
+
+
+def fetch_ondemand_via_gist_queue(
+    city: str,
+    type_filter: str,
+    card_ids: tuple[int, ...],
+    force_refresh: bool = False,
+) -> dict[str, Any] | None:
+    """Read Gist snapshot; if stale (>60s) or missing exact type_filter or force_refresh,
+    enqueue an on-demand job for the VPN listener and wait up to ONDEMAND_WAIT_TIMEOUT_SEC."""
+    t0 = time.time()
+    existing = load_gist_realtime_bundle(city, type_filter, card_ids, force_refresh=True)
+
+    is_fresh = (
+        existing is not None
+        and existing.get("exact_match", False)
+        and len(existing.get("cards") or {}) >= len(card_ids)
+        and float(existing.get("age_sec", 999999)) <= ONDEMAND_FRESH_SEC
+    )
+    if is_fresh and not force_refresh:
+        existing["elapsed_ms"] = int((time.time() - t0) * 1000)
+        return existing
+
+    # Enqueue on-demand job so the VPN machine fetches ONLY what was just asked
+    job_id, req_ts = enqueue_ondemand_job(city, type_filter, card_ids)
+    if job_id:
+        deadline = time.time() + ONDEMAND_WAIT_TIMEOUT_SEC
+        while time.time() < deadline:
+            time.sleep(ONDEMAND_POLL_INTERVAL_SEC)
+            qdoc = _read_job_queue(use_etag=False)
+            qjob = (qdoc.get("jobs") or {}).get(_gist_snapshot_key(city, type_filter)) or {}
+            if qjob.get("job_id") == job_id and qjob.get("status") == "done":
+                fresh = load_gist_realtime_bundle(city, type_filter, card_ids, force_refresh=True)
+                if fresh and fresh.get("cards"):
+                    fresh["elapsed_ms"] = int((time.time() - t0) * 1000)
+                    fresh["mode"] = "on_demand_live"
+                    return fresh
+                break
+            # Also check if snapshot timestamp was updated after our request
+            cand = load_gist_realtime_bundle(city, type_filter, card_ids, force_refresh=True)
+            if cand and cand.get("exact_match") and float(cand.get("updated_ts", 0)) >= req_ts:
+                cand["elapsed_ms"] = int((time.time() - t0) * 1000)
+                cand["mode"] = "on_demand_live"
+                return cand
+
+    # Fallback gracefully to existing snapshot with clear offline note
+    if existing and existing.get("cards"):
+        existing["elapsed_ms"] = int((time.time() - t0) * 1000)
+        age_m = int(float(existing.get("age_sec", 0)) // 60)
+        existing["mode"] = f"offline_cache ({age_m}p trước — máy VPN chưa phản hồi)"
+        return existing
+    return None
 
 
 def get_gist_snapshot_summary() -> dict[str, Any]:
@@ -977,11 +1167,10 @@ def fetch_realtime_bundle(
             if any(k in sample for k in ("403", "html login", "timed out", "timeout", "refused", "unreachable")):
                 _cache_write("dmai_mb_vpn_blocked.json", {"reason": sample[:100]})
 
-    # Tier 2: Secret Gist Live Snapshot (VPN-safe cloud sync — super fast <0.5s on Vercel)
+    # Tier 2: Secret Gist On-Demand Queue + Snapshot (only queries Metabase via VPN listener when asked!)
     if not cards_data:
-        gist_bundle = load_gist_realtime_bundle(city, type_filter, card_ids, force_refresh=force_refresh)
+        gist_bundle = fetch_ondemand_via_gist_queue(city, type_filter, card_ids, force_refresh=force_refresh)
         if gist_bundle and gist_bundle.get("cards"):
-            gist_bundle["elapsed_ms"] = int((time.time() - t0) * 1000)
             _cache_write(cache_key, gist_bundle)
             return gist_bundle
 
