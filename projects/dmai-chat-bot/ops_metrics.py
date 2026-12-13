@@ -52,6 +52,16 @@ CACHE_75557_MONTH_FILE = "/tmp/card_75557_month_cache.json"
 CACHE_EXTRA_FILE = "/tmp/card_extra_tabs_cache.json"
 CACHE_TTL_SEC = 300
 
+VN_TZ = datetime.timezone(datetime.timedelta(hours=7))
+VPS_DATA_DIR = os.environ.get("DMAI_DATA_DIR", "/data" if os.path.isdir("/data") else "/tmp")
+VPS_74433_FILE = os.path.join(VPS_DATA_DIR, "ops_d1_74433_63d.json")
+VPS_67888_FILE = os.path.join(VPS_DATA_DIR, "ops_d1_67888_63d.json")
+VPS_75557_DAY_FILE = os.path.join(VPS_DATA_DIR, "ops_d1_75557_63d.json")
+VPS_75557_WEEK_FILE = os.path.join(VPS_DATA_DIR, "ops_d1_75557_week.json")
+VPS_75557_MONTH_FILE = os.path.join(VPS_DATA_DIR, "ops_d1_75557_month.json")
+VPS_SYNC_META_FILE = os.path.join(VPS_DATA_DIR, "ops_d1_sync_meta.json")
+_LAST_AUTO_D1_SYNC_TS = 0.0
+
 KNOWN_GIDS = {
     "0", "49583103", "2043805321", "1610938219", "1465916221",
     # 12 Realtime tabs handled by realtime_metrics.py
@@ -102,10 +112,272 @@ def _esc(text: Any) -> str:
     return html_lib.escape(str(text))
 
 
-# ── METABASE REFRESH (ALL 3 CARDS) ────────────────────────────────────────────
+# ── METABASE DIRECT D-1 SYNC (ORACLE VPS SPLIT-VPN + 08:00 AM DAILY) ──────────
+def _now_vn() -> datetime.datetime:
+    return datetime.datetime.now(VN_TZ)
+
+
+def _expected_d1_str() -> str:
+    return (_now_vn() - datetime.timedelta(days=1)).strftime("%Y-%m-%d")
+
+
+def _atomic_write_json(path: str, data: Any) -> None:
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    tmp = f"{path}.tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
+    os.replace(tmp, path)
+
+
+def _clear_tmp_ops_caches() -> None:
+    for p in (
+        CACHE_74433_FILE,
+        CACHE_67888_FILE,
+        CACHE_75557_FILE,
+        CACHE_75557_WEEK_FILE,
+        CACHE_75557_MONTH_FILE,
+    ):
+        try:
+            if os.path.exists(p):
+                os.remove(p)
+        except Exception:
+            pass
+
+
+def get_d1_sync_status() -> dict[str, Any]:
+    """Return latest D-1 sync metadata saved on VPS SSD."""
+    if os.path.exists(VPS_SYNC_META_FILE):
+        try:
+            with open(VPS_SYNC_META_FILE, "r", encoding="utf-8") as f:
+                meta = json.load(f)
+            if isinstance(meta, dict):
+                return meta
+        except Exception:
+            pass
+    return {"synced_at": None, "expected_d1": _expected_d1_str(), "all_d1_ready": False, "max_dates": {}}
+
+
+def _query_metabase_ops_card(card_id: int, params: list[dict[str, Any]], timeout: int = 45) -> list[dict[str, Any]]:
+    sess = os.environ.get("METABASE_SESSION", "").strip()
+    api_key = os.environ.get("METABASE_API_KEY", "").strip()
+    headers = {
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+        "User-Agent": "DMAIChat_Bot/3.8",
+    }
+    if api_key:
+        headers["x-api-key"] = api_key
+    elif sess:
+        headers["X-Metabase-Session"] = sess
+    else:
+        raise PermissionError("Missing METABASE_SESSION / METABASE_API_KEY")
+
+    url = f"https://bi.ahamove.com/api/card/{card_id}/query/json"
+    body = json.dumps({"parameters": params}).encode("utf-8")
+    last_exc: Exception | None = None
+    for attempt in range(2):
+        try:
+            req = urllib.request.Request(url, data=body, headers=headers, method="POST")
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                raw = resp.read().decode("utf-8", errors="replace")
+                if raw.lstrip().startswith("<"):
+                    raise PermissionError("Metabase returned HTML login (session expired or VPN blocked)")
+                data = json.loads(raw)
+                return data if isinstance(data, list) else []
+        except Exception as exc:
+            last_exc = exc
+            if attempt == 0:
+                time.sleep(1.5)
+                continue
+            raise last_exc
+    return []
+
+
+def sync_d1_from_metabase_via_vpn() -> tuple[bool, dict[str, Any]]:
+    """Directly pull Cards 74433, 67888, 75557 (day/week/month) from bi.ahamove.com
+    inside container-isolated Split-VPN and persist to /data/ops_d1_*.json."""
+    import realtime_metrics as rm
+
+    now = _now_vn()
+    expected_d1 = (now - datetime.timedelta(days=1)).strftime("%Y-%m-%d")
+    end_date = now.strftime("%Y-%m-%d")
+    start_63 = (now - datetime.timedelta(days=63)).strftime("%Y-%m-%d")
+    start_90 = (now - datetime.timedelta(days=90)).strftime("%Y-%m-%d")
+    start_210 = (now - datetime.timedelta(days=210)).strftime("%Y-%m-%d")
+
+    jobs = [
+        (
+            "74433_day",
+            74433,
+            [
+                {"type": "date/single", "target": ["variable", ["template-tag", "start_date"]], "value": start_63},
+                {"type": "date/single", "target": ["variable", ["template-tag", "end_date"]], "value": end_date},
+            ],
+            "order_date",
+            _normalize_74433,
+            VPS_74433_FILE,
+        ),
+        (
+            "67888_day",
+            67888,
+            [
+                {"type": "date/single", "target": ["variable", ["template-tag", "start_date"]], "value": start_63},
+                {"type": "date/single", "target": ["variable", ["template-tag", "end_date"]], "value": end_date},
+                {"type": "string/=", "target": ["variable", ["template-tag", "timeview"]], "value": "day"},
+            ],
+            "period",
+            _normalize_67888,
+            VPS_67888_FILE,
+        ),
+        (
+            "75557_day",
+            75557,
+            [
+                {"type": "date/single", "target": ["variable", ["template-tag", "start_date"]], "value": start_63},
+                {"type": "date/single", "target": ["variable", ["template-tag", "end_date"]], "value": end_date},
+                {"type": "category", "target": ["variable", ["template-tag", "timeview"]], "value": "day"},
+            ],
+            "period",
+            _normalize_75557,
+            VPS_75557_DAY_FILE,
+        ),
+        (
+            "75557_week",
+            75557,
+            [
+                {"type": "date/single", "target": ["variable", ["template-tag", "start_date"]], "value": start_90},
+                {"type": "date/single", "target": ["variable", ["template-tag", "end_date"]], "value": end_date},
+                {"type": "category", "target": ["variable", ["template-tag", "timeview"]], "value": "week"},
+            ],
+            "period",
+            _normalize_75557,
+            VPS_75557_WEEK_FILE,
+        ),
+        (
+            "75557_month",
+            75557,
+            [
+                {"type": "date/single", "target": ["variable", ["template-tag", "start_date"]], "value": start_210},
+                {"type": "date/single", "target": ["variable", ["template-tag", "end_date"]], "value": end_date},
+                {"type": "category", "target": ["variable", ["template-tag", "timeview"]], "value": "month"},
+            ],
+            "period",
+            _normalize_75557,
+            VPS_75557_MONTH_FILE,
+        ),
+    ]
+
+    t0 = time.time()
+    max_dates: dict[str, str] = {}
+    row_counts: dict[str, int] = {}
+    errors: dict[str, str] = {}
+
+    def _run_queries() -> None:
+        def _exec_one(item):
+            key, cid, params, dcol, norm_fn, out_path = item
+            try:
+                raw_rows = _query_metabase_ops_card(cid, params, timeout=45)
+                norm_rows = [norm_fn(r) for r in raw_rows if r.get(dcol)]
+                if not norm_rows:
+                    return key, 0, "", "empty result"
+                mx = max((str(r.get(dcol, ""))[:10] for r in norm_rows), default="")
+                _atomic_write_json(
+                    out_path,
+                    {
+                        "synced_at": now.strftime("%Y-%m-%d %H:%M:%S"),
+                        "synced_ts": time.time(),
+                        "max_date": mx,
+                        "rows": norm_rows,
+                    },
+                )
+                return key, len(norm_rows), mx, None
+            except Exception as exc:
+                return key, 0, "", str(exc)[:140]
+
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            for key, cnt, mx, err in pool.map(_exec_one, jobs):
+                if err:
+                    errors[key] = err
+                    print(f"⚠️ D-1 Metabase sync error [{key}]: {err}", flush=True)
+                else:
+                    row_counts[key] = cnt
+                    max_dates[key] = mx
+
+    if rm._vps_split_vpn_ready():
+        with rm.vps_split_vpn_session("ops_d1_sync") as vpn_ok:
+            if not vpn_ok:
+                return False, {"error": "VPS Split-VPN failed to connect"}
+            _run_queries()
+    else:
+        _run_queries()
+
+    _clear_tmp_ops_caches()
+    daily_keys = ("74433_day", "67888_day", "75557_day")
+    all_d1_ready = all(max_dates.get(k, "") >= expected_d1 for k in daily_keys)
+    meta = {
+        "synced_at": _now_vn().strftime("%Y-%m-%d %H:%M:%S"),
+        "synced_ts": time.time(),
+        "elapsed_sec": round(time.time() - t0, 1),
+        "expected_d1": expected_d1,
+        "all_d1_ready": all_d1_ready,
+        "max_dates": max_dates,
+        "row_counts": row_counts,
+        "errors": errors,
+    }
+    try:
+        _atomic_write_json(VPS_SYNC_META_FILE, meta)
+    except Exception:
+        pass
+    print(
+        f"📊 D-1 Metabase Sync done in {meta['elapsed_sec']}s | expected={expected_d1} | "
+        f"ready={all_d1_ready} | dates={max_dates}",
+        flush=True,
+    )
+    return (len(row_counts) >= 3 and not errors), meta
+
+
+def ensure_d1_fresh_if_past_8am() -> None:
+    """Self-healing guard: if it is past 08:00 AM ICT and D-1 isn't synced on VPS yet, auto-sync once."""
+    global _LAST_AUTO_D1_SYNC_TS
+    try:
+        import realtime_metrics as rm
+        if not rm._vps_split_vpn_ready():
+            return
+    except Exception:
+        return
+    now = _now_vn()
+    if now.hour < 8:
+        return
+    if time.time() - _LAST_AUTO_D1_SYNC_TS < 900:
+        return
+    meta = get_d1_sync_status()
+    expected = _expected_d1_str()
+    if meta.get("all_d1_ready") and meta.get("expected_d1") == expected:
+        return
+    _LAST_AUTO_D1_SYNC_TS = time.time()
+    try:
+        sync_d1_from_metabase_via_vpn()
+    except Exception as exc:
+        print(f"⚠️ Auto D-1 self-heal warning: {exc}", flush=True)
+
+
 def trigger_metabase_refresh() -> tuple[bool, str]:
-    """Trigger Metabase export for all configured cards (74433, 67888, 75557 day/week/month) in parallel."""
-    now = datetime.datetime.now()
+    """Refresh all 5 D-1 Ops datasets (74433, 67888, 75557 day/week/month).
+
+    On Oracle VPS with Split-VPN: pulls fresh data directly from Metabase into /data SSD.
+    Outside VPS: falls back to legacy export_to_gs webhook.
+    """
+    try:
+        import realtime_metrics as rm
+        if rm._vps_split_vpn_ready():
+            ok, meta = sync_d1_from_metabase_via_vpn()
+            dates = meta.get("max_dates") or {}
+            summary = ", ".join(f"{k}:{v}" for k, v in dates.items()) or str(meta.get("errors") or meta.get("error"))
+            return ok, summary
+    except Exception as exc:
+        print(f"⚠️ Direct VPS D-1 refresh fallback warning: {exc}", flush=True)
+
+    now = _now_vn()
     end_date = now.strftime("%Y-%m-%d")
     start_63 = (now - datetime.timedelta(days=63)).strftime("%Y-%m-%d")
     start_90 = (now - datetime.timedelta(days=90)).strftime("%Y-%m-%d")
@@ -209,18 +481,42 @@ def _fetch_dataset(
     normalizer: Any,
     label: str,
     force_refresh: bool = False,
+    vps_file: str | None = None,
 ) -> tuple[list[dict[str, Any]], str]:
+    ensure_d1_fresh_if_past_8am()
+
+    # Fast-path: persistent VPS Direct Metabase SSD snapshot (/data/ops_d1_*.json)
+    vps_rows: list[dict[str, Any]] = []
+    vps_max = ""
+    if vps_file and os.path.exists(vps_file):
+        try:
+            vdoc = json.loads(open(vps_file, encoding="utf-8").read())
+            raw_v = vdoc.get("rows") if isinstance(vdoc, dict) else vdoc
+            if isinstance(raw_v, list) and raw_v:
+                vps_rows = raw_v
+                vps_max = str(vdoc.get("max_date") or max((str(r.get(date_key, ""))[:10] for r in vps_rows), default=""))
+                # If VPS direct Metabase snapshot already has D-1 (or week/month synced today), return instantly!
+                synced_today = str(vdoc.get("synced_at") or "").startswith(_now_vn().strftime("%Y-%m-%d"))
+                if vps_max >= _expected_d1_str() or ("week" in label or "month" in label) and synced_today:
+                    return vps_rows, f"Metabase Direct ({label} | {vps_max})"
+        except Exception:
+            pass
+
     if not force_refresh and os.path.exists(cache_file):
         try:
             cached = json.loads(open(cache_file, encoding="utf-8").read())
             if time.time() - float(cached.get("ts", 0)) < CACHE_TTL_SEC and cached.get("rows"):
+                c_max = max((str(r.get(date_key, ""))[:10] for r in cached["rows"]), default="")
+                if vps_rows and vps_max > c_max:
+                    return vps_rows, f"Metabase Direct ({label} | {vps_max})"
                 return cached["rows"], cached.get("source", f"Cache ({label})")
         except Exception:
             pass
 
-    rows: list[dict[str, Any]] = []
-    source = ""
-    sheet_rows: list[dict[str, Any]] = []
+    rows: list[dict[str, Any]] = list(vps_rows)
+    source = f"Metabase Direct ({label} | {vps_max})" if vps_rows else ""
+    best_max = vps_max
+
     try:
         req = urllib.request.Request(sheet_url, headers={"User-Agent": "DMAIChat_Bot/2.0"})
         with urllib.request.urlopen(req, timeout=8) as resp:
@@ -228,9 +524,11 @@ def _fetch_dataset(
         if text and not text.lstrip().startswith("<"):
             parsed = [normalizer(r) for r in csv.DictReader(io.StringIO(text)) if r.get(date_key)]
             if parsed:
-                sheet_rows = parsed
-                rows = parsed
-                source = f"Sheet Live ({label})"
+                sh_max = max((r.get(date_key, "") for r in parsed), default="")
+                if not rows or sh_max > best_max:
+                    rows = parsed
+                    best_max = sh_max
+                    source = f"Sheet Live ({label})"
     except Exception:
         pass
 
@@ -241,9 +539,9 @@ def _fetch_dataset(
         gh_rows = [normalizer(r) for r in raw_list if r.get(date_key)]
         if gh_rows:
             gh_max = max((r.get(date_key, "") for r in gh_rows), default="")
-            sh_max = max((r.get(date_key, "") for r in sheet_rows), default="")
-            if not sheet_rows or gh_max > sh_max:
+            if not rows or gh_max > best_max:
                 rows = gh_rows
+                best_max = gh_max
                 source = f"GitHub Snapshot ({label})"
     except Exception:
         pass
@@ -259,7 +557,7 @@ def _fetch_dataset(
 
 def fetch_card_74433_rows(force_refresh: bool = False) -> tuple[list[dict[str, Any]], str]:
     rows, source = _fetch_dataset(
-        SHEET_74433_CSV_URL, GITHUB_74433_URL, CACHE_FILE_74433, "order_date", _normalize_74433, "74433", force_refresh
+        SHEET_74433_CSV_URL, GITHUB_74433_URL, CACHE_FILE_74433, "order_date", _normalize_74433, "74433", force_refresh, vps_file=VPS_74433_FILE
     )
     # Check if SGN_ACTIVE_BY_SVC_CSV_URL has a newer date (e.g. when Metabase export 1gUU... is behind by 1 day)
     try:
@@ -298,8 +596,10 @@ CACHE_FILE_74433 = CACHE_74433_FILE
 
 def fetch_card_67888_rows(force_refresh: bool = False) -> tuple[list[dict[str, Any]], str]:
     rows, source = _fetch_dataset(
-        SHEET_67888_CSV_URL, GITHUB_67888_URL, CACHE_67888_FILE, "period", _normalize_67888, "67888", force_refresh
+        SHEET_67888_CSV_URL, GITHUB_67888_URL, CACHE_67888_FILE, "period", _normalize_67888, "67888", force_refresh, vps_file=VPS_67888_FILE
     )
+    if max((r["period"] for r in rows), default="") >= _expected_d1_str():
+        return rows, source
     # Supplement missing newer dates from SGN_DEMAND_ACTUAL_CSV_URL (has SGN, HAN, Expansion by channel)
     try:
         max_dt = max((r["period"] for r in rows), default="")
@@ -358,8 +658,10 @@ def fetch_card_67888_rows(force_refresh: bool = False) -> tuple[list[dict[str, A
 
 def fetch_card_75557_rows(force_refresh: bool = False) -> tuple[list[dict[str, Any]], str]:
     rows, source = _fetch_dataset(
-        SHEET_75557_CSV_URL, GITHUB_75557_URL, CACHE_75557_FILE, "period", _normalize_75557, "75557", force_refresh
+        SHEET_75557_CSV_URL, GITHUB_75557_URL, CACHE_75557_FILE, "period", _normalize_75557, "75557", force_refresh, vps_file=VPS_75557_DAY_FILE
     )
+    if max((r["period"] for r in rows), default="") >= _expected_d1_str():
+        return rows, source
     # Supplement missing newer dates from SGN_ACTIVE_ACTUAL_CSV_URL (has active, completed_stp, online_hours, segment_driver)
     # and carry forward unit rate ratios (EPH, Util, AA%, LCD%, CR_POC%) from the latest available Metabase date per (city_id, segment)
     try:
@@ -474,6 +776,7 @@ def fetch_card_75557_week_rows(force_refresh: bool = False) -> tuple[list[dict[s
         _normalize_75557,
         "75557-week",
         force_refresh,
+        vps_file=VPS_75557_WEEK_FILE,
     )
 
 
@@ -486,6 +789,7 @@ def fetch_card_75557_month_rows(force_refresh: bool = False) -> tuple[list[dict[
         _normalize_75557,
         "75557-month",
         force_refresh,
+        vps_file=VPS_75557_MONTH_FILE,
     )
 
 

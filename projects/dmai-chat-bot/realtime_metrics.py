@@ -23,6 +23,7 @@ overridable to "Exclude WH&GHN", "Include WH", "Include GHN", etc.).
 """
 
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 import csv
 import datetime
 import html as html_lib
@@ -1199,6 +1200,96 @@ def _resolve_split_vpn_ips() -> list[str]:
     if not ips:
         ips.add("167.99.28.214")
     return sorted(ips)
+
+
+@contextmanager
+def vps_split_vpn_session(purpose: str = "metabase"):
+    """Reusable, thread-safe container-isolated Split-VPN context manager.
+
+    Acquires _VPS_VPN_LOCK, connects OpenVPN with --route-nopull strictly for internal
+    Ahamove BI hosts (167.99.28.214), yields True when ready, and ALWAYS terminates
+    OpenVPN cleanly in `finally:` so 0 idle VPN sessions remain.
+    """
+    global _VPS_VPN_ACTIVE
+    if not _vps_split_vpn_ready():
+        yield False
+        return
+
+    ovpn_path = _vps_ovpn_path()
+    t0 = time.time()
+    with _VPS_VPN_LOCK:
+        split_ips = _resolve_split_vpn_ips()
+        log_path = f"/tmp/dmai_split_vpn_{os.getpid()}.log"
+        try:
+            if os.path.exists(log_path):
+                os.remove(log_path)
+        except Exception:
+            pass
+
+        cmd = [
+            "openvpn",
+            "--config", ovpn_path,
+            "--route-nopull",
+            "--pull-filter", "ignore", "redirect-gateway",
+            "--pull-filter", "ignore", "dhcp-option",
+            "--verb", "3",
+            "--log", log_path,
+        ]
+        for ip in split_ips:
+            cmd.extend(["--route", ip, "255.255.255.255"])
+
+        proc = None
+        connected = False
+        try:
+            print(f"🔐 VPS Split-VPN starting [{purpose}] (routes={split_ips})...", flush=True)
+            proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            deadline = time.time() + 18.0
+            while time.time() < deadline:
+                if proc.poll() is not None:
+                    break
+                if os.path.exists(log_path):
+                    try:
+                        with open(log_path, "r", encoding="utf-8", errors="ignore") as lf:
+                            if "Initialization Sequence Completed" in lf.read():
+                                connected = True
+                                break
+                    except Exception:
+                        pass
+                time.sleep(0.3)
+
+            if not connected:
+                err_tail = ""
+                if os.path.exists(log_path):
+                    try:
+                        with open(log_path, "r", encoding="utf-8", errors="ignore") as lf:
+                            err_tail = " | ".join(lf.read().splitlines()[-6:])
+                    except Exception:
+                        pass
+                print(f"⚠️ VPS Split-VPN [{purpose}] failed in {time.time() - t0:.1f}s: {err_tail[:300]}", flush=True)
+                yield False
+                return
+
+            print(f"🟢 VPS Split-VPN [{purpose}] connected in {time.time() - t0:.1f}s", flush=True)
+            _VPS_VPN_ACTIVE = True
+            yield True
+        finally:
+            _VPS_VPN_ACTIVE = False
+            if proc is not None:
+                try:
+                    proc.terminate()
+                    proc.wait(timeout=3.5)
+                except Exception:
+                    try:
+                        proc.kill()
+                        proc.wait(timeout=2.0)
+                    except Exception:
+                        pass
+            try:
+                if os.path.exists(log_path):
+                    os.remove(log_path)
+            except Exception:
+                pass
+            print(f"🔓 VPS Split-VPN [{purpose}] disconnected (total={time.time() - t0:.1f}s)", flush=True)
 
 
 def _fetch_via_vps_split_vpn(
