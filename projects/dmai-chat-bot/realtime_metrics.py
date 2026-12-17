@@ -366,6 +366,8 @@ def is_realtime_query(text: str) -> bool:
 # ── METABASE DIRECT AUTH & STATUS ─────────────────────────────────────────────
 def get_realtime_mode() -> str:
     """Return active realtime data transport mode for health/diagnostics."""
+    if os.environ.get("MAKE_METABASE_RELAY_URL", "").strip():
+        return "make_ep_relay"
     if _vps_split_vpn_ready():
         return "vps_split_vpn"
     forced = os.environ.get("REALTIME_TRANSPORT_MODE", "auto").strip().lower()
@@ -1448,6 +1450,120 @@ def _fetch_via_vps_split_vpn(
     }
 
 
+# ── MAKE.COM RELAY -> ep.ahamove.com/bi/v1/metabase_card (24/7 ZERO-VPN) ─────
+_EP_CARD_PARAM_SPEC: dict[int, tuple[str | None, bool]] = {
+    # card_id: (city_param_name_or_None, pass_type_param)
+    72103: ("city_id", True),
+    72095: ("city_id", False),
+    72096: ("city", False),
+    72220: ("city", False),
+    77533: ("city", False),
+    72090: ("city", False),
+    72209: ("city", False),
+    72094: ("city", False),
+    75591: (None, False),
+    # Cards currently returning 500 on ep.ahamove.com without extra hidden params:
+    74720: ("city", False),
+    75589: ("city", True),
+    74726: ("city", True),
+}
+_EP_SKIP_CARDS: set[int] = {74720, 75589, 74726}
+
+
+def _fetch_via_make_relay(
+    city: str,
+    type_filter: str,
+    card_ids: tuple[int, ...],
+    force_refresh: bool = False,
+) -> dict[str, Any] | None:
+    """Fetch live intraday Metabase cards via Make.com Custom Webhook relay to ep.ahamove.com.
+    Zero VPN, zero SSO, works 24/7 autonomously on GCP."""
+    relay_url = os.environ.get("MAKE_METABASE_RELAY_URL", "").strip()
+    if not relay_url:
+        return None
+
+    t0 = time.time()
+    city_up = (city or DEFAULT_CITY).upper()
+    cards_out: dict[str, list[dict[str, Any]]] = {}
+    sources_out: dict[str, str] = {}
+    errors_out: dict[str, str] = {}
+
+    target_ids = [cid for cid in card_ids if cid not in _EP_SKIP_CARDS]
+    if not target_ids:
+        return None
+
+    def _fetch_one(cid: int) -> tuple[int, list[dict[str, Any]], str | None]:
+        city_key, use_type = _EP_CARD_PARAM_SPEC.get(cid, ("city", False))
+        params: dict[str, str] = {"cardid": str(cid)}
+        if city_key:
+            params[city_key] = city_up
+        if use_type and type_filter:
+            params["type"] = type_filter
+        inner_qs = urllib.parse.urlencode(params)
+        sep = "&" if "?" in relay_url else "?"
+        full_url = f"{relay_url}{sep}{urllib.parse.urlencode({'qs': inner_qs})}"
+        req = urllib.request.Request(full_url, headers={"User-Agent": "DMAIChat_Bot/3.8"})
+        try:
+            with urllib.request.urlopen(req, timeout=22) as resp:
+                raw = resp.read().decode("utf-8", errors="replace").strip()
+                if not raw or raw == "Accepted" or raw.startswith("<"):
+                    return cid, [], f"unexpected_body:{raw[:40]}"
+                parsed = json.loads(raw)
+                if isinstance(parsed, list):
+                    return cid, parsed, None
+                if isinstance(parsed, dict) and isinstance(parsed.get("data"), list):
+                    return cid, parsed["data"], None
+                return cid, [], f"non_list:{str(parsed)[:80]}"
+        except Exception as exc:
+            return cid, [], str(exc)[:100]
+
+    with ThreadPoolExecutor(max_workers=min(4, len(target_ids))) as pool:
+        for cid, rows, err in pool.map(_fetch_one, target_ids):
+            scid = str(cid)
+            if err is None and rows is not None:
+                cards_out[scid] = rows
+                sources_out[scid] = "Make EP Relay Live"
+            else:
+                errors_out[scid] = err or "empty"
+                print(f"⚠️ Make EP Relay Card {cid} error: {err}", flush=True)
+
+    if not cards_out:
+        return None
+
+    now_str = _now_vn_str()
+    now_ts = time.time()
+    save_gist_realtime_snapshots(
+        [{
+            "city": city_up,
+            "type_filter": type_filter,
+            "fetched_at": now_str,
+            "updated_ts": now_ts,
+            "cards": cards_out,
+            "sources": sources_out,
+            "errors": errors_out,
+        }]
+    )
+    print(
+        f"🟢 Make EP Relay fetched {city_up} ({len(cards_out)}/{len(target_ids)} cards) in {time.time() - t0:.1f}s",
+        flush=True,
+    )
+    return {
+        "city": city_up,
+        "type_filter": type_filter,
+        "fetched_at": now_str,
+        "updated_ts": now_ts,
+        "age_sec": 0.0,
+        "exact_match": True,
+        "elapsed_ms": int((time.time() - t0) * 1000),
+        "mode": "make_ep_relay_live",
+        "from_cache": False,
+        "cards": cards_out,
+        "sources": sources_out,
+        "errors": errors_out,
+        "notes": [],
+    }
+
+
 def fetch_ondemand_via_gist_queue(
     city: str,
     type_filter: str,
@@ -1455,7 +1571,8 @@ def fetch_ondemand_via_gist_queue(
     force_refresh: bool = False,
 ) -> dict[str, Any] | None:
     """Read VPS/Gist snapshot; if stale (>60s) or missing exact type_filter or force_refresh:
-    1) Try self-contained VPS Split-VPN On-Demand if configured (24/7, zero laptop dependency),
+    0) Try Make.com -> ep.ahamove.com relay if configured (24/7 zero-VPN, zero-SSO),
+    1) Try self-contained VPS Split-VPN On-Demand if configured,
     2) Otherwise enqueue an on-demand job for external Windows/macOS listener."""
     t0 = time.time()
     existing = load_gist_realtime_bundle(city, type_filter, card_ids, force_refresh=True)
@@ -1463,14 +1580,20 @@ def fetch_ondemand_via_gist_queue(
     is_fresh = (
         existing is not None
         and existing.get("exact_match", False)
-        and len(existing.get("cards") or {}) >= len(card_ids)
+        and len(existing.get("cards") or {}) >= min(len(card_ids), max(1, len([c for c in card_ids if c not in _EP_SKIP_CARDS])))
         and float(existing.get("age_sec", 999999)) <= ONDEMAND_FRESH_SEC
     )
     if is_fresh and not force_refresh:
         existing["elapsed_ms"] = int((time.time() - t0) * 1000)
         return existing
 
-    # Tier 0: Container-isolated VPS Split-VPN On-Demand (autonomous 24/7)
+    # Tier 0A: Make.com -> ep.ahamove.com Relay (24/7 zero-VPN, zero-SSO)
+    if os.environ.get("MAKE_METABASE_RELAY_URL", "").strip():
+        live_make = _fetch_via_make_relay(city, type_filter, card_ids, force_refresh=force_refresh)
+        if live_make and live_make.get("cards"):
+            return live_make
+
+    # Tier 0B: Container-isolated VPS Split-VPN On-Demand (autonomous 24/7)
     if _vps_split_vpn_ready():
         live_vps = _fetch_via_vps_split_vpn(city, type_filter, card_ids, force_refresh=force_refresh)
         if live_vps and live_vps.get("cards"):
