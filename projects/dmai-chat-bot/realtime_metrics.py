@@ -454,6 +454,9 @@ def _metabase_request(
         "User-Agent": "DMAIChat_Bot/3.4",
         **headers,
     }
+    oauth2_bi = os.environ.get("METABASE_OAUTH2_COOKIE", "").strip()
+    if oauth2_bi:
+        req_headers["Cookie"] = oauth2_bi if oauth2_bi.startswith("_oauth2_bi=") else f"_oauth2_bi={oauth2_bi}"
 
     for attempt in range(2):
         req = urllib.request.Request(url, data=data_bytes, headers=req_headers, method=method)

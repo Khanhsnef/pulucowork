@@ -198,6 +198,9 @@ def _query_metabase_ops_card(card_id: int, params: list[dict[str, Any]], timeout
         "User-Agent": "DMAIChat_Bot/3.8",
     }
     headers.update(_resolve_metabase_ops_auth())
+    oauth2_bi = os.environ.get("METABASE_OAUTH2_COOKIE", "").strip()
+    if oauth2_bi:
+        headers["Cookie"] = oauth2_bi if oauth2_bi.startswith("_oauth2_bi=") else f"_oauth2_bi={oauth2_bi}"
 
     url = f"https://bi.ahamove.com/api/card/{card_id}/query/json"
     body = json.dumps({"parameters": params}).encode("utf-8")
