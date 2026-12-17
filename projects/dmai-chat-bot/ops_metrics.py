@@ -157,20 +157,47 @@ def get_d1_sync_status() -> dict[str, Any]:
     return {"synced_at": None, "expected_d1": _expected_d1_str(), "all_d1_ready": False, "max_dates": {}}
 
 
-def _query_metabase_ops_card(card_id: int, params: list[dict[str, Any]], timeout: int = 45) -> list[dict[str, Any]]:
-    sess = os.environ.get("METABASE_SESSION", "").strip()
+_OPS_MB_SESSION_CACHE: dict[str, Any] = {"sid": "", "ts": 0.0}
+
+
+def _resolve_metabase_ops_auth(force_relogin: bool = False) -> dict[str, str]:
     api_key = os.environ.get("METABASE_API_KEY", "").strip()
+    if api_key:
+        return {"x-api-key": api_key}
+    sess = os.environ.get("METABASE_SESSION", "").strip()
+    if sess and not force_relogin:
+        return {"X-Metabase-Session": sess}
+    username = os.environ.get("METABASE_USERNAME", "").strip()
+    password = os.environ.get("METABASE_PASSWORD", "").strip()
+    if username and password:
+        now = time.time()
+        if not force_relogin and _OPS_MB_SESSION_CACHE.get("sid") and (now - float(_OPS_MB_SESSION_CACHE.get("ts", 0))) < 3600:
+            return {"X-Metabase-Session": str(_OPS_MB_SESSION_CACHE["sid"])}
+        req = urllib.request.Request(
+            "https://bi.ahamove.com/api/session",
+            data=json.dumps({"username": username, "password": password}).encode("utf-8"),
+            headers={"Content-Type": "application/json", "User-Agent": "DMAIChat_Bot/3.8"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            raw = resp.read().decode("utf-8", errors="replace")
+            if raw.lstrip().startswith("<"):
+                raise PermissionError("Metabase /api/session returned HTML (VPN or SSO gate)")
+            sid = json.loads(raw).get("id")
+        if sid:
+            _OPS_MB_SESSION_CACHE["sid"] = str(sid)
+            _OPS_MB_SESSION_CACHE["ts"] = now
+            return {"X-Metabase-Session": str(sid)}
+    raise PermissionError("Missing METABASE_SESSION / METABASE_API_KEY / METABASE_USERNAME")
+
+
+def _query_metabase_ops_card(card_id: int, params: list[dict[str, Any]], timeout: int = 45) -> list[dict[str, Any]]:
     headers = {
         "Content-Type": "application/json",
         "Accept": "application/json",
         "User-Agent": "DMAIChat_Bot/3.8",
     }
-    if api_key:
-        headers["x-api-key"] = api_key
-    elif sess:
-        headers["X-Metabase-Session"] = sess
-    else:
-        raise PermissionError("Missing METABASE_SESSION / METABASE_API_KEY")
+    headers.update(_resolve_metabase_ops_auth())
 
     url = f"https://bi.ahamove.com/api/card/{card_id}/query/json"
     body = json.dumps({"parameters": params}).encode("utf-8")
