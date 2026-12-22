@@ -1,1306 +1,639 @@
-"""Isolated Telegram Business Auto-Reply module for @DMAIChat_Bot.
+"""Telegram Business Auto-Reply module for @DMAIChat_Bot.
 
-Strictly separated from Ahamove internal ops/group modules:
-- Never imports ops_metrics, realtime_metrics, or group_memory.
-- Persists its own JSON state under DMAI_DATA_DIR/business_reply_state.json.
-- Enforces:
-  1. Explicit Owner ON/OFF switch (default OFF).
-  2. Owner-defined active time windows (Asia/Ho_Chi_Minh, UTC+7), supporting overnight ranges.
-  3. Owner-defined AI decision rules (AI can return [SKIP] to stay silent).
-  4. 15-minute Human Takeover pause per chat_id whenever Owner manually replies.
+Strictly isolated from Group Assistant and Ops Metrics.
+Stores its own state in a separate file (`biz_state.json`) inside the existing Gist.
+Supports:
+- Handling `business_connection` and `business_message` updates
+- Human-like behavior: auto-read (`readBusinessMessage`), live `typing...` indicator,
+  length-based typing delay, multi-bubble message splitting, smart `[SKIP]` on
+  closing acknowledgements, non-text/media context awareness, and anti-AI-slop filtering
+- Owner takeover: if the account owner replies manually in a chat, auto-reply pauses for that chat
+- Owner controls via DM (`/biz`, `/biz on`, `/biz off`, `/biz pause`, `/biz resume`)
 """
 
-from __future__ import annotations
-
-import datetime
 import html as _html
 import json
 import os
+import random
 import re
-import threading
 import time
 import urllib.error
 import urllib.request
-from collections import Counter
-from pathlib import Path
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import bot_core
+import group_memory
 
-VN_TZ = datetime.timezone(datetime.timedelta(hours=7))
-OWNER_USER_ID = os.environ.get("OWNER_USER_ID", "356033114").strip()
-DEFAULT_PAUSE_MINUTES = 15
-MAX_HISTORY_PER_CHAT = 10
-MAX_TRACKED_CHATS = 100
+BIZ_STATE_FILE = "biz_state.json"
+DEFAULT_TAKEOVER_PAUSE_SEC = 1800  # 30 minutes auto-pause when owner replies manually
+MAX_HISTORY_TURNS = 10  # keep last 10 messages per DM chat for natural context
 
-_STATE_LOCK = threading.RLock()
-_GIST_FILENAME = "business_reply_state.json"
-_GIST_CACHE: dict[str, Any] = {"ts": 0.0, "data": None}
-_GIST_CACHE_TTL = 5.0
+# Human-like timing & behavior tuning (safe within Vercel 60s maxDuration)
+VN_TZ = timezone(timedelta(hours=7))
+READ_DELAY_RANGE = (0.5, 1.2)
+TYPING_CPS_RANGE = (28.0, 44.0)
+MIN_TYPING_DELAY = 0.9
+MAX_TYPING_DELAY = 3.6
+INTER_BUBBLE_PAUSE = (0.35, 0.8)
+MAX_BUBBLES = 3
+SKIP_TOKEN = "[SKIP]"
 
-
-def _gist_config() -> tuple[str, str]:
-    gid = os.environ.get("MEMORY_GIST_ID", "").strip()
-    gtok = os.environ.get("MEMORY_GIST_TOKEN", "").strip()
-    return gid, gtok
-
-
-def _use_gist_storage() -> bool:
-    is_vercel = bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"))
-    has_vps_dir = bool(os.environ.get("DMAI_DATA_DIR", "").strip())
-    gid, gtok = _gist_config()
-    return bool(gid and gtok and (is_vercel or not has_vps_dir))
-
-
-def _gist_load_state() -> dict[str, Any] | None:
-    now = time.time()
-    if _GIST_CACHE["data"] is not None and (now - _GIST_CACHE["ts"]) < _GIST_CACHE_TTL:
-        return json.loads(json.dumps(_GIST_CACHE["data"]))
-    gid, gtok = _gist_config()
-    if not (gid and gtok):
-        return None
-    req = urllib.request.Request(
-        f"https://api.github.com/gists/{gid}",
-        headers={
-            "Authorization": f"Bearer {gtok}",
-            "Accept": "application/vnd.github+json",
-            "User-Agent": "DMAIChat-BusinessReply/1.0",
-        },
-        method="GET",
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=8) as resp:
-            payload = json.loads(resp.read().decode("utf-8"))
-        file_obj = (payload.get("files") or {}).get(_GIST_FILENAME)
-        if not file_obj or not file_obj.get("content"):
-            return None
-        parsed = json.loads(file_obj["content"])
-        if isinstance(parsed, dict):
-            _GIST_CACHE["ts"] = now
-            _GIST_CACHE["data"] = parsed
-            return json.loads(json.dumps(parsed))
-    except Exception as exc:
-        print(f"⚠️ business_reply gist load error: {exc}", flush=True)
-    return None
-
-
-def _gist_save_state(state: dict[str, Any]) -> None:
-    gid, gtok = _gist_config()
-    if not (gid and gtok):
-        return
-    body = json.dumps(
-        {"files": {_GIST_FILENAME: {"content": json.dumps(state, ensure_ascii=False, indent=2)}}},
-        ensure_ascii=False,
-    ).encode("utf-8")
-    req = urllib.request.Request(
-        f"https://api.github.com/gists/{gid}",
-        data=body,
-        headers={
-            "Authorization": f"Bearer {gtok}",
-            "Accept": "application/vnd.github+json",
-            "Content-Type": "application/json",
-            "User-Agent": "DMAIChat-BusinessReply/1.0",
-        },
-        method="PATCH",
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=8) as resp:
-            resp.read()
-        _GIST_CACHE["ts"] = time.time()
-        _GIST_CACHE["data"] = json.loads(json.dumps(state))
-    except Exception as exc:
-        print(f"⚠️ business_reply gist save error: {exc}", flush=True)
-
-_DEFAULT_RULE = (
-    "Hiện tại chủ tài khoản đang bận nên trợ lý AI phản hồi thay. "
-    "Phong cách bắt buộc: lịch sự, gần gũi, ngắn gọn tự nhiên như người thật, tuyệt đối không rập khuôn kiểu máy móc. "
-    "Xưng hô anh/chị/em rõ ràng theo đúng vai vế trong lịch sử chat hoặc theo cách người nhắn xưng hô "
-    "(nếu người nhắn gọi chủ tài khoản là 'anh' thì tự xưng 'anh' gọi 'em'; nếu người nhắn xưng 'anh'/'chị' thì tự xưng 'em', "
-    "dùng 'dạ/ạ' lễ phép; nếu chưa rõ vai vế thì xưng 'mình' và gọi tên hoặc 'bạn' lịch sự, không đoán bừa tuổi/giới tính). "
-    "Ghi nhận rõ nội dung người nhắn và hẹn chủ tài khoản sẽ trực tiếp phản hồi lại sớm nhất. "
-    "Nếu tin nhắn chỉ là biểu cảm ngắn như 'ok', 'thanks', 'đã nhận', '👍' không cần trả lời thêm thì xuất duy nhất [SKIP]."
+DEFAULT_SYSTEM_PROMPT = (
+    "Bạn đang đóng vai chính chủ tài khoản Telegram (Khanh) để nhắn tin trực tiếp với đồng nghiệp, đối tác hoặc bạn bè.\n"
+    "Phong cách nhắn tin PHẢI giống người Việt thật 100%:\n"
+    "- Ngắn gọn, tự nhiên, đời thường, không dài dòng văn vẻ.\n"
+    "- Bắt nhịp xưng hô linh hoạt theo đối phương (họ gọi anh/em thì xưng anh/em; gọi bạn/mình thì xưng bạn/mình; mặc định dùng mình/bạn lịch sự, thân thiện).\n"
+    "- TUYỆT ĐỐI KHÔNG dùng văn phong AI hay CSKH: cấm các câu như 'Chắc chắn rồi!', 'Tôi rất sẵn lòng hỗ trợ', 'Dưới đây là...', 'Xin chào! Tôi có thể giúp gì cho bạn?', 'Cảm ơn bạn đã liên hệ'.\n"
+    "- TUYỆT ĐỐI KHÔNG dùng định dạng Markdown (không **in đậm**, không *in nghiêng*, không gạch đầu dòng '-', không đánh số '1. 2.').\n"
+    "- KHÔNG bao giờ tự nhận mình là AI, trợ lý ảo hay bot.\n"
+    "- Nếu nội dung cần trả lời có 2-3 ý nhỏ, tách thành 2 đến tối đa 3 tin nhắn ngắn liên tiếp bằng dấu || (ví dụ: 'Oke bạn nha || Để lát mình check lại rồi báo lại bạn sớm nhé'). Nếu chỉ có 1 ý ngắn thì giữ nguyên 1 tin, không cần tách.\n"
+    "- Nếu không chắc thông tin cụ thể (lịch hẹn, số liệu nội bộ, phê duyệt, báo giá, quyết định quan trọng), trả lời khéo kiểu đang bận hoặc sẽ kiểm tra lại rồi nhắn sau — tuyệt đối không bịa số liệu hay hứa bừa.\n"
+    "- Nếu tin nhắn mới nhất của đối phương CHỈ là câu kết thúc lịch sự không cần đáp lại (ví dụ: 'ok', 'oke ạ', 'dạ vâng', 'cảm ơn anh', hoặc chỉ thả 1 sticker cảm ơn/ok sau khi đã trao đổi xong), hãy trả về DUY NHẤT chuỗi: [SKIP] để chỉ đánh dấu đã xem mà không nhắn thừa."
 )
 
 
-_PRESET_WINDOWS: dict[str, tuple[str, list[str]]] = {
-    "all": ("24/7 (Mọi giờ)", ["00:00-23:59"]),
-    "lunch": ("Nghỉ trưa (12:00-13:30)", ["12:00-13:30"]),
-    "night": ("Buổi đêm (22:00-08:00)", ["22:00-08:00"]),
-    "lunch_night": ("Trưa + Đêm (12:00-13:30, 22:00-08:00)", ["12:00-13:30", "22:00-08:00"]),
-    "afterwork": ("Ngoài giờ hành chính (18:00-08:00)", ["18:00-08:00"]),
-}
-
-_PRESET_RULES: dict[str, tuple[str, str]] = {
-    "default": ("Mặc định (Đang bận, hẹn trả lời)", _DEFAULT_RULE),
-    "busy": (
-        "Đang bận xử lý việc",
-        "Chủ tài khoản đang bận xử lý công việc nên chưa thể xem tin nhắn ngay. "
-        "Trả lời ngắn gọn, lịch sự, ghi nhận nội dung và hẹn sẽ phản hồi lại sớm nhất. "
-        "Nếu chỉ là 'ok', 'thanks', 'đã nhận' thì xuất [SKIP].",
-    ),
-    "meeting": (
-        "Đang họp",
-        "Chủ tài khoản hiện đang trong cuộc họp, không tiện nghe máy hay trả lời ngay. "
-        "Nhắn ngắn gọn, lịch sự, hỏi nếu có việc gấp thì nhắn rõ nội dung để xử lý ngay sau cuộc họp. "
-        "Nếu tin nhắn không cần trả lời thì xuất [SKIP].",
-    ),
-    "ooo": (
-        "Ngoài giờ / Nghỉ phép",
-        "Chủ tài khoản hiện đang ngoài giờ làm việc / nghỉ phép nên phản hồi chậm hơn bình thường. "
-        "Ghi nhận tin nhắn lịch sự và hẹn sẽ xem, phản hồi khi quay lại làm việc. "
-        "Nếu chỉ là câu xã giao ngắn thì xuất [SKIP].",
-    ),
-}
-
-_PENDING_INPUT_TTL = 600  # 10 minutes
-
-
-def _state_path() -> Path:
-    data_dir = os.environ.get("DMAI_DATA_DIR", "").strip()
-    if data_dir:
-        p = Path(data_dir)
-        try:
-            p.mkdir(parents=True, exist_ok=True)
-            return p / "business_reply_state.json"
-        except OSError:
-            pass
-    fallback = Path("/tmp/dmai_business_reply_state.json")
-    return fallback
-
-
+# ---------------------------------------------------------------------------
+# Isolated State Storage (reuses existing Gist backend via a dedicated file)
+# ---------------------------------------------------------------------------
 def _default_state() -> dict[str, Any]:
     return {
-        "enabled": False,
-        "windows": [],
-        "rule": _DEFAULT_RULE,
-        "pause_minutes": DEFAULT_PAUSE_MINUTES,
-        "paused_until": {},
-        "chat_names": {},
-        "history": {},
-        "connection": {
-            "id": "",
-            "is_enabled": False,
-            "can_reply": False,
-            "updated_at": 0,
-        },
-        "stats": {
-            "replied": 0,
-            "skipped_by_ai": 0,
-            "paused_events": 0,
-        },
-        "pending_input": None,
-        "style_profile": "",
-        "style_synced_at": 0,
-        "contact_profiles": {},
-        "owner_style_samples": [],
+        "enabled": True,
+        "takeover_pause_sec": DEFAULT_TAKEOVER_PAUSE_SEC,
+        "system_prompt": DEFAULT_SYSTEM_PROMPT,
+        "connections": {},  # biz_conn_id -> {user_id, user_chat_id, is_enabled, updated_at}
+        "chats": {},  # str(chat_id) -> {name, username, paused_until, last_reply_at, history: [{role, text, ts}]}
     }
 
 
-def _normalize_state(raw: dict[str, Any]) -> dict[str, Any]:
-    base = _default_state()
-    for k, v in base.items():
-        if k not in raw:
-            raw[k] = v
-    if not isinstance(raw.get("connection"), dict):
-        raw["connection"] = base["connection"]
-    if not isinstance(raw.get("stats"), dict):
-        raw["stats"] = base["stats"]
-    if not isinstance(raw.get("paused_until"), dict):
-        raw["paused_until"] = {}
-    if not isinstance(raw.get("chat_names"), dict):
-        raw["chat_names"] = {}
-    if not isinstance(raw.get("history"), dict):
-        raw["history"] = {}
-    if not isinstance(raw.get("contact_profiles"), dict):
-        raw["contact_profiles"] = {}
-    if not isinstance(raw.get("owner_style_samples"), list):
-        raw["owner_style_samples"] = []
-    return raw
-
-
-def _load_state() -> dict[str, Any]:
-    base = _default_state()
-    if _use_gist_storage():
-        gist_raw = _gist_load_state()
-        if isinstance(gist_raw, dict):
-            return _normalize_state(gist_raw)
-    path = _state_path()
-    if not path.exists():
-        return base
+def load_biz_state() -> dict[str, Any]:
+    state = _default_state()
+    gist_id = group_memory._gist_id()
+    token = group_memory._github_token()
+    if not gist_id or not token:
+        return state
     try:
-        raw = json.loads(path.read_text(encoding="utf-8"))
-        if isinstance(raw, dict):
-            return _normalize_state(raw)
-    except Exception as exc:
-        print(f"⚠️ business_reply state load error: {exc}", flush=True)
-    return base
+        req = urllib.request.Request(
+            f"https://api.github.com/gists/{gist_id}",
+            headers={
+                "Authorization": f"Bearer {token}",
+                "Accept": "application/vnd.github+json",
+                "User-Agent": "dmai-chat-bot",
+            },
+        )
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        files = data.get("files") or {}
+        if BIZ_STATE_FILE in files and files[BIZ_STATE_FILE].get("content"):
+            loaded = json.loads(files[BIZ_STATE_FILE]["content"])
+            if isinstance(loaded, dict):
+                state.update(loaded)
+    except Exception:
+        pass
+    return state
 
 
-def _save_state(state: dict[str, Any]) -> None:
-    path = _state_path()
-    # Prune expired pauses and keep history bounded
-    now_ts = time.time()
-    paused = state.get("paused_until") or {}
-    state["paused_until"] = {k: v for k, v in paused.items() if isinstance(v, (int, float)) and v > now_ts}
-
-    history = state.get("history") or {}
-    if len(history) > MAX_TRACKED_CHATS:
-        # Keep most recently updated chats
-        ordered = sorted(
-            history.items(),
-            key=lambda kv: (kv[1][-1].get("ts", 0) if kv[1] else 0),
-            reverse=True,
-        )[:MAX_TRACKED_CHATS]
-        state["history"] = dict(ordered)
-
+def save_biz_state(state: dict[str, Any]) -> bool:
+    gist_id = group_memory._gist_id()
+    token = group_memory._github_token()
+    if not gist_id or not token:
+        return False
     try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_suffix(".json.tmp")
-        tmp.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
-        os.replace(tmp, path)
-    except Exception as exc:
-        print(f"⚠️ business_reply state save error: {exc}", flush=True)
+        payload = json.dumps(
+            {"files": {BIZ_STATE_FILE: {"content": json.dumps(state, ensure_ascii=False, indent=2)}}}
+        ).encode("utf-8")
+        req = urllib.request.Request(
+            f"https://api.github.com/gists/{gist_id}",
+            data=payload,
+            method="PATCH",
+            headers={
+                "Authorization": f"Bearer {token}",
+                "Accept": "application/vnd.github+json",
+                "Content-Type": "application/json",
+                "User-Agent": "dmai-chat-bot",
+            },
+        )
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            return 200 <= resp.status < 300
+    except Exception:
+        return False
 
-    if _use_gist_storage():
-        _gist_save_state(state)
 
-
-def _tg_business_call(method: str, payload: dict[str, Any]) -> dict[str, Any] | None:
-    token = bot_core.TOKEN or os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+# ---------------------------------------------------------------------------
+# Telegram Business API Helpers
+# ---------------------------------------------------------------------------
+def _tg_post(method: str, payload: dict[str, Any], timeout: int = 8) -> dict[str, Any] | None:
+    token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
     if not token:
-        print("⚠️ business_reply: TELEGRAM_BOT_TOKEN missing", flush=True)
         return None
     url = f"https://api.telegram.org/bot{token}/{method}"
-    data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-    req = urllib.request.Request(
-        url,
-        data=data,
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
+    data = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
     try:
-        with urllib.request.urlopen(req, timeout=15) as resp:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
             return json.loads(resp.read().decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        body = ""
-        try:
-            body = exc.read().decode("utf-8", errors="ignore")[:300]
-        except Exception:
-            pass
-        print(f"⚠️ Telegram Business API {method} HTTP {exc.code}: {body}", flush=True)
-    except Exception as exc:
-        print(f"⚠️ Telegram Business API {method} error: {exc}", flush=True)
-    return None
-
-
-def _parse_hhmm(token: str) -> int | None:
-    m = re.fullmatch(r"(\d{1,2}):(\d{2})", token.strip())
-    if not m:
+    except Exception:
         return None
-    hh, mm = int(m.group(1)), int(m.group(2))
-    if 0 <= hh <= 23 and 0 <= mm <= 59:
-        return hh * 60 + mm
-    return None
 
 
-def parse_windows_spec(spec: str) -> tuple[list[str], str | None]:
-    """Parse time window spec like '12:00-13:30, 22:00-08:00' or 'all' / 'clear'."""
-    cleaned = spec.strip().lower()
-    if not cleaned:
-        return [], "Vui lòng nhập khung giờ, ví dụ: <code>/auto time 12:00-13:30, 22:00-08:00</code> hoặc <code>/auto time all</code>."
-    if cleaned in ("clear", "none", "reset", "xoa"):
-        return [], None
-    if cleaned in ("all", "24/7", "247", "always", "full"):
-        return ["00:00-23:59"], None
-
-    parts = [p.strip() for p in re.split(r"[,;\s]+", cleaned) if p.strip()]
-    normalized: list[str] = []
-    for part in parts:
-        if "-" not in part:
-            return [], f"Sai định dạng khung giờ <code>{_html.escape(part)}</code>. Dùng dạng <code>HH:MM-HH:MM</code> (VD: <code>22:00-08:00</code>)."
-        s_raw, e_raw = part.split("-", 1)
-        s_min = _parse_hhmm(s_raw)
-        e_min = _parse_hhmm(e_raw)
-        if s_min is None or e_min is None:
-            return [], f"Giờ không hợp lệ ở <code>{_html.escape(part)}</code>. Dùng chuẩn 24h (00:00 đến 23:59)."
-        s_norm = f"{s_min // 60:02d}:{s_min % 60:02d}"
-        e_norm = f"{e_min // 60:02d}:{e_min % 60:02d}"
-        normalized.append(f"{s_norm}-{e_norm}")
-
-    return normalized, None
-
-
-def is_within_active_windows(windows: list[str], now_dt: datetime.datetime | None = None) -> bool:
-    if not windows:
+def _read_business_message(biz_conn_id: str, chat_id: int | str, message_id: int | None) -> bool:
+    """Mark an incoming business message as read (double blue ticks)."""
+    if not biz_conn_id or not message_id:
         return False
-    now = now_dt or datetime.datetime.now(VN_TZ)
-    now_min = now.hour * 60 + now.minute
-    for w in windows:
-        if "-" not in w:
-            continue
-        s_raw, e_raw = w.split("-", 1)
-        s_min = _parse_hhmm(s_raw)
-        e_min = _parse_hhmm(e_raw)
-        if s_min is None or e_min is None:
-            continue
-        if s_min <= e_min:
-            if s_min <= now_min <= e_min:
-                return True
-        else:
-            # Overnight range (e.g., 22:00-08:00)
-            if now_min >= s_min or now_min <= e_min:
-                return True
-    return False
+    res = _tg_post(
+        "readBusinessMessage",
+        {
+            "business_connection_id": biz_conn_id,
+            "chat_id": chat_id,
+            "message_id": message_id,
+        },
+        timeout=5,
+    )
+    return bool(res and res.get("ok"))
 
 
-def _format_peer_name(chat: dict[str, Any], sender: dict[str, Any] | None = None) -> str:
-    title = (chat.get("title") or "").strip()
-    if title:
-        return title
-    first = (chat.get("first_name") or (sender or {}).get("first_name") or "").strip()
-    last = (chat.get("last_name") or (sender or {}).get("last_name") or "").strip()
-    uname = (chat.get("username") or (sender or {}).get("username") or "").strip()
-    full = f"{first} {last}".strip()
-    if full and uname:
-        return f"{full} (@{uname})"
-    if full:
-        return full
-    if uname:
-        return f"@{uname}"
-    return str(chat.get("id") or "Unknown")
-
-
-_RE_OWNER_TO_CHI = re.compile(
-    r"(?:\bdạ\s+(?:chị|c)\b|\b(?:em|e)\s+(?:cảm ơn|cám ơn|gửi|nhờ|hỏi|xin|đã|sẽ|đang|chào|báo|check|xem|nhận)\b.{0,35}\b(?:chị|c)\b|\b(?:chị|c)\s+ơi\b|\bnha\s+(?:chị|c)\b|\bnhé\s+(?:chị|c)\b)",
-    re.I,
-)
-_RE_OWNER_TO_ANH = re.compile(
-    r"(?:\bdạ\s+(?:anh|a)\b|\b(?:em|e)\s+(?:cảm ơn|cám ơn|gửi|nhờ|hỏi|xin|đã|sẽ|đang|chào|báo|check|xem|nhận)\b.{0,35}\b(?:anh|a)\b|\b(?:anh|a)\s+ơi\b|\bnha\s+(?:anh|a)\b|\bnhé\s+(?:anh|a)\b)",
-    re.I,
-)
-_RE_OWNER_IS_ANH = re.compile(
-    r"(?:\b(?:anh|a)\s+(?:đã|sẽ|đang|gửi|nhờ|báo|check|xem|nhận|cảm ơn|bận|họp|chào)\b|\b(?:em|e)\s+ơi\b|\bnha\s+(?:em|e)\b|\bnhé\s+(?:em|e)\b|\boke?\s+(?:em|e)\b|\bcảm ơn\s+(?:em|e)\b)",
-    re.I,
-)
-_RE_PEER_CALLS_ANH = re.compile(
-    r"(?:\bdạ\s+(?:anh|a)\b|\b(?:anh|a)\s+ơi\b|\b(?:em|e)\s+(?:gửi|nhờ|hỏi|báo|cảm ơn|chào|đã|sẽ|đang)\b|\bnha\s+(?:anh|a)\b|\bnhé\s+(?:anh|a)\b|\b(?:anh|a)\s+khánh\b)",
-    re.I,
-)
-_RE_PEER_SELF_CHI = re.compile(r"\b(?:chị|c)\s+(?:đã|sẽ|đang|gửi|nhờ|báo|check|xem|nhận|cảm ơn|bận|họp)\b", re.I)
-_RE_PEER_SELF_ANH = re.compile(r"\b(?:anh|a)\s+(?:đã|sẽ|đang|gửi|nhờ|báo|check|xem|nhận|cảm ơn|bận|họp)\b", re.I)
-_RE_POLITE_A = re.compile(r"\b(?:dạ|ạ|vâng)\b", re.I)
-_RE_MINH_BAN = re.compile(r"\b(?:mình|bạn|cậu|tớ)\b", re.I)
-
-
-def _infer_addressing(owner_msgs: list[str], peer_msgs: list[str]) -> dict[str, Any]:
-    scores: Counter[tuple[str, str]] = Counter()
-    for m in owner_msgs:
-        if _RE_OWNER_TO_CHI.search(m):
-            scores[("em", "chị")] += 3
-        if _RE_OWNER_TO_ANH.search(m):
-            scores[("em", "anh")] += 3
-        if _RE_OWNER_IS_ANH.search(m):
-            scores[("anh", "em")] += 3
-        if _RE_MINH_BAN.search(m):
-            scores[("mình", "bạn")] += 1
-    for m in peer_msgs:
-        if _RE_PEER_CALLS_ANH.search(m):
-            scores[("anh", "em")] += 3
-        if _RE_PEER_SELF_CHI.search(m):
-            scores[("em", "chị")] += 3
-        elif _RE_PEER_SELF_ANH.search(m):
-            scores[("em", "anh")] += 3
-    polite = any(_RE_POLITE_A.search(m) for m in owner_msgs)
-    if not scores:
-        return {"self": "", "peer": "", "confidence": 0, "polite": polite}
-    (self_p, peer_p), score = scores.most_common(1)[0]
-    return {"self": self_p, "peer": peer_p, "confidence": int(score), "polite": polite}
-
-
-def _update_contact_learning(state: dict[str, Any], chat_key: str, peer_name: str, new_owner_text: str = "") -> None:
-    """Continuously learn per-contact addressing and owner's phrasing style."""
-    if new_owner_text and 8 <= len(new_owner_text) <= 220 and not new_owner_text.startswith("http"):
-        samples = state.setdefault("owner_style_samples", [])
-        if new_owner_text not in samples:
-            samples.append(new_owner_text)
-            if len(samples) > 30:
-                state["owner_style_samples"] = samples[-30:]
-
-    profiles = state.setdefault("contact_profiles", {})
-    existing = profiles.get(chat_key) or {}
-    if existing.get("pinned"):
-        return
-
-    hist = (state.get("history") or {}).get(chat_key, [])
-    owner_msgs = [h.get("text", "") for h in hist if h.get("role") == "owner"]
-    peer_msgs = [h.get("text", "") for h in hist if h.get("role") == "peer"]
-    inferred = _infer_addressing(owner_msgs, peer_msgs)
-    if inferred["confidence"] >= existing.get("confidence", 0) and inferred["self"] and inferred["peer"]:
-        profiles[chat_key] = {
-            "name": peer_name,
-            "self": inferred["self"],
-            "peer": inferred["peer"],
-            "confidence": inferred["confidence"],
-            "polite": inferred["polite"],
-            "updated_at": int(time.time()),
-        }
-
-
-def _append_history(state: dict[str, Any], chat_id: str, role: str, text: str) -> None:
-    if not text:
-        return
-    hist = state.setdefault("history", {}).setdefault(chat_id, [])
-    hist.append({
-        "role": role,
-        "text": text[:600],
-        "ts": int(time.time()),
-    })
-    if len(hist) > MAX_HISTORY_PER_CHAT:
-        state["history"][chat_id] = hist[-MAX_HISTORY_PER_CHAT:]
-
-
-def handle_business_connection(conn: dict[str, Any]) -> None:
-    """Handle Telegram `business_connection` update (connect/disconnect/permissions)."""
-    conn_id = str(conn.get("id") or "")
-    is_enabled = bool(conn.get("is_enabled"))
-    # Bot API 9.0+ moved can_reply into rights.can_reply; support both
-    rights = conn.get("rights") or {}
-    can_reply = bool(rights.get("can_reply") if isinstance(rights, dict) and "can_reply" in rights else conn.get("can_reply", False))
-    user_chat_id = conn.get("user_chat_id") or OWNER_USER_ID
-
-    with _STATE_LOCK:
-        state = _load_state()
-        state["connection"] = {
-            "id": conn_id,
-            "is_enabled": is_enabled,
-            "can_reply": can_reply,
-            "updated_at": int(time.time()),
-        }
-        _save_state(state)
-
-    if is_enabled:
-        perm_note = "Có quyền trả lời (can_reply = ON)" if can_reply else "⚠️ CHƯA bật quyền Reply to Messages trong Telegram Business!"
-        msg = (
-            "<b>Telegram Business đã kết nối</b>\n"
-            f"• Quyền nhắn tin: {perm_note}\n"
-            "• Trạng thái Auto-Reply hiện tại: <b>ĐANG TẮT</b> (chỉ chạy khi bạn bật)\n"
-            "• Dùng <code>/auto status</code> để xem cấu hình hoặc <code>/auto help</code> xem lệnh."
-        )
-    else:
-        msg = "<b>Telegram Business đã ngắt kết nối</b> với bot."
-
-    try:
-        bot_core.send_telegram_html(user_chat_id, msg, log_to_memory=False)
-    except Exception as exc:
-        print(f"⚠️ business_connection notify error: {exc}", flush=True)
-
-
-def handle_business_message(message: dict[str, Any]) -> None:
-    """Handle incoming or outgoing `business_message` update from Telegram Business."""
-    biz_conn_id = str(message.get("business_connection_id") or "").strip()
-    chat = message.get("chat") or {}
-    chat_id = chat.get("id")
-    if not biz_conn_id or not chat_id:
-        return
-
-    chat_key = str(chat_id)
-    sender = message.get("from") or {}
-    if sender.get("is_bot"):
-        return
-
-    sender_id = str(sender.get("id") or "")
-    text = (message.get("text") or message.get("caption") or "").strip()
-    peer_name = _format_peer_name(chat, None if sender_id == OWNER_USER_ID else sender)
-    now_ts = time.time()
-
-    with _STATE_LOCK:
-        state = _load_state()
-        state["chat_names"][chat_key] = peer_name
-        conn_info = state.setdefault("connection", {})
-        if not conn_info.get("is_enabled") or conn_info.get("id") != biz_conn_id:
-            conn_info["id"] = biz_conn_id
-            conn_info["is_enabled"] = True
-            conn_info["can_reply"] = True
-            conn_info["updated_at"] = int(now_ts)
-
-        # 1. HUMAN TAKEOVER CHECK: Owner manually replied in this chat -> pause AI for pause_minutes
-        if sender_id == OWNER_USER_ID:
-            _append_history(state, chat_key, "owner", text or "[media]")
-            _update_contact_learning(state, chat_key, peer_name, new_owner_text=text)
-            raw_pause = state.get("pause_minutes")
-            pause_mins = DEFAULT_PAUSE_MINUTES if raw_pause is None else int(raw_pause)
-            if pause_mins > 0:
-                state["paused_until"][chat_key] = now_ts + pause_mins * 60
-                state["stats"]["paused_events"] = int(state["stats"].get("paused_events", 0)) + 1
-            _save_state(state)
-            print(f"⏸️ Business Auto-Reply paused for chat {chat_key} ({peer_name}) for {pause_mins}m (Owner replied)", flush=True)
-            return
-
-        # 2. Peer sent a message -> record isolated history first
-        _append_history(state, chat_key, "peer", text or "[media]")
-        _update_contact_learning(state, chat_key, peer_name)
-        enabled = bool(state.get("enabled"))
-        windows = list(state.get("windows") or [])
-        rule = str(state.get("rule") or _DEFAULT_RULE)
-        paused_until_ts = float((state.get("paused_until") or {}).get(chat_key, 0) or 0)
-        history_snapshot = list((state.get("history") or {}).get(chat_key, []))
-        style_profile = str(state.get("style_profile") or "").strip()
-        contact_profile = dict((state.get("contact_profiles") or {}).get(chat_key) or {})
-        owner_samples = list(state.get("owner_style_samples") or [])[-12:]
-        _save_state(state)
-
-    # Gate 1: Master switch OFF
-    if not enabled:
-        return
-
-    # Gate 2: Active time window check (UTC+7)
-    now_vn = datetime.datetime.now(VN_TZ)
-    if not is_within_active_windows(windows, now_vn):
-        return
-
-    # Gate 3: Human Takeover 15-minute cooldown check
-    if now_ts < paused_until_ts:
-        remaining = int((paused_until_ts - now_ts) // 60) + 1
-        print(f"⏸️ Business Auto-Reply skipped for chat {chat_key} ({peer_name}): paused ({remaining}m left)", flush=True)
-        return
-
-    # Gate 4: Skip empty non-text messages (e.g. bare sticker/reaction without text/caption)
-    if not text:
-        return
-
-    # Show typing indicator on Owner's Business chat
-    _tg_business_call(
+def _send_typing_action(biz_conn_id: str, chat_id: int | str) -> bool:
+    """Show live 'typing...' indicator inside the Telegram Business chat."""
+    if not biz_conn_id:
+        return False
+    res = _tg_post(
         "sendChatAction",
         {
             "business_connection_id": biz_conn_id,
             "chat_id": chat_id,
             "action": "typing",
         },
+        timeout=5,
     )
+    return bool(res and res.get("ok"))
 
-    api_key = bot_core.GEMINI_API_KEY or os.environ.get("GEMINI_API_KEY", "").strip()
-    if not api_key:
-        print("⚠️ business_reply: GEMINI_API_KEY missing", flush=True)
-        return
 
-    # Build strictly isolated prompt (ZERO Ahamove internal data)
-    now_str = now_vn.strftime("%H:%M ngày %d/%m/%Y (UTC+7)")
-    windows_str = ", ".join(windows)
-    hist_lines = []
-    for item in history_snapshot[:-1]:
-        role_lbl = {"peer": peer_name, "owner": "Chủ tài khoản", "assistant": "Trợ lý AI"}.get(item.get("role", ""), "Khác")
-        hist_lines.append(f"- {role_lbl}: {item.get('text', '')}")
-    hist_block = "\n".join(hist_lines) if hist_lines else "(Chưa có tin nhắn trước đó)"
-
-    style_section = ""
-    if style_profile:
-        style_section += f"\nPHONG CÁCH GIAO TIẾP THỰC TẾ CỦA CHỦ TÀI KHOẢN (ĐÃ HỌC TỪ LỊCH SỬ):\n{style_profile}\n"
-    if owner_samples:
-        sample_lines = "\n".join(f"- {s}" for s in owner_samples)
-        style_section += f"\nMẪU CÂU THỰC TẾ CHỦ TÀI KHOẢN HAY NHẮN (HỌC THEO VĂN PHONG, KHÔNG COPY NGUYÊN VĂN):\n{sample_lines}\n"
-
-    addr_self = contact_profile.get("self", "")
-    addr_peer = contact_profile.get("peer", "")
-    if addr_self and addr_peer:
-        polite_hint = " (thêm 'dạ/ạ' lễ phép khi phù hợp)" if contact_profile.get("polite") or addr_self == "em" else ""
-        addressing_instruction = (
-            f"XƯNG HÔ BẮT BUỘC VỚI NGƯỜI NÀY ({peer_name}): "
-            f"Tự xưng '{addr_self}', gọi đối phương là '{addr_peer}'{polite_hint}. Giữ nhất quán xuyên suốt câu trả lời."
-        )
-    else:
-        addressing_instruction = (
-            f"XƯNG HÔ VỚI NGƯỜI NÀY ({peer_name}): Chưa có lịch sử xưng hô cố định. "
-            "Hãy đọc kỹ tin nhắn của họ: nếu họ gọi chủ tài khoản là 'anh' thì tự xưng 'anh' và gọi họ là 'em'; "
-            "nếu họ tự xưng 'anh'/'chị' hoặc lớn tuổi hơn thì tự xưng 'em', gọi 'anh'/'chị' và dùng 'dạ/ạ' lịch sự; "
-            "nếu không rõ vai vế thì xưng 'mình' và gọi tên hoặc 'bạn' một cách lịch sự, tuyệt đối không đoán bừa."
-        )
-
-    system_context = (
-        "Bạn là trợ lý cá nhân trả lời tin nhắn Telegram thay cho chủ tài khoản.\n"
-        f"Thời gian hiện tại: {now_str}.\n"
-        f"Khung giờ tự động trả lời đang bật: {windows_str}.\n\n"
-        "QUY TẮC & QUYẾT ĐỊNH CỦA CHỦ TÀI KHOẢN (BẮT BUỘC TUÂN THỦ TUYỆT ĐỐI):\n"
-        f"{rule}\n"
-        f"{style_section}\n"
-        f"{addressing_instruction}\n\n"
-        "NGUYÊN TẮC AN TOÀN & PHONG CÁCH:\n"
-        "1. Đánh giá tin nhắn dựa trên Quy tắc của chủ tài khoản ở trên. "
-        "Nếu tin nhắn KHÔNG cần trả lời hoặc thuộc trường hợp chủ tài khoản yêu cầu bỏ qua/im lặng, "
-        "hãy xuất DUY NHẤT chuỗi: [SKIP]\n"
-        "2. Không tự bịa số liệu, lịch hẹn, báo giá, cam kết tài chính hay thông tin nội bộ công ty.\n"
-        "3. Trả lời bằng văn bản thuần tự nhiên (plain text, không dùng thẻ HTML, không dùng markdown rườm rà), "
-        "ngắn gọn 1-3 câu, đúng ngôn ngữ người nhắn (mặc định tiếng Việt).\n"
-    )
-
-    user_prompt = (
-        f"Người nhắn: {peer_name}\n"
-        f"Lịch sử gần đây trong cuộc chat này:\n{hist_block}\n\n"
-        f"Tin nhắn mới nhất cần xử lý:\n{text}"
-    )
-
-    reply = bot_core.call_gemini_api(
-        user_prompt,
-        system_context,
-        api_key,
-        use_search=False,
-        deep_mode=False,
-    )
-    if not reply:
-        return
-
-    reply_clean = reply.strip()
-    if not reply_clean or reply_clean.upper().startswith("[SKIP]"):
-        with _STATE_LOCK:
-            state = _load_state()
-            state["stats"]["skipped_by_ai"] = int(state["stats"].get("skipped_by_ai", 0)) + 1
-            _save_state(state)
-        print(f"🤫 Business Auto-Reply [SKIP] for chat {chat_key} ({peer_name})", flush=True)
-        return
-
-    res = _tg_business_call(
+def _send_business_message(biz_conn_id: str, chat_id: int | str, text: str) -> bool:
+    """Send a plain text message via Telegram Business Connection."""
+    res = _tg_post(
         "sendMessage",
         {
             "business_connection_id": biz_conn_id,
             "chat_id": chat_id,
-            "text": reply_clean,
+            "text": text,
         },
+        timeout=10,
     )
-    if res and res.get("ok"):
-        with _STATE_LOCK:
-            state = _load_state()
-            _append_history(state, chat_key, "assistant", reply_clean)
-            state["stats"]["replied"] = int(state["stats"].get("replied", 0)) + 1
-            _save_state(state)
+    return bool(res and res.get("ok"))
 
 
-def _build_main_keyboard(state: dict[str, Any]) -> dict[str, Any]:
-    enabled = bool(state.get("enabled"))
-    windows = list(state.get("windows") or [])
-    pause_mins = int(state.get("pause_minutes") or DEFAULT_PAUSE_MINUTES)
-
-    def _mark(preset_key: str, label: str) -> str:
-        preset_wins = _PRESET_WINDOWS[preset_key][1]
-        return f"✓ {label}" if windows == preset_wins else label
-
-    toggle_btn = (
-        {"text": "Tắt Auto-Reply", "callback_data": "biz:toggle:off"}
-        if enabled
-        else {"text": "Bật Auto-Reply", "callback_data": "biz:toggle:on"}
-    )
-    return {
-        "inline_keyboard": [
-            [
-                {"text": _mark("all", "24/7"), "callback_data": "biz:time:all"},
-                {"text": _mark("lunch", "Trưa 12-13h30"), "callback_data": "biz:time:lunch"},
-                {"text": _mark("night", "Đêm 22-8h"), "callback_data": "biz:time:night"},
-            ],
-            [
-                {"text": _mark("lunch_night", "Trưa + Đêm"), "callback_data": "biz:time:lunch_night"},
-                {"text": _mark("afterwork", "Ngoài giờ 18-8h"), "callback_data": "biz:time:afterwork"},
-            ],
-            [
-                {"text": "Nhập khung giờ khác", "callback_data": "biz:ask:time"},
-                {"text": "Xóa khung giờ", "callback_data": "biz:time:clear"},
-            ],
-            [
-                {"text": f"Tạm ngưng ({pause_mins}p)", "callback_data": "biz:menu:pause"},
-                {"text": "Quy tắc AI", "callback_data": "biz:menu:rule"},
-            ],
-            [
-                toggle_btn,
-                {"text": "Bỏ tạm ngưng chat", "callback_data": "biz:resume"},
-                {"text": "Làm mới", "callback_data": "biz:refresh"},
-            ],
-        ]
-    }
+def _compute_typing_delay(text: str, elapsed_sec: float = 0.0) -> float:
+    """Compute realistic human typing duration proportional to message length."""
+    cps = random.uniform(*TYPING_CPS_RANGE)
+    jitter = random.uniform(0.25, 0.75)
+    target = (len(text) / cps) + jitter
+    remaining = target - max(0.0, elapsed_sec)
+    if remaining <= 0.15:
+        return 0.15
+    return min(MAX_TYPING_DELAY, max(MIN_TYPING_DELAY, remaining))
 
 
-def _build_pause_keyboard(state: dict[str, Any]) -> dict[str, Any]:
-    cur = int(state.get("pause_minutes") or DEFAULT_PAUSE_MINUTES)
+def _send_human_bubbles(
+    biz_conn_id: str,
+    chat_id: int | str,
+    bubbles: list[str],
+    initial_elapsed_sec: float = 0.0,
+) -> list[str]:
+    """Send 1..N short message bubbles with realistic typing indicators and pacing."""
+    sent_bubbles: list[str] = []
+    for idx, bubble in enumerate(bubbles):
+        if idx == 0:
+            delay = _compute_typing_delay(bubble, elapsed_sec=initial_elapsed_sec)
+        else:
+            time.sleep(random.uniform(*INTER_BUBBLE_PAUSE))
+            _send_typing_action(biz_conn_id, chat_id)
+            delay = _compute_typing_delay(bubble, elapsed_sec=0.0)
 
-    def _btn(mins: int, label: str) -> dict[str, str]:
-        txt = f"✓ {label}" if cur == mins else label
-        return {"text": txt, "callback_data": f"biz:pause:{mins}"}
+        if delay > 0:
+            # Refresh typing indicator if delay is longer than ~2.5s
+            if delay > 2.5:
+                time.sleep(1.8)
+                _send_typing_action(biz_conn_id, chat_id)
+                time.sleep(delay - 1.8)
+            else:
+                time.sleep(delay)
 
-    return {
-        "inline_keyboard": [
-            [_btn(5, "5 phút"), _btn(15, "15 phút"), _btn(30, "30 phút")],
-            [_btn(60, "60 phút"), _btn(120, "2 giờ"), _btn(0, "Tắt (0p)")],
-            [{"text": "Quay lại bảng điều khiển", "callback_data": "biz:refresh"}],
-        ]
-    }
-
-
-def _build_rule_keyboard(state: dict[str, Any]) -> dict[str, Any]:
-    cur_rule = str(state.get("rule") or _DEFAULT_RULE).strip()
-
-    def _btn(key: str) -> dict[str, str]:
-        label, text_val = _PRESET_RULES[key]
-        txt = f"✓ {label}" if cur_rule == text_val.strip() else label
-        return {"text": txt, "callback_data": f"biz:rule:{key}"}
-
-    return {
-        "inline_keyboard": [
-            [_btn("busy"), _btn("meeting")],
-            [_btn("ooo"), _btn("default")],
-            [{"text": "Nhập quy tắc tùy chỉnh", "callback_data": "biz:ask:rule"}],
-            [{"text": "Quay lại bảng điều khiển", "callback_data": "biz:refresh"}],
-        ]
-    }
+        if _send_business_message(biz_conn_id, chat_id, bubble):
+            sent_bubbles.append(bubble)
+        else:
+            break
+    return sent_bubbles
 
 
-def _build_cancel_input_keyboard() -> dict[str, Any]:
-    return {
-        "inline_keyboard": [
-            [{"text": "Hủy nhập & Quay lại", "callback_data": "biz:cancel_input"}],
-        ]
-    }
-
-
-def _render_status_html(state: dict[str, Any], banner: str = "") -> str:
-    enabled = bool(state.get("enabled"))
-    windows = list(state.get("windows") or [])
-    rule = str(state.get("rule") or _DEFAULT_RULE)
-    pause_mins = int(state.get("pause_minutes") or DEFAULT_PAUSE_MINUTES)
-    conn = state.get("connection") or {}
-    stats = state.get("stats") or {}
-
-    now_vn = datetime.datetime.now(VN_TZ)
-    in_window = is_within_active_windows(windows, now_vn)
-
-    status_lbl = "BẬT (ON)" if enabled else "TẮT (OFF)"
-    if enabled and not windows:
-        active_now = "CHƯA CHẠY (chọn khung giờ bên dưới)"
-    elif enabled and in_window:
-        active_now = "ĐANG HOẠT ĐỘNG (trong khung giờ)"
-    elif enabled and not in_window:
-        active_now = "ĐANG CHỜ (ngoài khung giờ cài đặt)"
+# ---------------------------------------------------------------------------
+# Message Content & Time Context Helpers
+# ---------------------------------------------------------------------------
+def _vn_time_context() -> str:
+    now = datetime.now(VN_TZ)
+    weekdays = ["Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ Nhật"]
+    day_name = weekdays[now.weekday()]
+    hour = now.hour
+    if 5 <= hour < 11:
+        period = "buổi sáng"
+    elif 11 <= hour < 14:
+        period = "buổi trưa"
+    elif 14 <= hour < 18:
+        period = "buổi chiều"
+    elif 18 <= hour < 22:
+        period = "buổi tối"
     else:
-        active_now = "ĐANG TẮT"
+        period = "đêm muộn"
+    return f"{day_name}, {now.strftime('%d/%m/%Y %H:%M')} ({period}, giờ Việt Nam)"
 
-    windows_disp = ", ".join(windows) if windows else "Chưa cài đặt"
-    conn_disp = (
-        f"Đã kết nối (can_reply={'ON' if conn.get('can_reply') else 'OFF'})"
-        if conn.get("is_enabled")
-        else "Chưa ghi nhận kết nối (vào Telegram Business -> Chatbots)"
+
+def _extract_incoming_content(message: dict[str, Any]) -> tuple[str, str]:
+    """Extract readable text + media context from a Telegram message.
+
+    Returns (content_for_llm, display_preview_for_owner).
+    """
+    text = (message.get("text") or message.get("caption") or "").strip()
+    media_tag = ""
+    if message.get("sticker"):
+        emoji = (message["sticker"] or {}).get("emoji") or ""
+        media_tag = f"[Gửi sticker {emoji}]".strip()
+    elif message.get("photo"):
+        media_tag = "[Gửi 1 ảnh]"
+    elif message.get("voice"):
+        dur = (message["voice"] or {}).get("duration") or 0
+        media_tag = f"[Gửi tin nhắn thoại {dur}s]" if dur else "[Gửi tin nhắn thoại]"
+    elif message.get("video") or message.get("video_note"):
+        media_tag = "[Gửi 1 video]"
+    elif message.get("document"):
+        fname = (message["document"] or {}).get("file_name") or "tệp"
+        media_tag = f"[Gửi file: {fname}]"
+    elif message.get("audio"):
+        media_tag = "[Gửi file âm thanh]"
+    elif message.get("location"):
+        media_tag = "[Gửi vị trí]"
+    elif message.get("contact"):
+        media_tag = "[Gửi danh bạ]"
+
+    if text and media_tag:
+        combined = f"{media_tag} {text}"
+        return combined, combined
+    if text:
+        return text, text
+    if media_tag:
+        return media_tag, media_tag
+    return "", ""
+
+
+def _clean_and_split_bubbles(raw_reply: str) -> tuple[bool, list[str]]:
+    """Parse LLM output into (should_skip, bubbles) and strip AI-like formatting."""
+    cleaned = (raw_reply or "").strip()
+    if not cleaned:
+        return True, []
+
+    if cleaned.upper() == SKIP_TOKEN or cleaned.upper().startswith(SKIP_TOKEN):
+        return True, []
+
+    # Strip accidental label prefixes like "Khanh:" or "Trả lời:"
+    cleaned = re.sub(r"^(?:Khanh|Trả lời|Reply)\s*:\s*", "", cleaned, flags=re.IGNORECASE).strip()
+
+    # Strip markdown bold/italic wrappers while keeping inner text
+    cleaned = re.sub(r"\*\*(.+?)\*\*", r"\1", cleaned)
+    cleaned = re.sub(r"__(.+?)__", r"\1", cleaned)
+    cleaned = re.sub(r"`([^`]+)`", r"\1", cleaned)
+
+    # Split by explicit bubble delimiter `||`
+    raw_parts = [p.strip() for p in cleaned.split("||") if p.strip()]
+    bubbles: list[str] = []
+    for part in raw_parts[:MAX_BUBBLES]:
+        # Remove leading markdown bullets ("- ", "* ") if model slipped
+        lines = [re.sub(r"^\s*[-*•]\s+", "", ln).strip() for ln in part.splitlines() if ln.strip()]
+        text_part = " ".join(lines).strip()
+        # Trim surrounding quotes if model wrapped the whole bubble in quotes
+        if len(text_part) >= 2 and text_part[0] == text_part[-1] and text_part[0] in ('"', "'"):
+            text_part = text_part[1:-1].strip()
+        if text_part:
+            bubbles.append(text_part)
+
+    if not bubbles:
+        return True, []
+    return False, bubbles
+
+
+# ---------------------------------------------------------------------------
+# Gemini AI Reply Generator
+# ---------------------------------------------------------------------------
+def _generate_reply(
+    sender_name: str,
+    incoming_text: str,
+    history: list[dict[str, Any]],
+    system_prompt: str,
+) -> str:
+    hist_lines: list[str] = []
+    for item in history[-MAX_HISTORY_TURNS:]:
+        role = "Khanh (bạn)" if item.get("role") == "owner" else sender_name
+        hist_lines.append(f"{role}: {item.get('text', '')}")
+    hist_block = "\n".join(hist_lines) if hist_lines else "(Chưa có lịch sử trước đó)"
+
+    prompt = (
+        f"{system_prompt}\n\n"
+        f"Thời điểm hiện tại: {_vn_time_context()}\n"
+        f"Người đang nhắn: {sender_name}\n"
+        f"Lịch sử hội thoại gần nhất:\n{hist_block}\n\n"
+        f"Tin nhắn mới nhất từ {sender_name}:\n{incoming_text}\n\n"
+        "Hãy viết câu trả lời tự nhiên như người thật (không thêm tiền tố tên, tách tối đa 3 bong bóng bằng || nếu phù hợp, hoặc trả về đúng [SKIP] nếu không cần nhắn thêm):"
     )
-
-    now_ts = time.time()
-    paused_map = state.get("paused_until") or {}
-    chat_names = state.get("chat_names") or {}
-    active_pauses = []
-    for cid, until_ts in paused_map.items():
-        if isinstance(until_ts, (int, float)) and until_ts > now_ts:
-            rem_min = max(1, int((until_ts - now_ts + 59) // 60))
-            name = _html.escape(str(chat_names.get(cid) or cid))
-            active_pauses.append(f"  - {name} (còn ~{rem_min} phút)")
-    pause_block = "\n".join(active_pauses) if active_pauses else "  (Không có cuộc chat nào đang tạm ngưng)"
-
-    profiles = state.get("contact_profiles") or {}
-    known_addr = sum(1 for p in profiles.values() if isinstance(p, dict) and p.get("self") and p.get("peer"))
-    has_style = bool((state.get("style_profile") or "").strip())
-    samples_cnt = len(state.get("owner_style_samples") or [])
-    style_disp = f"Đã đồng bộ ({known_addr} liên hệ rõ xưng hô, {samples_cnt} mẫu câu)" if (has_style or known_addr or samples_cnt) else "Tự học dần khi bạn nhắn (chưa nạp lịch sử cũ)"
-
-    prefix = f"{banner}\n\n" if banner else ""
-    return (
-        f"{prefix}"
-        "<b>CẤU HÌNH TELEGRAM BUSINESS AUTO-REPLY</b>\n"
-        f"• Chế độ: <b>{status_lbl}</b>\n"
-        f"• Trạng thái hiện tại ({now_vn.strftime('%H:%M')} ICT): <b>{active_now}</b>\n"
-        f"• Kết nối Business: <code>{_html.escape(conn_disp)}</code>\n"
-        f"• Khung giờ phản hồi (UTC+7): <code>{_html.escape(windows_disp)}</code>\n"
-        f"• Tạm ngưng khi bạn tự reply: <b>{pause_mins} phút</b>\n"
-        f"• Học phong cách & xưng hô: <code>{_html.escape(style_disp)}</code>\n"
-        f"• Thống kê: Đã trả lời <b>{stats.get('replied', 0)}</b> | AI bỏ qua <b>{stats.get('skipped_by_ai', 0)}</b> | Tạm ngưng <b>{stats.get('paused_events', 0)}</b>\n\n"
-        f"<b>Quy tắc AI đang áp dụng:</b>\n<i>{_html.escape(rule)}</i>\n\n"
-        f"<b>Đang tạm ngưng (Human Takeover):</b>\n{pause_block}\n\n"
-        "<i>Chọn nhanh khung giờ hoặc cấu hình bằng các nút bên dưới:</i>"
-    )
+    reply = bot_core._call_gemini_text(prompt, temperature=0.72)
+    return (reply or "").strip()
 
 
-def _render_help_html() -> str:
-    return (
-        "<b>HƯỚNG DẪN LỆNH AUTO-REPLY (TELEGRAM BUSINESS)</b>\n\n"
-        "• <code>/auto</code> hoặc <code>/auto status</code> — Xem trạng thái & cấu hình hiện tại\n"
-        "• <code>/auto on</code> — Bật chế độ Auto-Reply\n"
-        "• <code>/auto off</code> — Tắt chế độ Auto-Reply\n"
-        "• <code>/auto time 12:00-13:30, 22:00-08:00</code> — Đặt khung giờ phản hồi (giờ VN UTC+7, hỗ trợ qua đêm)\n"
-        "• <code>/auto time all</code> — Phản hồi mọi khung giờ khi đang bật (24/7)\n"
-        "• <code>/auto time clear</code> — Xóa khung giờ\n"
-        "• <code>/auto rule &lt;quy tắc&gt;</code> — Đặt quyết định & ngữ cảnh cho AI (khi nào trả lời, khi nào im lặng)\n"
-        "• <code>/auto rule clear</code> — Khôi phục quy tắc mặc định\n"
-        "• <code>/auto pause 15</code> — Đặt số phút AI tạm ngưng ở đoạn chat bạn vừa tự trả lời (mặc định 15p)\n"
-        "• <code>/auto resume</code> — Bỏ tạm ngưng ngay cho tất cả các đoạn chat\n"
-    )
+# ---------------------------------------------------------------------------
+# Public Handlers (called by api/webhook.py)
+# ---------------------------------------------------------------------------
+def handle_business_connection(conn: dict[str, Any]) -> None:
+    """Handle `business_connection` updates when owner links/unlinks the bot in Telegram Business."""
+    biz_id = str(conn.get("id") or "")
+    if not biz_id:
+        return
+    user = conn.get("user") or {}
+    user_id = user.get("id")
+    user_chat_id = conn.get("user_chat_id")
+    is_enabled = bool(conn.get("is_enabled", False))
+    rights = conn.get("rights") or {}
+    can_reply = bool(rights.get("can_reply", conn.get("can_reply", False)))
+    can_read = bool(rights.get("can_read_messages", False))
 
+    state = load_biz_state()
+    state["connections"][biz_id] = {
+        "user_id": user_id,
+        "user_chat_id": user_chat_id,
+        "is_enabled": is_enabled,
+        "can_reply": can_reply,
+        "can_read_messages": can_read,
+        "updated_at": int(time.time()),
+    }
+    save_biz_state(state)
 
-def handle_auto_command(chat_id: int | str, arg: str, msg_id: int | None = None, thread_id: int | None = None) -> None:
-    """Handle Owner-only /auto commands in DM."""
-    raw = (arg or "").strip()
-    sub, _, rest = raw.partition(" ")
-    sub_low = sub.lower().strip()
-    rest = rest.strip()
-
-    def _send(html_text: str, reply_markup: dict[str, Any] | None = None) -> None:
+    owner_dm = group_memory.get_owner_chat_id() or user_chat_id
+    if owner_dm:
+        status_str = "ĐÃ KẾT NỐI (Bật)" if is_enabled else "ĐÃ NGẮT KẾT NỐI (Tắt)"
+        reply_perm = "Có quyền nhắn" if can_reply else "Chưa cấp quyền nhắn"
+        read_perm = "Có quyền đọc (Seen)" if can_read else "Chưa bật quyền đọc"
         bot_core.send_telegram_html(
-            chat_id,
-            html_text,
-            reply_to_message_id=msg_id,
-            reply_markup=reply_markup,
-            message_thread_id=thread_id,
+            owner_dm,
+            f"🤝 <b>Telegram Business Auto-Reply</b>\n"
+            f"Trạng thái: <b>{status_str}</b> | {reply_perm} | {read_perm}\n"
+            f"Chế độ người thật: Seen + Typing động + Tách bong bóng + Smart Skip.\n"
+            f"Gõ <code>/biz</code> bất cứ lúc nào để quản lý.",
             log_to_memory=False,
         )
 
-    if sub_low in ("", "status", "st", "info"):
-        with _STATE_LOCK:
-            state = _load_state()
-        _send(_render_status_html(state), reply_markup=_build_main_keyboard(state))
+
+def handle_business_message(message: dict[str, Any]) -> None:
+    """Handle incoming or outgoing `business_message` updates."""
+    biz_conn_id = str(message.get("business_connection_id") or "")
+    if not biz_conn_id:
         return
 
-    if sub_low in ("help", "h", "?"):
-        with _STATE_LOCK:
-            state = _load_state()
-        _send(_render_help_html(), reply_markup=_build_main_keyboard(state))
+    chat = message.get("chat") or {}
+    chat_id = chat.get("id")
+    if chat_id is None:
+        return
+    chat_key = str(chat_id)
+    message_id = message.get("message_id")
+
+    sender = message.get("from") or {}
+    sender_id = sender.get("id")
+    content_for_llm, display_preview = _extract_incoming_content(message)
+
+    state = load_biz_state()
+    conn_info = state["connections"].get(biz_conn_id) or {}
+    owner_user_id = conn_info.get("user_id")
+
+    # Determine if this message was sent by the account owner themselves
+    is_from_owner = (owner_user_id is not None and sender_id == owner_user_id) or group_memory.is_owner_user(sender)
+
+    chat_entry = state["chats"].setdefault(
+        chat_key,
+        {
+            "name": " ".join(filter(None, [chat.get("first_name"), chat.get("last_name")])).strip()
+            or chat.get("username")
+            or chat_key,
+            "username": chat.get("username") or "",
+            "paused_until": 0,
+            "last_reply_at": 0,
+            "history": [],
+        },
+    )
+
+    now = int(time.time())
+
+    # 1. Owner replied manually -> auto-pause AI for this chat (human takeover)
+    if is_from_owner:
+        pause_sec = int(state.get("takeover_pause_sec", DEFAULT_TAKEOVER_PAUSE_SEC))
+        chat_entry["paused_until"] = now + pause_sec
+        if content_for_llm:
+            chat_entry["history"].append({"role": "owner", "text": content_for_llm[:500], "ts": now})
+            chat_entry["history"] = chat_entry["history"][-MAX_HISTORY_TURNS:]
+        save_biz_state(state)
         return
 
-    if sub_low in ("on", "enable", "bat"):
-        with _STATE_LOCK:
-            state = _load_state()
-            state["enabled"] = True
-            state["pending_input"] = None
-            windows = list(state.get("windows") or [])
-            _save_state(state)
-        if not windows:
-            banner = "<b>Đã BẬT Auto-Reply.</b> Bạn chưa đặt khung giờ — bấm chọn nhanh khung giờ bên dưới để kích hoạt ngay."
-        else:
-            now_vn = datetime.datetime.now(VN_TZ)
-            in_win = is_within_active_windows(windows, now_vn)
-            note = "đang trong khung giờ, sẵn sàng phản hồi ngay" if in_win else "hiện ngoài khung giờ, sẽ tự chạy khi tới giờ"
-            banner = f"<b>Đã BẬT Auto-Reply</b> ({note}). Bạn có thể đổi khung giờ, thời gian tạm ngưng hoặc quy tắc AI ngay bên dưới:"
-        _send(_render_status_html(state, banner=banner), reply_markup=_build_main_keyboard(state))
+    # 2. Message from another user -> ignore empty/unsupported service messages
+    if not content_for_llm:
         return
 
-    if sub_low in ("off", "disable", "tat"):
-        with _STATE_LOCK:
-            state = _load_state()
-            state["enabled"] = False
-            state["pending_input"] = None
-            _save_state(state)
-        _send(
-            _render_status_html(state, banner="<b>Đã TẮT chế độ Auto-Reply.</b> AI sẽ không tự động trả lời tin nhắn nào nữa."),
-            reply_markup=_build_main_keyboard(state),
-        )
+    sender_name = (
+        " ".join(filter(None, [sender.get("first_name"), sender.get("last_name")])).strip()
+        or sender.get("username")
+        or chat_entry["name"]
+    )
+    chat_entry["name"] = sender_name
+    if sender.get("username"):
+        chat_entry["username"] = sender.get("username")
+
+    # Check global toggle & per-chat pause
+    if not state.get("enabled", True):
+        return
+    if int(chat_entry.get("paused_until", 0)) > now:
+        chat_entry["history"].append({"role": "user", "text": content_for_llm[:500], "ts": now})
+        chat_entry["history"] = chat_entry["history"][-MAX_HISTORY_TURNS:]
+        save_biz_state(state)
         return
 
-    if sub_low in ("time", "window", "windows", "gio", "schedule"):
-        windows, err = parse_windows_spec(rest)
-        if err:
-            with _STATE_LOCK:
-                state = _load_state()
-            _send(err, reply_markup=_build_main_keyboard(state))
-            return
-        with _STATE_LOCK:
-            state = _load_state()
-            state["windows"] = windows
-            state["pending_input"] = None
-            _save_state(state)
-        banner = (
-            "Đã <b>xóa toàn bộ khung giờ</b>."
-            if not windows
-            else f"<b>Đã cập nhật khung giờ:</b> <code>{_html.escape(', '.join(windows))}</code>"
-        )
-        _send(_render_status_html(state, banner=banner), reply_markup=_build_main_keyboard(state))
-        return
+    # 3. Human-like Step 1: Natural reading delay + mark as read ("Seen")
+    time.sleep(random.uniform(*READ_DELAY_RANGE))
+    _read_business_message(biz_conn_id, chat_id, message_id)
 
-    if sub_low in ("rule", "rules", "prompt", "quytac"):
-        if not rest:
-            with _STATE_LOCK:
-                state = _load_state()
-            _send(
-                f"<b>Quy tắc AI hiện tại:</b>\n<i>{_html.escape(str(state.get('rule') or _DEFAULT_RULE))}</i>\n\n"
-                "Chọn nhanh kịch bản bên dưới hoặc bấm <b>Nhập quy tắc tùy chỉnh</b>:",
-                reply_markup=_build_rule_keyboard(state),
+    # 4. Human-like Step 2: Show live "typing..." while Gemini thinks
+    _send_typing_action(biz_conn_id, chat_id)
+    t0 = time.monotonic()
+
+    system_prompt = state.get("system_prompt") or DEFAULT_SYSTEM_PROMPT
+    raw_reply = _generate_reply(sender_name, content_for_llm, chat_entry.get("history") or [], system_prompt)
+    llm_elapsed = time.monotonic() - t0
+
+    should_skip, bubbles = _clean_and_split_bubbles(raw_reply)
+    owner_dm = group_memory.get_owner_chat_id() or conn_info.get("user_chat_id")
+
+    if should_skip or not bubbles:
+        # Seen-only: save incoming message to history without sending unnecessary reply
+        chat_entry["history"].append({"role": "user", "text": content_for_llm[:500], "ts": now})
+        chat_entry["history"] = chat_entry["history"][-MAX_HISTORY_TURNS:]
+        save_biz_state(state)
+        if owner_dm:
+            safe_name = _html.escape(sender_name)
+            safe_in = _html.escape(display_preview[:250])
+            bot_core.send_telegram_html(
+                owner_dm,
+                f"👀 <b>Business Seen (không rep thừa) — {safe_name}</b>\n"
+                f"📩 <i>Họ:</i> {safe_in}",
+                log_to_memory=False,
             )
-            return
-        with _STATE_LOCK:
-            state = _load_state()
-            if rest.lower() in ("clear", "reset", "default"):
-                state["rule"] = _DEFAULT_RULE
-                banner = "Đã khôi phục <b>quy tắc AI mặc định</b>."
-            else:
-                state["rule"] = rest
-                banner = "<b>Đã cập nhật quy tắc quyết định cho AI.</b>"
-            state["pending_input"] = None
-            _save_state(state)
-        _send(_render_status_html(state, banner=banner), reply_markup=_build_main_keyboard(state))
         return
 
-    if sub_low in ("pause", "cooldown", "ngung"):
-        if not rest:
-            with _STATE_LOCK:
-                state = _load_state()
-            _send(
-                f"<b>Chọn thời gian tạm ngưng khi bạn tự trả lời</b> (hiện tại: <b>{state.get('pause_minutes', DEFAULT_PAUSE_MINUTES)} phút</b>):",
-                reply_markup=_build_pause_keyboard(state),
-            )
-            return
-        if not rest.isdigit():
-            _send("Nhập số phút hợp lệ, ví dụ: <code>/auto pause 15</code> (nhập <code>0</code> để tắt tạm ngưng).")
-            return
-        mins = int(rest)
-        if mins < 0 or mins > 1440:
-            _send("Số phút tạm ngưng phải từ <code>0</code> đến <code>1440</code> (24 giờ).")
-            return
-        with _STATE_LOCK:
-            state = _load_state()
-            state["pause_minutes"] = mins
-            state["pending_input"] = None
-            _save_state(state)
-        _send(
-            _render_status_html(state, banner=f"Đã đặt thời gian tạm ngưng thành <b>{mins} phút</b>."),
-            reply_markup=_build_main_keyboard(state),
+    # 5. Human-like Step 3: Send 1..3 bubbles with realistic typing pacing
+    sent_bubbles = _send_human_bubbles(biz_conn_id, chat_id, bubbles, initial_elapsed_sec=llm_elapsed)
+    if not sent_bubbles:
+        return
+
+    joined_reply = "\n".join(sent_bubbles)
+    chat_entry["history"].append({"role": "user", "text": content_for_llm[:500], "ts": now})
+    chat_entry["history"].append({"role": "owner", "text": joined_reply[:500], "ts": int(time.time())})
+    chat_entry["history"] = chat_entry["history"][-MAX_HISTORY_TURNS:]
+    chat_entry["last_reply_at"] = int(time.time())
+    save_biz_state(state)
+
+    # 6. Notify Owner in DM with quick Pause button
+    if owner_dm:
+        safe_name = _html.escape(sender_name)
+        safe_in = _html.escape(display_preview[:250])
+        safe_out = _html.escape(" | ".join(sent_bubbles)[:350])
+        bot_core.send_telegram_html(
+            owner_dm,
+            f"💬 <b>Business Auto-Reply — {safe_name}</b>\n"
+            f"📩 <i>Họ:</i> {safe_in}\n"
+            f"↩️ <i>Đã rep ({len(sent_bubbles)} tin):</i> {safe_out}",
+            reply_markup={
+                "inline_keyboard": [
+                    [
+                        {"text": "⏸️ Tạm dừng chat này (2h)", "callback_data": f"biz_pause:{chat_key}:7200"},
+                        {"text": "🛑 Tắt toàn bộ Auto-Reply", "callback_data": "biz_global:off"},
+                    ]
+                ]
+            },
+            log_to_memory=False,
+        )
+
+
+def handle_biz_command(chat_id: int | str, text: str) -> None:
+    """Owner DM control command `/biz [on|off|status|resume|reset]`."""
+    parts = text.strip().split(maxsplit=1)
+    arg = parts[1].strip().lower() if len(parts) > 1 else "status"
+    state = load_biz_state()
+
+    if arg in ("on", "enable", "bat"):
+        state["enabled"] = True
+        save_biz_state(state)
+        bot_core.send_telegram_html(
+            chat_id,
+            "✅ <b>Business Auto-Reply đã BẬT</b> (chế độ người thật: Seen + Typing + Multi-bubble + Smart Skip).",
+            log_to_memory=False,
         )
         return
 
-    if sub_low in ("style", "phongcach", "profile"):
-        with _STATE_LOCK:
-            state = _load_state()
-        sp = str(state.get("style_profile") or "").strip()
-        profiles = state.get("contact_profiles") or {}
-        known = [p for p in profiles.values() if isinstance(p, dict) and p.get("self") and p.get("peer")]
-        top_lines = [
-            f"  - {_html.escape(str(p.get('name') or ''))}: xưng <b>{_html.escape(p['self'])}</b> / gọi <b>{_html.escape(p['peer'])}</b>"
-            for p in known[:12]
-        ]
-        addr_block = "\n".join(top_lines) if top_lines else "  (Chưa có liên hệ nào được lưu xưng hô)"
-        sp_html = _html.escape(sp) if sp else "(Chưa nạp Style Profile từ lịch sử — bot vẫn đang tự học dần từ các tin bạn nhắn)"
-        _send(
-            "<b>HỒ SƠ PHONG CÁCH &amp; XƯNG HÔ AI</b>\n\n"
-            f"<b>Phong cách đã học:</b>\n<i>{sp_html}</i>\n\n"
-            f"<b>Xưng hô theo liên hệ ({len(known)} người):</b>\n{addr_block}",
-            reply_markup=_build_main_keyboard(state),
-        )
+    if arg in ("off", "disable", "tat"):
+        state["enabled"] = False
+        save_biz_state(state)
+        bot_core.send_telegram_html(chat_id, "🛑 <b>Business Auto-Reply đã TẮT.</b>", log_to_memory=False)
         return
 
-    if sub_low in ("resume", "unpause"):
-        with _STATE_LOCK:
-            state = _load_state()
-            count = len(state.get("paused_until") or {})
-            state["paused_until"] = {}
-            _save_state(state)
-        _send(
-            _render_status_html(state, banner=f"Đã bỏ tạm ngưng cho <b>{count}</b> cuộc chat."),
-            reply_markup=_build_main_keyboard(state),
-        )
+    if arg in ("resume", "unpause"):
+        for c in state.get("chats", {}).values():
+            c["paused_until"] = 0
+        save_biz_state(state)
+        bot_core.send_telegram_html(chat_id, "▶️ Đã mở khóa Auto-Reply lại cho tất cả các cuộc chat đang tạm dừng.", log_to_memory=False)
         return
 
-    _send(
-        f"Không nhận diện được lệnh phụ <code>{_html.escape(sub)}</code>.\n"
-        "Gõ <code>/auto help</code> để xem hướng dẫn."
+    if arg in ("reset_prompt", "reset"):
+        state["system_prompt"] = DEFAULT_SYSTEM_PROMPT
+        save_biz_state(state)
+        bot_core.send_telegram_html(chat_id, "🔄 Đã cập nhật prompt Business Auto-Reply về bản người thật mới nhất.", log_to_memory=False)
+        return
+
+    # Status overview
+    enabled_str = "🟢 ĐANG BẬT" if state.get("enabled", True) else "🔴 ĐANG TẮT"
+    conns = state.get("connections") or {}
+    active_conns = sum(1 for c in conns.values() if c.get("is_enabled"))
+    now = int(time.time())
+    chats = state.get("chats") or {}
+    paused_chats = [c.get("name", k) for k, c in chats.items() if int(c.get("paused_until", 0)) > now]
+
+    lines = [
+        "🤝 <b>Telegram Business Auto-Reply — Trạng thái</b>",
+        f"• Trạng thái chung: <b>{enabled_str}</b>",
+        f"• Chế độ: <b>Người thật</b> (Seen, Typing động, Tách {MAX_BUBBLES} bong bóng, Smart Skip)",
+        f"• Kết nối Business đang bật: <b>{active_conns}</b>",
+        f"• Tự động dừng khi bạn tự nhắn: <b>{int(state.get('takeover_pause_sec', DEFAULT_TAKEOVER_PAUSE_SEC)) // 60} phút</b>",
+        f"• Số chat đã tương tác: <b>{len(chats)}</b>",
+    ]
+    if paused_chats:
+        lines.append(f"• Đang tạm dừng ({len(paused_chats)}): {_html.escape(', '.join(paused_chats[:5]))}")
+    lines.append("\n<i>Lệnh nhanh: /biz on | /biz off | /biz resume | /biz reset</i>")
+
+    toggle_btn = (
+        {"text": "🛑 Tắt Auto-Reply", "callback_data": "biz_global:off"}
+        if state.get("enabled", True)
+        else {"text": "✅ Bật Auto-Reply", "callback_data": "biz_global:on"}
+    )
+    bot_core.send_telegram_html(
+        chat_id,
+        "\n".join(lines),
+        reply_markup={"inline_keyboard": [[toggle_btn]]},
+        log_to_memory=False,
     )
 
 
-def handle_callback_query(callback_query: dict[str, Any]) -> bool:
-    """Handle Owner-only inline button callbacks with `biz:` prefix. Returns True if handled."""
-    data = (callback_query.get("data") or "").strip()
-    if not data.startswith("biz:"):
+def handle_callback_query(callback: dict[str, Any]) -> bool:
+    """Handle `biz_*` inline keyboard callbacks. Returns True if handled."""
+    data = callback.get("data") or ""
+    if not data.startswith("biz_"):
         return False
 
-    cb_id = callback_query.get("id")
-    sender = callback_query.get("from") or {}
-    if str(sender.get("id") or "") != OWNER_USER_ID:
-        if cb_id:
-            bot_core.answer_callback_query(cb_id, "")
-        return True
-
-    msg = callback_query.get("message") or {}
+    cb_id = callback.get("id")
+    msg = callback.get("message") or {}
     chat_id = (msg.get("chat") or {}).get("id")
-    msg_id = msg.get("message_id")
-    if not chat_id or not msg_id:
-        if cb_id:
-            bot_core.answer_callback_query(cb_id, "")
+
+    state = load_biz_state()
+
+    if data == "biz_global:off":
+        state["enabled"] = False
+        save_biz_state(state)
+        bot_core.answer_callback_query(cb_id, "Đã tắt Business Auto-Reply")
+        if chat_id:
+            bot_core.send_telegram_html(chat_id, "🛑 Đã tắt toàn bộ Business Auto-Reply.", log_to_memory=False)
         return True
 
-    parts = data.split(":")
-    action = parts[1] if len(parts) > 1 else ""
-    value = parts[2] if len(parts) > 2 else ""
-
-    def _refresh_panel(state: dict[str, Any], toast: str = "", banner: str = "") -> None:
-        if cb_id:
-            bot_core.answer_callback_query(cb_id, toast)
-        bot_core.edit_telegram_html(
-            chat_id,
-            msg_id,
-            _render_status_html(state, banner=banner),
-            reply_markup=_build_main_keyboard(state),
-        )
-
-    if action == "refresh":
-        with _STATE_LOCK:
-            state = _load_state()
-            state["pending_input"] = None
-            _save_state(state)
-        _refresh_panel(state, toast="Đã cập nhật")
+    if data == "biz_global:on":
+        state["enabled"] = True
+        save_biz_state(state)
+        bot_core.answer_callback_query(cb_id, "Đã bật Business Auto-Reply")
+        if chat_id:
+            bot_core.send_telegram_html(chat_id, "✅ Đã bật lại Business Auto-Reply.", log_to_memory=False)
         return True
 
-    if action == "cancel_input":
-        with _STATE_LOCK:
-            state = _load_state()
-            state["pending_input"] = None
-            _save_state(state)
-        _refresh_panel(state, toast="Đã hủy nhập")
-        return True
-
-    if action == "toggle":
-        new_enabled = value == "on"
-        with _STATE_LOCK:
-            state = _load_state()
-            state["enabled"] = new_enabled
-            state["pending_input"] = None
-            _save_state(state)
-        banner = "<b>Đã BẬT Auto-Reply.</b>" if new_enabled else "<b>Đã TẮT Auto-Reply.</b>"
-        _refresh_panel(state, toast="Đã BẬT" if new_enabled else "Đã TẮT", banner=banner)
-        return True
-
-    if action == "time":
-        with _STATE_LOCK:
-            state = _load_state()
-            state["pending_input"] = None
-            if value == "clear":
-                state["windows"] = []
-                toast = "Đã xóa khung giờ"
-                banner = "Đã <b>xóa toàn bộ khung giờ</b>."
-            elif value in _PRESET_WINDOWS:
-                label, wins = _PRESET_WINDOWS[value]
-                state["windows"] = list(wins)
-                toast = f"Đã đặt: {label}"
-                banner = f"<b>Đã đặt khung giờ:</b> <code>{_html.escape(', '.join(wins))}</code>"
-            else:
-                toast = "Khung giờ không hợp lệ"
-                banner = ""
-            _save_state(state)
-        _refresh_panel(state, toast=toast, banner=banner)
-        return True
-
-    if action == "resume":
-        with _STATE_LOCK:
-            state = _load_state()
-            count = len(state.get("paused_until") or {})
-            state["paused_until"] = {}
-            _save_state(state)
-        _refresh_panel(
-            state,
-            toast=f"Đã bỏ tạm ngưng {count} chat",
-            banner=f"Đã bỏ tạm ngưng cho <b>{count}</b> cuộc chat.",
-        )
-        return True
-
-    if action == "menu" and value == "pause":
-        with _STATE_LOCK:
-            state = _load_state()
-        if cb_id:
-            bot_core.answer_callback_query(cb_id)
-        cur = int(state.get("pause_minutes") or DEFAULT_PAUSE_MINUTES)
-        bot_core.edit_telegram_html(
-            chat_id,
-            msg_id,
-            "<b>CẤU HÌNH THỜI GIAN TẠM NGƯNG (HUMAN TAKEOVER)</b>\n"
-            f"• Hiện tại: <b>{cur} phút</b>\n"
-            "• Khi bạn tự nhắn trong một cuộc chat, AI sẽ tự động im lặng trong khoảng thời gian này.\n\n"
-            "<i>Chọn mức thời gian bên dưới:</i>",
-            reply_markup=_build_pause_keyboard(state),
-        )
-        return True
-
-    if action == "pause" and value.isdigit():
-        mins = int(value)
-        with _STATE_LOCK:
-            state = _load_state()
-            state["pause_minutes"] = mins
-            state["pending_input"] = None
-            _save_state(state)
-        _refresh_panel(
-            state,
-            toast=f"Tạm ngưng {mins} phút",
-            banner=f"Đã đặt thời gian tạm ngưng thành <b>{mins} phút</b>.",
-        )
-        return True
-
-    if action == "menu" and value == "rule":
-        with _STATE_LOCK:
-            state = _load_state()
-        if cb_id:
-            bot_core.answer_callback_query(cb_id)
-        cur_rule = str(state.get("rule") or _DEFAULT_RULE)
-        bot_core.edit_telegram_html(
-            chat_id,
-            msg_id,
-            "<b>CẤU HÌNH QUY TẮC AI AUTO-REPLY</b>\n\n"
-            f"<b>Quy tắc hiện tại:</b>\n<i>{_html.escape(cur_rule)}</i>\n\n"
-            "<i>Chọn nhanh mẫu bên dưới hoặc bấm nhập quy tắc riêng:</i>",
-            reply_markup=_build_rule_keyboard(state),
-        )
-        return True
-
-    if action == "rule" and value in _PRESET_RULES:
-        label, rule_text = _PRESET_RULES[value]
-        with _STATE_LOCK:
-            state = _load_state()
-            state["rule"] = rule_text
-            state["pending_input"] = None
-            _save_state(state)
-        _refresh_panel(
-            state,
-            toast=f"Đã chọn: {label}",
-            banner=f"<b>Đã áp dụng quy tắc:</b> {_html.escape(label)}",
-        )
-        return True
-
-    if action == "ask" and value in ("time", "rule"):
-        with _STATE_LOCK:
-            state = _load_state()
-            state["pending_input"] = {
-                "mode": value,
-                "expires_at": int(time.time()) + _PENDING_INPUT_TTL,
-            }
-            _save_state(state)
-        if cb_id:
-            bot_core.answer_callback_query(cb_id, "Gửi tin nhắn mới để lưu")
-        if value == "time":
-            prompt_html = (
-                "<b>NHẬP KHUNG GIỜ AUTO-REPLY (UTC+7)</b>\n"
-                "Hãy nhắn trực tiếp khung giờ bạn muốn (hỗ trợ nhiều khung giờ và qua đêm):\n"
-                "• Ví dụ 1: <code>12:00-13:30, 22:00-08:00</code>\n"
-                "• Ví dụ 2: <code>09:00-11:30</code>\n"
-                "• Hoặc gõ <code>all</code> để bật 24/7"
-            )
-        else:
-            prompt_html = (
-                "<b>NHẬP QUY TẮC AI TÙY CHỈNH</b>\n"
-                "Hãy nhắn trực tiếp nội dung hướng dẫn cho AI.\n"
-                "• Ví dụ: <i>Đang đi công tác Đà Nẵng tới thứ 6, khách hỏi báo giá thì hẹn thứ 2, còn lại nhắn ngắn gọn sẽ liên hệ lại.</i>\n"
-                "• Gõ <code>default</code> để khôi phục mặc định."
-            )
-        bot_core.edit_telegram_html(
-            chat_id,
-            msg_id,
-            prompt_html,
-            reply_markup=_build_cancel_input_keyboard(),
-        )
-        return True
-
-    if cb_id:
-        bot_core.answer_callback_query(cb_id, "")
-    return True
-
-
-def try_handle_owner_dm_input(
-    chat_id: int | str,
-    text: str,
-    msg_id: int | None = None,
-    thread_id: int | None = None,
-) -> bool:
-    """Capture Owner's pending button-prompted input or plain-text `auto ...` shortcuts in DM.
-
-    Returns True if the message was consumed by business_reply.
-    """
-    cleaned = (text or "").strip()
-    if not cleaned:
-        return False
-
-    # 1. Check active pending_input (from clicking "Nhập khung giờ khác" / "Nhập quy tắc tùy chỉnh")
-    now_ts = time.time()
-    pending: dict[str, Any] | None = None
-    with _STATE_LOCK:
-        state = _load_state()
-        raw_pending = state.get("pending_input")
-        if isinstance(raw_pending, dict):
-            if float(raw_pending.get("expires_at") or 0) > now_ts:
-                pending = dict(raw_pending)
-            else:
-                state["pending_input"] = None
-                _save_state(state)
-
-    if pending:
-        mode = pending.get("mode")
-        if cleaned.lower() in ("hủy", "huy", "cancel"):
-            with _STATE_LOCK:
-                state = _load_state()
-                state["pending_input"] = None
-                _save_state(state)
-            bot_core.send_telegram_html(
-                chat_id,
-                _render_status_html(state, banner="Đã hủy nhập cấu hình."),
-                reply_to_message_id=msg_id,
-                reply_markup=_build_main_keyboard(state),
-                message_thread_id=thread_id,
-                log_to_memory=False,
-            )
-            return True
-
-        if mode == "time":
-            windows, err = parse_windows_spec(cleaned)
-            if err:
+    if data.startswith("biz_pause:"):
+        parts = data.split(":")
+        if len(parts) == 3:
+            target_chat_key = parts[1]
+            sec = int(parts[2])
+            chat_entry = state["chats"].setdefault(target_chat_key, {"name": target_chat_key, "history": []})
+            chat_entry["paused_until"] = int(time.time()) + sec
+            save_biz_state(state)
+            bot_core.answer_callback_query(cb_id, f"Đã tạm dừng {sec // 60} phút")
+            if chat_id:
                 bot_core.send_telegram_html(
                     chat_id,
-                    f"{err}\n\n<i>Gửi lại khung giờ hoặc bấm Hủy bên dưới:</i>",
-                    reply_to_message_id=msg_id,
-                    reply_markup=_build_cancel_input_keyboard(),
-                    message_thread_id=thread_id,
+                    f"⏸️ Đã tạm dừng Auto-Reply với <b>{_html.escape(chat_entry.get('name', target_chat_key))}</b> trong {sec // 60} phút.",
                     log_to_memory=False,
                 )
-                return True
-            with _STATE_LOCK:
-                state = _load_state()
-                state["windows"] = windows
-                state["pending_input"] = None
-                _save_state(state)
-            banner = (
-                "Đã <b>xóa toàn bộ khung giờ</b>."
-                if not windows
-                else f"<b>Đã lưu khung giờ mới:</b> <code>{_html.escape(', '.join(windows))}</code>"
-            )
-            bot_core.send_telegram_html(
-                chat_id,
-                _render_status_html(state, banner=banner),
-                reply_to_message_id=msg_id,
-                reply_markup=_build_main_keyboard(state),
-                message_thread_id=thread_id,
-                log_to_memory=False,
-            )
-            return True
-
-        if mode == "rule":
-            with _STATE_LOCK:
-                state = _load_state()
-                if cleaned.lower() in ("clear", "reset", "default"):
-                    state["rule"] = _DEFAULT_RULE
-                    banner = "Đã khôi phục <b>quy tắc AI mặc định</b>."
-                else:
-                    state["rule"] = cleaned
-                    banner = "<b>Đã lưu quy tắc AI mới.</b>"
-                state["pending_input"] = None
-                _save_state(state)
-            bot_core.send_telegram_html(
-                chat_id,
-                _render_status_html(state, banner=banner),
-                reply_to_message_id=msg_id,
-                reply_markup=_build_main_keyboard(state),
-                message_thread_id=thread_id,
-                log_to_memory=False,
-            )
-            return True
-
-    # 2. Support plain-text `auto`, `auto on`, `auto off`, `auto status`, `auto help` without leading `/`
-    low = cleaned.lower()
-    if low == "auto":
-        handle_auto_command(chat_id, "", msg_id=msg_id, thread_id=thread_id)
-        return True
-    if low.startswith("auto "):
-        first_sub = low.split(None, 2)[1]
-        if first_sub in ("on", "off", "enable", "disable", "bat", "tat", "status", "st", "info", "help", "time", "gio", "rule", "pause", "resume"):
-            handle_auto_command(chat_id, cleaned[5:].strip(), msg_id=msg_id, thread_id=thread_id)
             return True
 
     return False

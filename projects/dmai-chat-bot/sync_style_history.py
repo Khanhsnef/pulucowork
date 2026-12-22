@@ -18,7 +18,9 @@ import asyncio
 import json
 import os
 import re
+import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -160,10 +162,15 @@ def _call_gemini(prompt: str, system_prompt: str, api_key: str, model: str = "ge
     return ""
 
 
-async def scan_telegram_history(max_dialogs: int = 60, msgs_per_chat: int = 30) -> dict[str, Any]:
+async def scan_telegram_history(
+    max_dialogs: int = 80,
+    msgs_per_chat: int = 30,
+    api_id_override: int = 0,
+    api_hash_override: str = "",
+) -> dict[str, Any]:
     load_dotenv(USERBOT_DIR / ".env")
-    api_id = int(os.getenv("TG_API_ID", "0"))
-    api_hash = os.getenv("TG_API_HASH", "").strip()
+    api_id = api_id_override or int(os.getenv("TG_API_ID", "0"))
+    api_hash = api_hash_override.strip() or os.getenv("TG_API_HASH", "").strip()
     session_name = os.getenv("TG_SESSION_NAME", "khanh_userbot").strip()
     session_path = str(USERBOT_DIR / session_name)
     gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
@@ -174,8 +181,12 @@ async def scan_telegram_history(max_dialogs: int = 60, msgs_per_chat: int = 30) 
     client = TelegramClient(session_path, api_id, api_hash)
     await client.connect()
     if not await client.is_user_authorized():
-        await client.disconnect()
-        raise RuntimeError("Telethon session is not authorized")
+        if sys.stdin.isatty():
+            print("Phien Telethon chua dang nhap. Nhap so dien thoai (VD: +84...) va ma OTP tu Telegram:")
+            await client.start()
+        else:
+            await client.disconnect()
+            raise RuntimeError("Telethon session is not authorized. Run interactively in Terminal to enter phone & OTP.")
 
     me = await client.get_me()
     owner_name = f"{me.first_name or ''} {me.last_name or ''}".strip() or (me.username or "Owner")
@@ -279,9 +290,37 @@ async def scan_telegram_history(max_dialogs: int = 60, msgs_per_chat: int = 30) 
     }
 
 
-def push_to_gist(sync_data: dict[str, Any], new_rule: str | None = None) -> None:
+def _ensure_gist_env() -> tuple[str, str]:
     gist_id = os.environ.get("MEMORY_GIST_ID", "").strip()
     gist_token = os.environ.get("MEMORY_GIST_TOKEN", "").strip()
+    if gist_id and gist_token and gist_id != "[SENSITIVE]" and gist_token != "[SENSITIVE]":
+        return gist_id, gist_token
+
+    # Fallback: use gh CLI token + auto-discover DMAIChat_Bot Gist
+    try:
+        gh_token = subprocess.check_output(["gh", "auth", "token"], text=True, stderr=subprocess.DEVNULL).strip()
+        if gh_token:
+            req = urllib.request.Request(
+                "https://api.github.com/gists?per_page=30",
+                headers={
+                    "Authorization": f"Bearer {gh_token}",
+                    "Accept": "application/vnd.github+json",
+                    "User-Agent": "dmai-style-sync",
+                },
+            )
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                gists = json.loads(resp.read().decode("utf-8"))
+            for g in gists:
+                files = g.get("files") or {}
+                if GIST_FILENAME in files or "DMAIChat_Bot" in (g.get("description") or ""):
+                    return g["id"], gh_token
+    except Exception as exc:
+        print(f"Khong lay duoc Gist qua gh CLI: {exc}", file=sys.stderr)
+    return "", ""
+
+
+def push_to_gist(sync_data: dict[str, Any], new_rule: str | None = None) -> None:
+    gist_id, gist_token = _ensure_gist_env()
     if not gist_id or not gist_token:
         raise RuntimeError("Missing MEMORY_GIST_ID or MEMORY_GIST_TOKEN in environment")
 
@@ -473,17 +512,26 @@ def scan_telegram_desktop_export(export_path: Path, max_dialogs: int = 100, msgs
 def main() -> None:
     parser = argparse.ArgumentParser(description="Sync Telegram private chat style & addressing to DMAI Business Auto-Reply")
     parser.add_argument("--from-export", type=str, default="", help="Path to Telegram Desktop result.json export (no OTP needed)")
-    parser.add_argument("--max-dialogs", type=int, default=60, help="Max private 1-on-1 chats to scan (default: 60)")
+    parser.add_argument("--api-id", type=int, default=0, help="Telegram API ID (optional, defaults to telegram-auto-reply/.env)")
+    parser.add_argument("--api-hash", type=str, default="", help="Telegram API Hash (optional, defaults to telegram-auto-reply/.env)")
+    parser.add_argument("--max-dialogs", "--limit-chats", dest="max_dialogs", type=int, default=80, help="Max private 1-on-1 chats to scan (default: 80)")
     parser.add_argument("--msgs-per-chat", type=int, default=30, help="Messages per chat to inspect (default: 30)")
     parser.add_argument("--out", type=str, default=str(DEFAULT_OUT), help="Output JSON path")
-    parser.add_argument("--push-gist", action="store_true", help="Push merged state to GitHub Gist")
+    parser.add_argument("--push-gist", "--sync-gist", dest="push_gist", action="store_true", help="Push merged state to GitHub Gist")
     parser.add_argument("--set-rule", type=str, default="", help="Optional new AI rule to set in Gist")
     args = parser.parse_args()
 
     if args.from_export:
         result = scan_telegram_desktop_export(Path(args.from_export), max_dialogs=args.max_dialogs, msgs_per_chat=args.msgs_per_chat)
     else:
-        result = asyncio.run(scan_telegram_history(max_dialogs=args.max_dialogs, msgs_per_chat=args.msgs_per_chat))
+        result = asyncio.run(
+            scan_telegram_history(
+                max_dialogs=args.max_dialogs,
+                msgs_per_chat=args.msgs_per_chat,
+                api_id_override=args.api_id,
+                api_hash_override=args.api_hash,
+            )
+        )
     out_path = Path(args.out)
     out_path.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
 

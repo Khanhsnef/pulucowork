@@ -60,7 +60,48 @@ API_BASE = f"https://api.telegram.org/bot{BOT_TOKEN}"
 # Cache owner user_id theo business_connection_id để tránh bot tự trả lời tin nhắn do chính chủ gửi
 CONNECTION_OWNER: dict[str, int] = {}
 CHAT_HISTORY: dict[int, deque[str]] = {}
+CONTACT_PROFILES: dict[int, dict[str, Any]] = {}
 LAST_REPLIED: dict[int, float] = {}
+
+CONTACT_CONTEXT_FILE = BASE_DIR / "contact_context.json"
+STYLE_PROFILE_FILE = BASE_DIR / "style_profile.txt"
+
+
+def load_pretrained_context() -> None:
+    """Nạp trước lịch sử 1-1 và hồ sơ xưng hô từ file quét chỉ đọc (nếu có)."""
+    global SYSTEM_PROMPT
+
+    if STYLE_PROFILE_FILE.exists():
+        try:
+            style_text = STYLE_PROFILE_FILE.read_text(encoding="utf-8").strip()
+            if style_text:
+                SYSTEM_PROMPT = (
+                    f"{SYSTEM_PROMPT}\n\n"
+                    f"--- PHONG CÁCH NHẮN TIN THỰC TẾ CỦA CHỦ TÀI KHOẢN ---\n"
+                    f"{style_text[:1500]}"
+                )
+                log.info("Đã nạp style_profile.txt vào SYSTEM_PROMPT.")
+        except Exception as exc:
+            log.warning("Không đọc được style_profile.txt: %s", exc)
+
+    if CONTACT_CONTEXT_FILE.exists():
+        try:
+            data = json.loads(CONTACT_CONTEXT_FILE.read_text(encoding="utf-8"))
+            contacts = data.get("contacts", {})
+            loaded = 0
+            for uid_str, info in contacts.items():
+                try:
+                    uid = int(uid_str)
+                except ValueError:
+                    continue
+                CONTACT_PROFILES[uid] = info
+                recent = info.get("recent_messages") or []
+                if recent:
+                    CHAT_HISTORY[uid] = deque(recent[-max(CONTEXT_MESSAGES, 1):], maxlen=max(CONTEXT_MESSAGES, 1))
+                loaded += 1
+            log.info("Đã nạp ngữ cảnh khởi động cho %s cuộc chat 1-1 từ contact_context.json.", loaded)
+        except Exception as exc:
+            log.warning("Không đọc được contact_context.json: %s", exc)
 
 
 def tg_api(method: str, payload: Optional[dict[str, Any]] = None, timeout: int = 35) -> dict[str, Any]:
@@ -155,9 +196,16 @@ def _call_openai(prompt_body: str) -> Optional[str]:
     return None
 
 
-def generate_ai_reply(sender_name: str, history_lines: list[str], message_text: str) -> str:
+def generate_ai_reply(
+    sender_name: str,
+    history_lines: list[str],
+    message_text: str,
+    pronoun_hint: str = "",
+) -> str:
+    pronoun_block = f"Gợi ý xưng hô với người này: {pronoun_hint}\n" if pronoun_hint else ""
     prompt_body = (
         f"Người nhắn (chat 1-1): {sender_name}\n"
+        f"{pronoun_block}"
         f"Lịch sử gần nhất:\n" + ("\n".join(history_lines) if history_lines else "(không có)") + "\n\n"
         f"Tin nhắn mới cần trả lời:\n{message_text}"
     )
@@ -219,7 +267,15 @@ async def handle_business_message(msg: dict[str, Any]) -> None:
         10,
     )
 
-    reply_text = await asyncio.to_thread(generate_ai_reply, sender_name, context_snapshot, text)
+    profile = CONTACT_PROFILES.get(chat_id) or CONTACT_PROFILES.get(sender_id) or {}
+    pronoun_hint = profile.get("pronoun_hint", "")
+    reply_text = await asyncio.to_thread(
+        generate_ai_reply,
+        sender_name,
+        context_snapshot,
+        text,
+        pronoun_hint,
+    )
     await asyncio.sleep(random.uniform(1.0, 2.5))
 
     res = await asyncio.to_thread(
@@ -246,6 +302,7 @@ async def poll_loop() -> None:
             "Thiếu TG_BOT_TOKEN trong .env. Tạo bot qua @BotFather, bật Business Mode rồi dán token vào TG_BOT_TOKEN."
         )
 
+    load_pretrained_context()
     me = await asyncio.to_thread(tg_api, "getMe", None, 15)
     if not me.get("ok"):
         raise SystemExit(f"Không xác thực được TG_BOT_TOKEN: {me.get('description')}")
