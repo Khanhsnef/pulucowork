@@ -18,7 +18,6 @@ import bot_core  # noqa: E402
 import group_memory  # noqa: E402
 import ops_metrics  # noqa: E402
 import realtime_metrics  # noqa: E402
-import zalo_adapter  # noqa: E402
 
 
 def _handle_my_chat_member(update_member: dict[str, Any]) -> None:
@@ -181,7 +180,6 @@ def process_update(update: dict[str, Any]) -> None:
         owner_only_cmds = {
             "/reply", "/rep", "/todo", "/mentions", "/tasks",
             "/groups", "/sendto", "/clear_group",
-            "/zalo_groups", "/zalo_add", "/zalo_del", "/zalo_sync",
             "/mac", "/health", "/mac_clean", "/status", "/whoami",
         }
         if not is_owner and cmd in owner_only_cmds:
@@ -501,7 +499,6 @@ class handler(BaseHTTPRequestHandler):
                 "bot_configured": bool(bot_core.TOKEN),
                 "owner_only": bool(group_memory.OWNER_USER_ID),
                 "open_groups": sorted(group_memory.OPEN_GROUP_IDS),
-                "zalo_adapter_mode": zalo_adapter.get_adapter_mode(),
                 "realtime_mode": realtime_metrics.get_realtime_mode(),
                 "ops_d1_sync": ops_metrics.get_d1_sync_status(),
                 "realtime_cards": list(realtime_metrics.ALL_CARD_IDS),
