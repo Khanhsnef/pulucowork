@@ -4,6 +4,8 @@ import logging
 import os
 import random
 import time
+import urllib.error
+import urllib.request
 from pathlib import Path
 from typing import Optional
 
@@ -24,10 +26,16 @@ API_ID = int(os.getenv("TG_API_ID", "0"))
 API_HASH = os.getenv("TG_API_HASH", "").strip()
 SESSION_PATH = str(BASE_DIR / os.getenv("TG_SESSION_NAME", "khanh_userbot"))
 
+AI_PROVIDER = os.getenv("AI_PROVIDER", "gemini").strip().lower()
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3-flash-preview").strip()
+GEMINI_FALLBACK_MODELS = [
+    m.strip()
+    for m in os.getenv("GEMINI_FALLBACK_MODELS", "gemini-2.5-flash,gemini-2.5-flash-lite").split(",")
+    if m.strip()
+]
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "").strip()
-OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4o-mini").strip()
+OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4.1").strip()
 
 SYSTEM_PROMPT = os.getenv(
     "AI_SYSTEM_PROMPT",
@@ -59,6 +67,7 @@ def load_state() -> dict:
     default_state = {
         "enabled": True,
         "mode": os.getenv("DEFAULT_MODE", "draft").lower(),  # "draft" hoặc "auto"
+        "provider": AI_PROVIDER if AI_PROVIDER in ("gemini", "openai") else "gemini",
         "allowed_groups": [],
     }
     if not STATE_FILE.exists():
@@ -85,6 +94,66 @@ PENDING_DRAFTS: dict[int, dict] = {}
 DRAFT_COUNTER = 0
 
 
+def _call_gemini(prompt_body: str) -> Optional[str]:
+    if not GEMINI_API_KEY:
+        return None
+    models_to_try = list(dict.fromkeys([GEMINI_MODEL, *GEMINI_FALLBACK_MODELS]))
+    payload = {
+        "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
+        "contents": [{"role": "user", "parts": [{"text": prompt_body}]}],
+        "generationConfig": {"temperature": 0.4},
+    }
+    encoded = json.dumps(payload).encode("utf-8")
+    for model_name in models_to_try:
+        url = (
+            f"https://generativelanguage.googleapis.com/v1beta/models/"
+            f"{model_name}:generateContent?key={GEMINI_API_KEY}"
+        )
+        req = urllib.request.Request(
+            url,
+            data=encoded,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            parts = data["candidates"][0]["content"]["parts"]
+            text = "".join(p.get("text", "") for p in parts if not p.get("thought")).strip()
+            if text:
+                return text
+        except urllib.error.HTTPError as exc:
+            err_body = exc.read().decode("utf-8", errors="replace")[:180]
+            log.warning("Lỗi gọi Gemini API (%s) HTTP %s: %s", model_name, exc.code, err_body)
+        except Exception as exc:
+            log.warning("Lỗi gọi Gemini API (%s): %s", model_name, exc)
+    return None
+
+
+def _call_openai(prompt_body: str) -> Optional[str]:
+    if not OPENAI_API_KEY:
+        return None
+    try:
+        from openai import OpenAI
+
+        oclient = OpenAI(api_key=OPENAI_API_KEY)
+        resp = oclient.chat.completions.create(
+            model=OPENAI_MODEL,
+            messages=[
+                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "user", "content": prompt_body},
+            ],
+            temperature=0.4,
+            max_tokens=300,
+        )
+        content = resp.choices[0].message.content
+        if content:
+            return content.strip()
+    except Exception as exc:
+        log.error("Lỗi gọi OpenAI API (%s): %s", OPENAI_MODEL, exc)
+    return None
+
+
 def generate_ai_reply(sender_name: str, group_title: str, context_lines: list[str], message_text: str) -> str:
     prompt_body = (
         f"Nhóm: {group_title}\n"
@@ -93,44 +162,13 @@ def generate_ai_reply(sender_name: str, group_title: str, context_lines: list[st
         f"Tin nhắn cần trả lời:\n{message_text}"
     )
 
-    if GEMINI_API_KEY:
-        try:
-            from google import genai
-            from google.genai import types
+    primary = STATE.get("provider", AI_PROVIDER)
+    order = ("openai", "gemini") if primary == "openai" else ("gemini", "openai")
 
-            gclient = genai.Client(api_key=GEMINI_API_KEY)
-            resp = gclient.models.generate_content(
-                model=GEMINI_MODEL,
-                contents=prompt_body,
-                config=types.GenerateContentConfig(
-                    system_instruction=SYSTEM_PROMPT,
-                    temperature=0.4,
-                ),
-            )
-            if resp.text:
-                return resp.text.strip()
-        except Exception as exc:
-            log.error("Lỗi gọi Gemini API: %s", exc)
-
-    if OPENAI_API_KEY:
-        try:
-            from openai import OpenAI
-
-            oclient = OpenAI(api_key=OPENAI_API_KEY)
-            resp = oclient.chat.completions.create(
-                model=OPENAI_MODEL,
-                messages=[
-                    {"role": "system", "content": SYSTEM_PROMPT},
-                    {"role": "user", "content": prompt_body},
-                ],
-                temperature=0.4,
-                max_tokens=250,
-            )
-            content = resp.choices[0].message.content
-            if content:
-                return content.strip()
-        except Exception as exc:
-            log.error("Lỗi gọi OpenAI API: %s", exc)
+    for provider in order:
+        reply = _call_gemini(prompt_body) if provider == "gemini" else _call_openai(prompt_body)
+        if reply:
+            return reply
 
     return FALLBACK_TEMPLATE.format(sender=sender_name)
 
@@ -155,6 +193,7 @@ async def cmd_help(event):
         "/status - Xem trạng thái bot\n"
         "/auto on | /auto off - Bật hoặc tắt theo dõi nhóm\n"
         "/mode draft | /mode auto - Chọn duyệt tay hoặc tự gửi thẳng\n"
+        "/ai gemini | /ai openai - Đổi AI ưu tiên (tự fallback nếu lỗi)\n"
         "/send <id> - Gửi bản nháp theo ID\n"
         "/send <id> <nội dung mới> - Sửa nội dung rồi gửi\n"
         "/skip <id> - Hủy bản nháp\n"
@@ -167,11 +206,15 @@ async def cmd_help(event):
 
 @client.on(events.NewMessage(chats="me", pattern=r"^/status$"))
 async def cmd_status(event):
-    ai_provider = (
-        f"Gemini ({GEMINI_MODEL})"
-        if GEMINI_API_KEY
-        else (f"OpenAI ({OPENAI_MODEL})" if OPENAI_API_KEY else "Template cố định (chưa gắn AI key)")
-    )
+    primary = STATE.get("provider", AI_PROVIDER)
+    if primary == "openai" and OPENAI_API_KEY:
+        ai_provider = f"OpenAI ({OPENAI_MODEL}) -> fallback Gemini ({GEMINI_MODEL})" if GEMINI_API_KEY else f"OpenAI ({OPENAI_MODEL})"
+    elif GEMINI_API_KEY:
+        ai_provider = f"Gemini ({GEMINI_MODEL}) -> fallback OpenAI ({OPENAI_MODEL})" if OPENAI_API_KEY else f"Gemini ({GEMINI_MODEL})"
+    elif OPENAI_API_KEY:
+        ai_provider = f"OpenAI ({OPENAI_MODEL})"
+    else:
+        ai_provider = "Template cố định (chưa gắn AI key)"
     await event.reply(
         f"Trạng thái: {'ON' if STATE['enabled'] else 'OFF'}\n"
         f"Chế độ: {STATE['mode'].upper()}\n"
@@ -180,6 +223,15 @@ async def cmd_status(event):
         f"Whitelist groups: {STATE['allowed_groups'] or 'TẤT CẢ NHÓM'}\n"
         f"Bản nháp đang chờ duyệt: {len(PENDING_DRAFTS)}"
     )
+
+
+@client.on(events.NewMessage(chats="me", pattern=r"^/ai\s+(gemini|openai)$"))
+async def cmd_ai_provider(event):
+    provider = event.pattern_match.group(1).lower()
+    STATE["provider"] = provider
+    save_state(STATE)
+    model_name = GEMINI_MODEL if provider == "gemini" else OPENAI_MODEL
+    await event.reply(f"Đã đổi AI ưu tiên sang: {provider.upper()} ({model_name}).")
 
 
 @client.on(events.NewMessage(chats="me", pattern=r"^/auto\s+(on|off)$"))
