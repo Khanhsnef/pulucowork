@@ -2541,7 +2541,16 @@ def main():
             url = f"https://api.telegram.org/bot{TOKEN}/getUpdates"
             params = {
                 "timeout": 20,
-                "allowed_updates": json.dumps(["message", "edited_message", "callback_query", "my_chat_member"]),
+                "allowed_updates": json.dumps([
+                    "message",
+                    "edited_message",
+                    "callback_query",
+                    "my_chat_member",
+                    "business_connection",
+                    "business_message",
+                    "edited_business_message",
+                    "deleted_business_messages",
+                ]),
             }
             if offset:
                 params["offset"] = offset

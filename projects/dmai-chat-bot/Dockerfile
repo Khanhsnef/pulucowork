@@ -16,7 +16,7 @@ COPY requirements.txt /app/requirements.txt
 RUN pip install --no-cache-dir -r /app/requirements.txt
 
 COPY api /app/api
-COPY bot_core.py group_memory.py ops_metrics.py realtime_metrics.py server.py /app/
+COPY bot_core.py business_reply.py group_memory.py ops_metrics.py realtime_metrics.py server.py /app/
 
 RUN mkdir -p /data
 

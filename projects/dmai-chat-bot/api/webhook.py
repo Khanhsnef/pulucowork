@@ -15,6 +15,7 @@ if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
 import bot_core  # noqa: E402
+import business_reply  # noqa: E402
 import group_memory  # noqa: E402
 import ops_metrics  # noqa: E402
 import realtime_metrics  # noqa: E402
@@ -84,14 +85,26 @@ def _handle_my_chat_member(update_member: dict[str, Any]) -> None:
 
 def process_update(update: dict[str, Any]) -> None:
     """Process a single Telegram update (DM, Group, Callback, Membership)."""
-    # 1. Inline keyboard callbacks (DM draft approval, group picker, etc.)
+    # 1. Inline keyboard callbacks (Business Auto-Reply isolated first, then DM draft approval / group picker)
     if update.get("callback_query"):
+        if business_reply.handle_callback_query(update["callback_query"]):
+            return
         bot_core.handle_callback_query(update["callback_query"])
         return
 
     # 2. Bot added to / removed from a group
     if update.get("my_chat_member"):
         _handle_my_chat_member(update["my_chat_member"])
+        return
+
+    # 2b. Telegram Business connection / message (strictly isolated module)
+    if update.get("business_connection"):
+        business_reply.handle_business_connection(update["business_connection"])
+        return
+    if update.get("business_message"):
+        business_reply.handle_business_message(update["business_message"])
+        return
+    if update.get("edited_business_message") or update.get("deleted_business_messages"):
         return
 
     # 3. Regular or edited message
@@ -181,8 +194,13 @@ def process_update(update: dict[str, Any]) -> None:
             "/reply", "/rep", "/todo", "/mentions", "/tasks",
             "/groups", "/sendto", "/clear_group",
             "/mac", "/health", "/mac_clean", "/status", "/whoami",
+            "/auto", "/autoreply", "/business",
         }
         if not is_owner and cmd in owner_only_cmds:
+            return
+
+        if cmd in ("/auto", "/autoreply", "/business"):
+            business_reply.handle_auto_command(chat_id, arg, msg_id=msg_id, thread_id=thread_id)
             return
 
         if cmd in ("/rt", "/realtime", "/live", "/now"):
@@ -377,6 +395,9 @@ def process_update(update: dict[str, Any]) -> None:
 
         bot_core.handle_command(chat_id, text, msg_id, message=message)
     else:
+        if is_owner and not is_group:
+            if business_reply.try_handle_owner_dm_input(chat_id, text, msg_id=msg_id, thread_id=thread_id):
+                return
         bot_core.handle_natural_message(chat_id, text, msg_id, message)
 
 
