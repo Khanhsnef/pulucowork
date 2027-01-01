@@ -1,50 +1,50 @@
-🚀 *SGN Ops Daily Pulse — 30-Dec-2026*
+🚀 *SGN Ops Daily Pulse — 31-Dec-2026*
 
 *Tóm tắt nhanh hôm qua*
-• Request: *83,415* | DoD ▲11.1% | WoW ▼2.5%
-• Demand: *68,687* | DoD ▲9.4%
-• FR: *82.3%* | DoD ▼1.3%
-• Active: *7,351* | DoD ▲2.0%
-• Supply Hours: *45,445* | DoD ▲4.9%
-• Productivity: *8.8* | DoD ▲8.6%
+• Request: *99,808* | DoD ▲19.7% | WoW ▲11.8%
+• Demand: *73,964* | DoD ▲7.7%
+• FR: *74.1%* | DoD ▼8.2%
+• Active: *7,084* | DoD ▼3.6%
+• Supply Hours: *44,243* | DoD ▼2.6%
+• Productivity: *9.8* | DoD ▲11.4%
 
 *Nhận định ngắn*
-• FR đạt ngưỡng 81%
-• Demand bám Request tốt
-• Supply pool ổn định hơn hôm trước
+• FR dưới ngưỡng 81%, cần soi channel/segment kéo tụt
+• Demand/Request còn thấp, ưu tiên xử lý fulfillment
+• Theo dõi supply/online hours vì có tín hiệu giảm DoD
 
 ---
 
-🏛️ OPS EXECUTIVE REPORT — 2026-12-30
-DoD vs 2026-12-29 | WoW vs 2026-12-23 | 3 Sheets Live
+🏛️ OPS EXECUTIVE REPORT — 2026-12-31
+DoD vs 2026-12-30 | WoW vs 2026-12-24 | 3 Sheets Live
 ━━━━━━━━━━━━━━━━━━━━
 
 🌐 NW (Toàn Quốc) 🔴
-• Demand: 152,296 (▲+12.1% DoD, ▲+6.0% WoW) | AR 88.3% | FR 77.9% (▼-2.3pp) | Thấp nhất: GHN 64.7%
-• Supply: 15,408 TX (▲+3.0% DoD, ▼-0.1% WoW) | Core 68% • Ret 3,498 • New 1,372
-• Driver: 245k/TX (▲+5.7%) | EPH 43.7k | PPH 1.45 | Util 75% | AA 44% | LCD 46% | CR 11.2%
+• Demand: 187,797 (▲+23.3% DoD, ▲+23.8% WoW) | AR 77.6% | FR 67.7% (▼-10.2pp) | Thấp nhất: MP 59.6%
+• Supply: 14,669 TX (▼-4.8% DoD, ▼-3.0% WoW) | Core 70% • Ret 3,231 • New 1,213
+• Driver: 276k/TX (▲+12.4%) | EPH 47.6k | PPH 1.58 | Util 75% | AA 45% | LCD 46% | CR 11.2%
 
-🏙️ SGN 🟡
-• Demand: 76,002 (▲+11.6% DoD, ▲+4.3% WoW) | AR 93.9% | FR 82.2% (▼-1.7pp) | Thấp nhất: GHN 60.0%
-• Supply: 7,532 TX (▲+2.0% DoD, ▲+1.0% WoW) | Core 74% • Ret 1,439 • New 549
-• Driver: 259k/TX (▲+7.9%) | EPH 42.0k | PPH 1.42 | Util 76% | AA 64% | LCD 39% | CR 13.1%
+🏙️ SGN 🔴
+• Demand: 92,831 (▲+22.1% DoD, ▲+21.3% WoW) | AR 84.6% | FR 73.2% (▼-9.0pp) | Thấp nhất: GHN 54.1%
+• Supply: 7,280 TX (▼-3.3% DoD, ▼-0.9% WoW) | Core 74% • Ret 1,380 • New 505
+• Driver: 289k/TX (▲+11.7%) | EPH 46.5k | PPH 1.56 | Util 76% | AA 64% | LCD 40% | CR 13.1%
 
 🏛️ HAN 🔴
-• Demand: 65,022 (▲+13.3% DoD, ▲+8.3% WoW) | AR 82.0% | FR 73.2% (▼-3.3pp) | Thấp nhất: MP 59.8%
-• Supply: 6,160 TX (▲+4.2% DoD, ▼-1.5% WoW) | Core 63% • Ret 1,586 • New 681
-• Driver: 260k/TX (▲+3.5%) | EPH 48.8k | PPH 1.55 | Util 78% | AA 24% | LCD 47% | CR 9.5%
+• Demand: 82,253 (▲+26.5% DoD, ▲+28.4% WoW) | AR 69.1% | FR 61.1% (▼-12.2pp) | Thấp nhất: MP 45.6%
+• Supply: 5,626 TX (▼-8.7% DoD, ▼-7.5% WoW) | Core 66% • Ret 1,384 • New 553
+• Driver: 302k/TX (▲+16.3%) | EPH 51.9k | PPH 1.64 | Util 78% | AA 25% | LCD 47% | CR 9.5%
 
 🧭 EXP 🔴
-• Demand: 11,272 (▲+8.5% DoD, ▲+5.7% WoW) | AR 87.5% | FR 76.7% (▼-0.8pp) | Thấp nhất: MP 52.1%
-• Supply: 1,716 TX (▲+3.2% DoD, ▲+0.2% WoW) | Core 64% • Ret 473 • New 142
-• Driver: 135k/TX (▲+3.5%) | EPH 31.2k | PPH 1.26 | Util 54% | AA 32% | LCD 66% | CR 6.7%
+• Demand: 12,713 (▲+12.8% DoD, ▲+14.7% WoW) | AR 80.8% | FR 70.8% (▼-6.0pp) | Thấp nhất: MP 45.5%
+• Supply: 1,763 TX (▲+2.7% DoD, ▲+4.3% WoW) | Core 65% • Ret 467 • New 155
+• Driver: 138k/TX (▲+2.3%) | EPH 34.6k | PPH 1.40 | Util 54% | AA 32% | LCD 66% | CR 6.7%
 
 ━━━━━━━━━━━━━━━━━━━━
 🧠 INSIGHTS CHÍNH
-• Cân bằng Supply - Demand (NW): Demand (Volume) biến động +12.1% DoD trong khi Active Driver biến động +3.0% DoD → Demand tăng nhanh hơn Active Driver (áp lực thiếu supply giờ cao điểm) (FR đạt 77.95%, ▼-2.33pp).
-• Tương quan Auto-Accept &amp; SLA: SGN duy trì FR 82.2% nhờ tỷ lệ AA cao (63.6%), trong khi HAN có AA thấp (24.1%) dẫn tới AR/FR thấp hơn (AR 82.0%, FR 73.2%); điểm nghẽn lớn nhất là HAN-MP (FR chỉ 59.8%, AR 72.2% trên 8,688 đơn).
-• Rò rỉ đơn sau nhận (Cancel Leakage): Toàn mạng lưới mất 15,804 đơn hủy sau khi TX đã nhận (chiếm 47.1% tổng đơn rớt). Nóng nhất ở SGN-PT với CR POC 14.3% (4,408 đơn hủy).
-• Thu nhập &amp; Chất lượng Supply: Thu nhập TB đạt 245k/TX (▲+5.7% DoD), EPH đạt 43.7k/h (▲+3.9% DoD), Utilization 74.9%; tỷ lệ LCD (TX hủy thấp) đạt 45.6% NW, thấp nhất ở SGN-NLM (37.3% ~ 117/314 TX).
-• Biến động Segment mạnh nhất (DoD): Tăng tốt nhất EXP-return (+9.2%, +40 TX) | Giảm mạnh nhất EXP-NLM (-11.2%, -9 TX).
+• Cân bằng Supply - Demand (NW): Demand (Volume) biến động +23.3% DoD trong khi Active Driver biến động -4.8% DoD → Demand tăng nhanh hơn Active Driver (áp lực thiếu supply giờ cao điểm) (FR đạt 67.71%, ▼-10.24pp).
+• Tương quan Auto-Accept &amp; SLA: SGN duy trì FR 73.2% nhờ tỷ lệ AA cao (63.7%), trong khi HAN có AA thấp (24.6%) dẫn tới AR/FR thấp hơn (AR 69.1%, FR 61.1%); điểm nghẽn lớn nhất là EXP-MP (FR chỉ 45.5%, AR 60.6% trên 325 đơn).
+• Rò rỉ đơn sau nhận (Cancel Leakage): Toàn mạng lưới mất 18,502 đơn hủy sau khi TX đã nhận (chiếm 30.5% tổng đơn rớt). Nóng nhất ở SGN-PT với CR POC 14.3% (4,819 đơn hủy).
+• Thu nhập &amp; Chất lượng Supply: Thu nhập TB đạt 276k/TX (▲+12.4% DoD), EPH đạt 47.6k/h (▲+8.9% DoD), Utilization 75.0%; tỷ lệ LCD (TX hủy thấp) đạt 45.7% NW, thấp nhất ở SGN-NLM (37.3% ~ 103/276 TX).
+• Biến động Segment mạnh nhất (DoD): Tăng tốt nhất EXP-NLM (+9.9%, +7 TX) | Giảm mạnh nhất HAN-NIM (-19.5%, -72 TX).
 
 Chi tiết từng bảng: /kpi • /supply • /driver
